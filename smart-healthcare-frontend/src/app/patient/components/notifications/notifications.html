@@ -1,0 +1,35 @@
+<div class="notif-page">
+  <div class="notif-page-header">
+    <div class="nph-title-row">
+      <div class="nph-icon-box"><app-icon name="bell" [size]="20"></app-icon></div>
+      <div class="nph-info">
+        <h2>Notifications</h2>
+        <p class="nph-subtitle">{{ unreadCount }} notification(s) non lue(s)</p>
+      </div>
+    </div>
+    <button type="button" class="btn-mark-read" (click)="markAllAsRead()" *ngIf="unreadCount > 0">
+      <app-icon name="check-circle" [size]="15"></app-icon>
+      <span>Tout marquer comme lu</span>
+    </button>
+  </div>
+
+  <div *ngIf="notifications.length === 0" class="notif-page-empty">
+    <div class="notif-empty-icon"><app-icon name="bell" [size]="24"></app-icon></div>
+    <h3>Aucune notification</h3>
+    <p>Vous n'avez pas encore de notifications.</p>
+  </div>
+
+  <div class="notif-page-list" *ngIf="notifications.length > 0">
+    <div class="notif-card" *ngFor="let notif of notifications" [class.notif-card-unread]="!notif.lu" (click)="markAsRead(notif.id)">
+      <div class="nc-icon-wrap">
+        <app-icon [name]="getTypeIcon(notif.type)" [size]="18"></app-icon>
+      </div>
+      <div class="nc-body">
+        <div class="nc-title">{{ notif.titre }}</div>
+        <div class="nc-message">{{ notif.message }}</div>
+        <div class="nc-time">{{ formatDate(notif.dateEnvoi) }}</div>
+      </div>
+      <div class="nc-unread-dot" *ngIf="!notif.lu"></div>
+    </div>
+  </div>
+</div>

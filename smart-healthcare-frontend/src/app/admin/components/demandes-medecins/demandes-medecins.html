@@ -1,0 +1,444 @@
+<div class="dm-page">
+  <!-- Tabs -->
+  <div class="hc-card dm-tab-bar">
+    <button type="button" class="dm-tab-btn" [class.active]="activeTab === 'inscriptions'" (click)="activeTab = 'inscriptions'">
+      <app-icon name="user-check" [size]="16"></app-icon>
+      <span>Inscriptions Médecins</span>
+      <span class="dm-tab-badge" *ngIf="pendingDoctors.length > 0">{{ pendingDoctors.length }}</span>
+    </button>
+    <button type="button" class="dm-tab-btn" [class.active]="activeTab === 'requetes'" (click)="activeTab = 'requetes'; loadRequests()">
+      <app-icon name="clipboard-list" [size]="16"></app-icon>
+      <span>Requêtes Administratives</span>
+      <span class="dm-tab-badge dm-badge-urgent" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: Doctor Registrations -->
+  <div *ngIf="activeTab === 'inscriptions'" class="dm-section">
+    <div class="hc-card dm-header">
+      <div class="dm-title-row">
+        <span class="dm-title-ic"><app-icon name="user-plus" [size]="20"></app-icon></span>
+        <div>
+          <h2>Demandes d'inscription médecins</h2>
+          <p>Examinez les pièces justificatives et validez les nouveaux praticiens</p>
+        </div>
+      </div>
+      <span class="hc-badge hc-badge-warning" *ngIf="pendingDoctors.length > 0">
+        {{ pendingDoctors.length }} en attente
+      </span>
+    </div>
+
+    <div *ngIf="pendingDoctors.length === 0" class="hc-card dm-empty">
+      <span class="dm-empty-ic"><app-icon name="check-circle" [size]="28"></app-icon></span>
+      <h3>Aucune demande en attente</h3>
+      <p>Toutes les inscriptions de médecins ont été traitées.</p>
+    </div>
+
+    <div class="dm-pending-grid" *ngIf="pendingDoctors.length > 0">
+      <div class="hc-card dm-pending-card" *ngFor="let doctor of pendingDoctors">
+        <div class="dm-pending-top">
+          <div class="dm-avatar">{{ getInitials(doctor.nom) }}</div>
+          <div class="dm-pending-info">
+            <h3>Dr. {{ doctor.nom }}</h3>
+            <div class="dm-meta-row">
+              <span><app-icon name="mail" [size]="13"></app-icon> {{ doctor.email }}</span>
+              <span><app-icon name="phone" [size]="13"></app-icon> {{ doctor.telephone || 'Non renseigné' }}</span>
+            </div>
+          </div>
+          <span class="hc-badge hc-badge-warning">
+            <app-icon name="clock" [size]="12"></app-icon>
+            En attente
+          </span>
+        </div>
+
+        <div class="dm-details-grid">
+          <div class="dm-detail-box">
+            <span class="dm-detail-lbl">Spécialité</span>
+            <span class="dm-detail-val dm-spec">{{ doctor.specialite }}</span>
+          </div>
+          <div class="dm-detail-box">
+            <span class="dm-detail-lbl">Expérience</span>
+            <span class="dm-detail-val">{{ doctor.anneesExperience || '—' }} ans</span>
+          </div>
+          <div class="dm-detail-box">
+            <span class="dm-detail-lbl">Cabinet</span>
+            <span class="dm-detail-val">{{ doctor.adresseCabinet || 'Non renseigné' }}</span>
+          </div>
+          <div class="dm-detail-box">
+            <span class="dm-detail-lbl">Genre</span>
+            <span class="dm-detail-val">{{ doctor.sexe || '—' }}</span>
+          </div>
+        </div>
+
+        <!-- AI DIPLOMA DOCGUARD STRIP -->
+        <div class="dm-ai-strip" [ngClass]="getAiVerdictClass(doctor.diplomaAiStatus)">
+          <div class="dm-ai-strip-top">
+            <span class="dm-ai-badge">
+              <app-icon name="brain-circuit" [size]="14"></app-icon>
+              <span>IA DocGuard : {{ getAiVerdictLabel(doctor.diplomaAiStatus) }}</span>
+            </span>
+            <strong class="dm-ai-score" *ngIf="doctor.diplomaAiScore != null">
+              {{ doctor.diplomaAiScore }}%
+            </strong>
+          </div>
+          <p class="dm-ai-summary">
+            {{ doctor.diplomaAiAnalysis?.summary || 'Cliquez sur « Résultats IA diplôme » pour lancer ou inspecter l’audit documentaire.' }}
+          </p>
+        </div>
+
+        <div class="dm-pending-footer">
+          <div class="dm-doc-btns">
+            <button type="button" class="hc-btn hc-btn-outline"
+                    (click)="openDocument.emit(doctor.documentProfessionnel)"
+                    [disabled]="!doctor.documentProfessionnel">
+              <app-icon name="file-text" [size]="15"></app-icon>
+              <span>Diplôme</span>
+            </button>
+            <button type="button" class="hc-btn hc-btn-outline dm-btn-ai" (click)="openAiModal(doctor)">
+              <app-icon name="brain-circuit" [size]="15"></app-icon>
+              <span>Résultats IA diplôme</span>
+            </button>
+          </div>
+
+          <div class="dm-actions">
+            <button type="button" class="hc-btn hc-btn-outline dm-btn-ignore" (click)="ignorer.emit(doctor)">
+              <app-icon name="ban" [size]="15"></app-icon>
+              <span>Ignorer</span>
+            </button>
+            <button type="button" class="hc-btn hc-btn-danger" (click)="rejeter.emit(doctor)">
+              <app-icon name="x-circle" [size]="15"></app-icon>
+              <span>Refuser</span>
+            </button>
+            <button type="button" class="hc-btn hc-btn-secondary" (click)="valider.emit(doctor)">
+              <app-icon name="check-circle" [size]="15"></app-icon>
+              <span>Accepter</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Administrative Requests -->
+  <div *ngIf="activeTab === 'requetes'" class="dm-section">
+    <div class="hc-card dm-header">
+      <div class="dm-title-row">
+        <span class="dm-title-ic"><app-icon name="clipboard-list" [size]="20"></app-icon></span>
+        <div>
+          <h2>Requêtes administratives</h2>
+          <p>Gérez les demandes de congés, changements d'horaires et dérogations</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="dm-status-tabs">
+      <button type="button" class="dm-status-pill" [class.active-warn]="filterStatus === 'EN_ATTENTE'" (click)="setStatusFilter('EN_ATTENTE')">
+        <app-icon name="clock" [size]="14"></app-icon>
+        <span>En attente</span>
+        <span class="dm-pill-count" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+      </button>
+      <button type="button" class="dm-status-pill" [class.active-success]="filterStatus === 'APPROUVE'" (click)="setStatusFilter('APPROUVE')">
+        <app-icon name="check-circle" [size]="14"></app-icon>
+        <span>Approuvées</span>
+        <span class="dm-pill-count" *ngIf="approvedCount > 0">{{ approvedCount }}</span>
+      </button>
+      <button type="button" class="dm-status-pill" [class.active-error]="filterStatus === 'REFUSE'" (click)="setStatusFilter('REFUSE')">
+        <app-icon name="x-circle" [size]="14"></app-icon>
+        <span>Refusées</span>
+        <span class="dm-pill-count" *ngIf="refusedCount > 0">{{ refusedCount }}</span>
+      </button>
+    </div>
+
+    <div *ngIf="filteredRequests.length === 0" class="hc-card dm-empty">
+      <span class="dm-empty-ic"><app-icon name="inbox" [size]="28"></app-icon></span>
+      <h3>Aucune requête trouvée</h3>
+      <p>Aucune demande ne correspond au statut sélectionné.</p>
+    </div>
+
+    <div class="dm-req-list" *ngIf="filteredRequests.length > 0">
+      <div class="hc-card hc-card-hover dm-req-card"
+           *ngFor="let req of filteredRequests"
+           (click)="openDetailsModal(req)">
+        <div class="dm-req-date" [style.background]="getRequestAvatarColor(req)">
+          <span class="dm-req-day">{{ getDayForDate(req.dateCreation) }}</span>
+          <span class="dm-req-month">{{ getMonthForDate(req.dateCreation) }}</span>
+        </div>
+
+        <div class="dm-req-avatar" [style.background]="getRequestAvatarColor(req)">
+          {{ getInitials(req.medecinNom) }}
+        </div>
+
+        <div class="dm-req-info">
+          <h3>Dr. {{ req.medecinNom }}</h3>
+          <div class="dm-req-tags">
+            <span class="hc-badge hc-badge-info">
+              <app-icon [name]="getTypeIcon(req.type)" [size]="12"></app-icon>
+              {{ formatType(req.type) }}
+            </span>
+            <span class="dm-req-summary">{{ formatDetails(req) }}</span>
+          </div>
+        </div>
+
+        <span class="hc-badge" [ngClass]="getStatusClass(req.status)">
+          <app-icon [name]="getStatusIcon(req.status)" [size]="12"></app-icon>
+          {{ getStatusLabel(req.status) }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAILS MODAL -->
+  <div class="dm-modal-overlay" *ngIf="detailsModal" (click)="detailsModal = null">
+    <div class="dm-detail-modal" (click)="$event.stopPropagation()">
+      <div class="dm-modal-head">
+        <div class="dm-modal-head-left">
+          <div class="dm-modal-ic">
+            <app-icon [name]="getTypeIcon(detailsModal.type)" [size]="20"></app-icon>
+          </div>
+          <div>
+            <span class="dm-eyebrow">Demande de Dr. {{ detailsModal.medecinNom }}</span>
+            <h3>{{ formatType(detailsModal.type) }}</h3>
+          </div>
+        </div>
+        <button type="button" class="dm-close-btn" (click)="detailsModal = null" aria-label="Fermer">
+          <app-icon name="x" [size]="16"></app-icon>
+        </button>
+      </div>
+
+      <div class="dm-modal-status-bar">
+        <span class="hc-badge" [ngClass]="getStatusClass(detailsModal.status)">
+          <app-icon [name]="getStatusIcon(detailsModal.status)" [size]="13"></app-icon>
+          {{ getStatusLabel(detailsModal.status) }}
+        </span>
+        <button type="button" class="hc-btn hc-btn-outline dm-profile-btn" (click)="onViewDoctorProfile(detailsModal.medecinId)">
+          <app-icon name="user" [size]="14"></app-icon>
+          <span>Voir profil médecin</span>
+        </button>
+      </div>
+
+      <div class="dm-bento-grid">
+        <div class="dm-bento-card">
+          <span class="dm-detail-lbl">Date de soumission</span>
+          <span class="dm-detail-val">{{ formatDateLong(detailsModal.dateCreation) }}</span>
+        </div>
+
+        <div class="dm-bento-card" *ngIf="detailsModal.type === 'CONGE' && detailsModal.details">
+          <span class="dm-detail-lbl">Durée totale</span>
+          <span class="dm-detail-val dm-spec">
+            {{ computeDuration(detailsModal.details.dateDebut, detailsModal.details.dateFin) }}
+          </span>
+        </div>
+
+        <div class="dm-bento-card dm-bento-full" *ngIf="detailsModal.type === 'CONGE' && detailsModal.details">
+          <div class="dm-period-row">
+            <div>
+              <span class="dm-detail-lbl">Début du congé</span>
+              <div class="dm-detail-val">{{ formatDateLong(detailsModal.details.dateDebut) }}</div>
+            </div>
+            <app-icon name="arrow-right" [size]="18"></app-icon>
+            <div>
+              <span class="dm-detail-lbl">Fin du congé</span>
+              <div class="dm-detail-val">{{ formatDateLong(detailsModal.details.dateFin) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngIf="detailsModal.details && (detailsModal.type === 'DEROGATION_HORAIRE' || detailsModal.type === 'CHANGEMENT_HORAIRE')">
+          <div class="dm-bento-card dm-bento-full">
+            <span class="dm-detail-lbl">{{ detailsModal.type === 'DEROGATION_HORAIRE' ? 'Jour à excepter' : 'Jour concerné' }}</span>
+            <div class="dm-detail-val">{{ formatDayLabel(detailsModal.details) }} — {{ formatExactDate(detailsModal.details) }}</div>
+          </div>
+          <div class="dm-bento-card">
+            <span class="dm-detail-lbl">Horaire d'ouverture</span>
+            <span class="dm-detail-val">{{ detailsModal.details.heureDebut || '—' }}</span>
+          </div>
+          <div class="dm-bento-card">
+            <span class="dm-detail-lbl">Horaire de fermeture</span>
+            <span class="dm-detail-val">{{ detailsModal.details.heureFin || '—' }}</span>
+          </div>
+        </ng-container>
+
+        <div class="dm-bento-card dm-bento-full" *ngIf="detailsModal.type !== 'CONGE' && detailsModal.type !== 'DEROGATION_HORAIRE' && detailsModal.type !== 'CHANGEMENT_HORAIRE'">
+          <span class="dm-detail-lbl">Détails de la demande</span>
+          <span class="dm-detail-val">{{ formatDetails(detailsModal) }}</span>
+        </div>
+
+        <div class="dm-bento-card dm-bento-full" *ngIf="detailsModal.dateTraitement">
+          <span class="dm-detail-lbl">Traitée le</span>
+          <span class="dm-detail-val">{{ formatDateLong(detailsModal.dateTraitement) }}</span>
+        </div>
+
+        <div class="dm-bento-card dm-bento-full" *ngIf="detailsModal.details?.motif">
+          <span class="dm-detail-lbl">Motif de la demande</span>
+          <p class="dm-comment-box">{{ detailsModal.details.motif }}</p>
+        </div>
+
+        <div class="dm-bento-card dm-bento-full" *ngIf="detailsModal.commentaireAdmin">
+          <span class="dm-detail-lbl">Commentaire de l'administration</span>
+          <p class="dm-comment-box dm-admin-box">{{ detailsModal.commentaireAdmin }}</p>
+        </div>
+      </div>
+
+      <div class="dm-modal-footer" *ngIf="detailsModal.status === 'EN_ATTENTE'">
+        <button type="button" class="hc-btn hc-btn-danger" (click)="openRejectModal(detailsModal); detailsModal = null">
+          <app-icon name="x-circle" [size]="15"></app-icon>
+          <span>Refuser</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-secondary" (click)="approveRequest(detailsModal); detailsModal = null">
+          <app-icon name="check-circle" [size]="15"></app-icon>
+          <span>Approuver la demande</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REJECT MODAL -->
+  <div class="dm-modal-overlay" *ngIf="rejectModal" (click)="rejectModal = null">
+    <div class="dm-reject-modal" (click)="$event.stopPropagation()">
+      <div class="dm-modal-head">
+        <div class="dm-modal-head-left">
+          <div class="dm-modal-ic ic-err">
+            <app-icon name="x-circle" [size]="18"></app-icon>
+          </div>
+          <h3>Refuser la demande</h3>
+        </div>
+        <button type="button" class="dm-close-btn" (click)="rejectModal = null" aria-label="Fermer">
+          <app-icon name="x" [size]="16"></app-icon>
+        </button>
+      </div>
+
+      <div class="dm-reject-body">
+        <p class="dm-modal-desc">
+          Vous refusez la demande de <strong>Dr. {{ rejectModal.medecinNom }}</strong> ({{ formatType(rejectModal.type) }}).
+        </p>
+        <div class="dm-field">
+          <label>Commentaire (facultatif)</label>
+          <textarea class="hc-textarea" rows="3" [(ngModel)]="rejectComment"
+                    placeholder="Ex: La clinique ne peut pas assurer l'ouverture ce jour-là..."></textarea>
+        </div>
+      </div>
+
+      <div class="dm-modal-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="rejectModal = null">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-danger" (click)="confirmReject()">
+          <app-icon name="x-circle" [size]="15"></app-icon>
+          <span>Confirmer le refus</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI DIPLOMA INSPECTION MODAL -->
+  <div class="dm-modal-overlay" *ngIf="aiModalDoctor" (click)="aiModalDoctor = null">
+    <div class="dm-detail-modal dm-ai-modal" (click)="$event.stopPropagation()">
+      <div class="dm-modal-head">
+        <div class="dm-modal-head-left">
+          <div class="dm-modal-ic">
+            <app-icon name="brain-circuit" [size]="20"></app-icon>
+          </div>
+          <div>
+            <span class="dm-eyebrow">Audit IA DocGuard — Diplôme médical</span>
+            <h3>Dr. {{ aiModalDoctor.nom }} ({{ aiModalDoctor.specialite }})</h3>
+          </div>
+        </div>
+        <button type="button" class="dm-close-btn" (click)="aiModalDoctor = null" aria-label="Fermer">
+          <app-icon name="x" [size]="16"></app-icon>
+        </button>
+      </div>
+
+      <div class="dm-ai-modal-body">
+        <div class="dm-ai-hero" [ngClass]="getAiVerdictClass(aiModalDoctor.diplomaAiStatus)">
+          <div class="dm-ai-hero-top">
+            <div>
+              <span class="dm-ai-verdict-pill">{{ getAiVerdictLabel(aiModalDoctor.diplomaAiStatus) }}</span>
+              <p class="dm-ai-hero-sum">{{ aiModalDoctor.diplomaAiAnalysis?.summary || 'Aucune analyse enregistrée pour ce praticien.' }}</p>
+            </div>
+            <div class="dm-ai-score-ring">
+              <strong>{{ aiModalDoctor.diplomaAiScore ?? aiModalDoctor.diplomaAiAnalysis?.confidenceScore ?? 0 }}%</strong>
+              <span>Confiance IA</span>
+            </div>
+          </div>
+          <div class="dm-ai-bar-track">
+            <div class="dm-ai-bar-fill" [style.width.%]="aiModalDoctor.diplomaAiScore ?? aiModalDoctor.diplomaAiAnalysis?.confidenceScore ?? 0"></div>
+          </div>
+          <div class="dm-ai-model-meta">
+            <span>Modèle : {{ aiModalDoctor.diplomaAiAnalysis?.modelVersion || 'SmartHealth-DocGuard-RF-v1' }}</span>
+            <span>Format : {{ aiModalDoctor.diplomaAiAnalysis?.documentType || 'Non détecté' }}</span>
+          </div>
+        </div>
+
+        <div class="dm-ai-meta-grid" *ngIf="aiModalDoctor.diplomaAiAnalysis">
+          <div class="dm-bento-card">
+            <span class="dm-detail-lbl">Établissement détecté</span>
+            <span class="dm-detail-val">{{ aiModalDoctor.diplomaAiAnalysis.detectedInstitution || 'Non identifié automatiquement' }}</span>
+          </div>
+          <div class="dm-bento-card">
+            <span class="dm-detail-lbl">Concordance identité</span>
+            <span class="dm-detail-val">
+              {{ aiModalDoctor.diplomaAiAnalysis.nameMatched === true ? 'Nom concordant sur le document' : aiModalDoctor.diplomaAiAnalysis.nameMatched === false ? 'Nom non confirmé par OCR/texte' : 'Non vérifiable' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="dm-ai-checks" *ngIf="aiModalDoctor.diplomaAiAnalysis?.checks?.length">
+          <h4>Contrôles effectués</h4>
+          <div class="dm-ai-check-row" *ngFor="let chk of aiModalDoctor.diplomaAiAnalysis.checks">
+            <span class="dm-chk-badge" [ngClass]="'chk-' + (chk.status || 'WARN').toLowerCase()">{{ chk.status }}</span>
+            <div>
+              <strong>{{ chk.label }}</strong>
+              <p>{{ chk.detail }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dm-ai-flags" *ngIf="aiModalDoctor.diplomaAiAnalysis?.flags?.length">
+          <h4>Signaux relevés</h4>
+          <ul>
+            <li *ngFor="let f of aiModalDoctor.diplomaAiAnalysis.flags">{{ f }}</li>
+          </ul>
+        </div>
+
+        <div class="dm-ai-excerpt" *ngIf="aiModalDoctor.diplomaAiAnalysis?.extractedExcerpt">
+          <span class="dm-detail-lbl">Extrait texte analysé</span>
+          <p class="dm-comment-box">{{ aiModalDoctor.diplomaAiAnalysis.extractedExcerpt }}</p>
+        </div>
+      </div>
+
+      <div class="dm-modal-footer dm-ai-footer">
+        <div class="dm-doc-btns">
+          <button type="button" class="hc-btn hc-btn-outline"
+                  [disabled]="reanalyzingDoctorId === aiModalDoctor.id"
+                  (click)="reanalyzeDiploma.emit(aiModalDoctor)">
+            <app-icon name="refresh" [size]="14"></app-icon>
+            <span>{{ reanalyzingDoctorId === aiModalDoctor.id ? 'Analyse...' : 'Relancer analyse IA' }}</span>
+          </button>
+          <button type="button" class="hc-btn hc-btn-outline"
+                  [disabled]="!aiModalDoctor.documentProfessionnel"
+                  (click)="openDocument.emit(aiModalDoctor.documentProfessionnel)">
+            <app-icon name="file-text" [size]="14"></app-icon>
+            <span>Voir le diplôme</span>
+          </button>
+        </div>
+
+        <div class="dm-actions">
+          <button type="button" class="hc-btn hc-btn-outline dm-btn-ignore" (click)="ignorer.emit(aiModalDoctor); aiModalDoctor = null">
+            <app-icon name="ban" [size]="15"></app-icon>
+            <span>Ignorer</span>
+          </button>
+          <button type="button" class="hc-btn hc-btn-secondary" (click)="valider.emit(aiModalDoctor); aiModalDoctor = null">
+            <app-icon name="check-circle" [size]="15"></app-icon>
+            <span>Accepter le compte</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" *ngIf="toast"
+       [class.toast-success]="toast.type === 'success'"
+       [class.toast-error]="toast.type === 'error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="17"></app-icon>
+    <span>{{ toast.message }}</span>
+  </div>
+</div>

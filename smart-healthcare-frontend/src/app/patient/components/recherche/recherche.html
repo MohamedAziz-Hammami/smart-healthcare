@@ -1,0 +1,47 @@
+<div class="content-section">
+  <div class="section-header">
+    <div class="sh-icon"><app-icon name="search" [size]="20"></app-icon></div>
+    <div>
+      <h3>Recherche de Médecins</h3>
+      <p>Trouvez un praticien par spécialité ou localisation</p>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="hc-input-icon">
+      <app-icon name="stethoscope" [size]="16" class="field-prefix"></app-icon>
+      <input type="text" class="hc-input with-prefix" placeholder="Rechercher par spécialité..." [(ngModel)]="searchSpecialite" (input)="filterMedecins()">
+    </div>
+    <div class="hc-input-icon">
+      <app-icon name="map-pin" [size]="16" class="field-prefix"></app-icon>
+      <input type="text" class="hc-input with-prefix" placeholder="Localisation..." [(ngModel)]="searchLocation" (input)="filterMedecins()">
+    </div>
+  </div>
+
+  <div class="doctors-grid">
+    <div class="hc-card hc-card-hover doctor-card" *ngFor="let medecin of filteredMedecins">
+      <div class="doctor-avatar">
+        <app-icon name="stethoscope" [size]="24"></app-icon>
+      </div>
+      <h4>Dr. {{ medecin.nom }}</h4>
+      <span class="hc-badge hc-badge-info">{{ medecin.specialite || 'Médecine Générale' }}</span>
+      <div class="experience-badge">
+        <app-icon name="briefcase" [size]="14"></app-icon>
+        <span><strong>{{ medecin.anneesExperience || 0 }}</strong> ans d'expérience</span>
+      </div>
+      <div class="doctor-location">
+        <app-icon name="map-pin" [size]="14"></app-icon>
+        <span>{{ medecin.adresseCabinet || 'Non précisé' }}</span>
+      </div>
+      <button type="button" class="hc-btn hc-btn-primary" style="width: 100%;" (click)="prendrRdv(medecin)">
+        <app-icon name="calendar" [size]="15"></app-icon>
+        <span>Prendre RDV</span>
+      </button>
+    </div>
+
+    <div *ngIf="filteredMedecins.length === 0" class="empty-search">
+      <app-icon name="search" [size]="28"></app-icon>
+      <p>Aucun médecin trouvé</p>
+    </div>
+  </div>
+</div>

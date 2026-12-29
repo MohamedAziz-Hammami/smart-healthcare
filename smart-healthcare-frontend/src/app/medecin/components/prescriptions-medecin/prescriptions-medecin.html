@@ -1,0 +1,367 @@
+<div class="toast-banner" *ngIf="toast" [class.success]="toast.type === 'success'" [class.error]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="16" />
+  <span>{{ toast.message }}</span>
+</div>
+
+<div class="ai-prefill-banner" *ngIf="showAiBanner && pendingAiSuggestion">
+  <div class="ai-banner-header">
+    <span class="ai-banner-title">
+      <app-icon name="bot" [size]="18" />
+      <span>Suggestion IA — <strong>{{ aiBannerDisease }}</strong></span>
+    </span>
+    <button class="ai-banner-close" (click)="showAiBanner=false" aria-label="Fermer">
+      <app-icon name="x" [size]="14" />
+    </button>
+  </div>
+  <div class="ai-banner-meds" *ngIf="pendingAiSuggestion?.medications?.length">
+    <span class="ai-banner-label">Médicaments suggérés :</span>
+    <span class="ai-med-chip" *ngFor="let m of pendingAiSuggestion.medications">
+      <strong>{{ m.name }}</strong>
+      <span *ngIf="m.dose"> — {{ m.dose }}</span>
+      <span *ngIf="m.frequency"> · {{ m.frequency }}</span>
+      <span *ngIf="m.duration"> · {{ m.duration }}</span>
+    </span>
+  </div>
+  <p class="ai-banner-warning">
+    <app-icon name="alert-triangle" [size]="14" />
+    <span>Vérifiez et ajustez avant de sauvegarder — Révision médicale obligatoire</span>
+  </p>
+</div>
+
+<div class="presc-wrap">
+
+  <!-- STATS BAR -->
+  <div class="presc-stats" *ngIf="!loading">
+    <div class="stat-card">
+      <div class="stat-icon blue"><app-icon name="pill" [size]="20" /></div>
+      <div class="stat-info">
+        <div class="stat-val">{{ totalCount }}</div>
+        <div class="stat-lbl">Total ordonnances</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><app-icon name="calendar" [size]="20" /></div>
+      <div class="stat-info">
+        <div class="stat-val">{{ thisMonthCount }}</div>
+        <div class="stat-lbl">Ce mois-ci</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon teal"><app-icon name="users" [size]="20" /></div>
+      <div class="stat-info">
+        <div class="stat-val">{{ uniquePatientCount }}</div>
+        <div class="stat-lbl">Patients traités</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber"><app-icon name="calendar-check" [size]="20" /></div>
+      <div class="stat-info">
+        <div class="stat-val">{{ thisWeekCount }}</div>
+        <div class="stat-lbl">Cette semaine</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PATIENT RENEWAL REQUESTS -->
+  <div class="ren-card" *ngIf="!loading && pendingRenewals.length > 0">
+    <div class="ren-head">
+      <div class="ren-head-left">
+        <div class="ren-ic"><app-icon name="refresh" [size]="18" /></div>
+        <div>
+          <h3>Demandes de renouvellement en 1 clic</h3>
+          <p>Renouvelez directement avec un nouveau code QR signé HMAC-SHA256 et alerte e-mail patient</p>
+        </div>
+      </div>
+      <span class="ren-count-pill">{{ pendingRenewals.length }} en attente</span>
+    </div>
+
+    <div class="ren-list">
+      <div class="ren-item" *ngFor="let req of pendingRenewals">
+        <div class="ren-item-info">
+          <div class="ren-item-top">
+            <strong>{{ req.patientNom }}</strong>
+            <span class="rx-code-chip" *ngIf="req.verificationCode">{{ req.verificationCode }}</span>
+          </div>
+          <div class="ren-meds">
+            <span class="med-chip" *ngFor="let m of (req.medicaments || [])">{{ m }}</span>
+          </div>
+          <div class="ren-meta">
+            <span><app-icon name="clock" [size]="12" /> {{ req.posologie }}</span>
+            <span><app-icon name="calendar" [size]="12" /> {{ req.duree }}</span>
+          </div>
+        </div>
+
+        <div class="ren-actions">
+          <button type="button" class="ren-btn-reject" [disabled]="renewalBusyId === req.id" (click)="rejectRenewal(req)">
+            <app-icon name="x-circle" [size]="14" />
+            <span>Refuser</span>
+          </button>
+          <button type="button" class="ren-btn-approve" [disabled]="renewalBusyId === req.id" (click)="approveRenewal(req)">
+            <app-icon name="refresh" [size]="14" />
+            <span>{{ renewalBusyId === req.id ? 'Traitement...' : 'Renouveler (nouveau QR)' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="presc-card-main">
+
+    <div class="presc-header">
+      <div class="presc-header-left">
+        <h2>
+          <app-icon name="pill" [size]="20" />
+          <span>Mes Prescriptions</span>
+        </h2>
+        <p>Toutes les ordonnances médicales que vous avez rédigées</p>
+      </div>
+      <div class="header-right">
+        <span class="total-pill" *ngIf="!loading">
+          {{ filteredCount }} / {{ totalCount }} ordonnance(s)
+        </span>
+      </div>
+    </div>
+
+    <div class="patient-filter-banner" *ngIf="activePatientFilter">
+      <span class="pfb-icon"><app-icon name="user" [size]="15" /></span>
+      <span class="pfb-text">
+        Filtré pour : <strong>{{ activePatientFilter.nom }}</strong>
+      </span>
+      <button class="pfb-clear" (click)="clearPatientFilter()">
+        <app-icon name="x" [size]="13" />
+        <span>Tout voir</span>
+      </button>
+    </div>
+
+    <div class="controls-row" *ngIf="!loading && totalCount > 0">
+      <div class="filter-tabs">
+        <button class="filter-tab" [class.active]="activeDateFilter === 'tout'"
+                (click)="setDateFilter('tout')">
+          <app-icon name="clipboard-list" [size]="14" />
+          <span>Tout</span>
+        </button>
+        <button class="filter-tab" [class.active]="activeDateFilter === 'mois'"
+                (click)="setDateFilter('mois')">
+          <app-icon name="calendar" [size]="14" />
+          <span>Ce mois</span>
+        </button>
+        <button class="filter-tab" [class.active]="activeDateFilter === 'semaine'"
+                (click)="setDateFilter('semaine')">
+          <app-icon name="clock" [size]="14" />
+          <span>Cette semaine</span>
+        </button>
+      </div>
+
+      <div class="search-bar">
+        <app-icon name="search" [size]="15" class="search-icon" />
+        <input type="text" [(ngModel)]="searchQuery" (input)="onSearch()"
+               placeholder="Rechercher par patient..."
+               class="search-input"/>
+        <button class="clear-btn" *ngIf="searchQuery" (click)="clearSearch()" aria-label="Effacer">
+          <app-icon name="x" [size]="13" />
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Chargement des prescriptions...</p>
+    </div>
+
+    <div *ngIf="!loading && totalCount === 0" class="empty-state">
+      <div class="empty-icon"><app-icon name="pill" [size]="28" /></div>
+      <h3>Aucune ordonnance rédigée</h3>
+      <p>Vos ordonnances apparaîtront ici après les avoir rédigées depuis les dossiers patients.</p>
+    </div>
+
+    <div *ngIf="!loading && totalCount > 0 && filteredCount === 0" class="empty-state">
+      <div class="empty-icon"><app-icon name="search" [size]="28" /></div>
+      <h3>Aucun résultat</h3>
+      <p>Essayez un autre filtre ou nom de patient.</p>
+    </div>
+
+    <div class="presc-list" *ngIf="!loading && filteredCount > 0">
+      <div class="presc-item"
+           *ngFor="let p of filtered"
+           (click)="openDetail(p)">
+
+        <div class="patient-avatar">{{ getInitial(p.patientNom) }}</div>
+
+        <div class="item-body">
+          <div class="item-top">
+            <span class="patient-name">{{ p.patientNom }}</span>
+            <div class="item-top-right">
+              <span class="rx-status-pill" [ngClass]="getStatusInfo(p).cls" *ngIf="p.verificationCode">
+                {{ getStatusInfo(p).label }}
+              </span>
+              <span class="presc-date">{{ formatDate(p.date) }}</span>
+            </div>
+          </div>
+          <div class="meds-preview">
+            <span class="med-chip" *ngFor="let m of p.medicaments.slice(0, 3)">{{ m }}</span>
+            <span class="med-chip more" *ngIf="p.medicaments.length > 3">
+              +{{ p.medicaments.length - 3 }} autre(s)
+            </span>
+          </div>
+          <div class="item-meta">
+            <span><app-icon name="clock" [size]="13" /> {{ p.posologie }}</span>
+            <span><app-icon name="calendar" [size]="13" /> {{ p.duree }}</span>
+            <span class="rx-code-chip" *ngIf="p.verificationCode">
+              <app-icon name="shield-check" [size]="12" /> {{ p.verificationCode }}
+            </span>
+          </div>
+        </div>
+
+        <div class="item-arrow">
+          <app-icon name="chevron-right" [size]="18" />
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" *ngIf="selectedPrescription" (click)="closeDetail()">
+  <div class="modal-box premium-ordo" (click)="$event.stopPropagation()">
+
+    <div *ngIf="showDeleteConfirm" class="delete-confirm-layer">
+      <div class="dc-icon-wrap">
+        <app-icon name="trash" [size]="28" />
+      </div>
+      <h3>Supprimer l'ordonnance ?</h3>
+      <p>Cette action est irréversible. Le document de <strong>{{ selectedPrescription.patientNom }}</strong> sera définitivement effacé.</p>
+      <div class="delete-confirm-actions">
+        <button class="btn-cancel-delete" (click)="cancelDelete()">Conserver</button>
+        <button class="btn-confirm-delete" (click)="deletePrescription()" [disabled]="deleteLoading">
+          {{ deleteLoading ? 'Suppression...' : 'Supprimer définitivement' }}
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="!showDeleteConfirm">
+      <div class="ordo-header">
+        <div class="ordo-doctor-info">
+          <div class="ordo-doc-avatar" [innerHTML]="getSpecialtyIcon(medecinSpecialite)"></div>
+          <div class="ordo-doc-texts">
+            <h3>Dr. {{ medecinNom }}</h3>
+            <p>{{ medecinSpecialite }}</p>
+          </div>
+        </div>
+        <button class="ordo-close-top" (click)="closeDetail()" aria-label="Fermer">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="ordo-patient-banner">
+        <div class="opb-item">
+          <span class="opb-lbl">Patient</span>
+          <span class="opb-val">{{ selectedPrescription.patientNom }}</span>
+        </div>
+        <div class="opb-divider"></div>
+        <div class="opb-item">
+          <span class="opb-lbl">Date d'émission</span>
+          <span class="opb-val">{{ formatDate(selectedPrescription.date) }}</span>
+        </div>
+      </div>
+
+      <div class="ordo-body">
+        <div class="ordo-section">
+          <div class="os-header">
+            <app-icon name="pill" [size]="15" class="os-icon" />
+            <span class="os-title">Médicaments &amp; Traitement</span>
+          </div>
+          <div class="ordo-meds-list">
+            <div class="om-item" *ngFor="let m of selectedPrescription.medicaments; let i = index">
+              <div class="om-index">{{ i + 1 }}</div>
+              <div class="om-name">{{ m }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ordo-details-grid">
+          <div class="ordo-section">
+            <div class="os-header">
+              <app-icon name="clock" [size]="15" class="os-icon" />
+              <span class="os-title">Posologie</span>
+            </div>
+            <div class="os-content">{{ selectedPrescription.posologie }}</div>
+          </div>
+          <div class="ordo-section">
+            <div class="os-header">
+              <app-icon name="calendar" [size]="15" class="os-icon" />
+              <span class="os-title">Durée du traitement</span>
+            </div>
+            <div class="os-content">{{ selectedPrescription.duree }}</div>
+          </div>
+        </div>
+
+        <div class="ordo-section" *ngIf="selectedPrescription.notes">
+          <div class="os-header">
+            <app-icon name="file-text" [size]="15" class="os-icon" />
+            <span class="os-title">Notes &amp; Recommandations</span>
+          </div>
+          <div class="os-content notes-content">{{ selectedPrescription.notes }}</div>
+        </div>
+
+        <!-- Cryptographic QR Seal & Dispense Telemetry -->
+        <div class="ordo-qr-card" *ngIf="selectedPrescription.verificationCode">
+          <div class="oqr-pad">
+            <app-qr-code [value]="getVerifyUrl(selectedPrescription)" [size]="96" fgColor="#172B4D" bgColor="#FFFFFF"></app-qr-code>
+          </div>
+          <div class="oqr-meta">
+            <div class="oqr-head">
+              <span class="oqr-kicker">SCEAU CRYPTOGRAPHIQUE HMAC-SHA256</span>
+              <span class="rx-status-pill" [ngClass]="getStatusInfo(selectedPrescription).cls">
+                {{ getStatusInfo(selectedPrescription).label }}
+              </span>
+            </div>
+            <div class="oqr-code">{{ selectedPrescription.verificationCode }}</div>
+            <div class="oqr-sub">
+              <span>Valable jusqu'au {{ selectedPrescription.expiresAt || '—' }}</span>
+              <span *ngIf="selectedPrescription.dispensedBy"> · Délivrée par {{ selectedPrescription.dispensedBy }} ({{ selectedPrescription.dispensedAt }})</span>
+            </div>
+            <div class="oqr-actions">
+              <button type="button" class="oqr-btn" (click)="copyCode(selectedPrescription.verificationCode)">
+                <app-icon [name]="copiedCode ? 'check' : 'file-text'" [size]="13" />
+                <span>{{ copiedCode ? 'Code copié' : 'Copier code' }}</span>
+              </button>
+              <button type="button" class="oqr-btn oqr-btn-verify" (click)="openVerifyPortal(selectedPrescription)">
+                <app-icon name="eye" [size]="13" />
+                <span>Aperçu vérification</span>
+              </button>
+              <button *ngIf="getStatusInfo(selectedPrescription).key === 'ACTIVE'"
+                      type="button"
+                      class="oqr-btn oqr-btn-revoke"
+                      [disabled]="revoking"
+                      (click)="revokePrescription()">
+                <app-icon name="ban" [size]="13" />
+                <span>{{ revoking ? 'Révocation...' : 'Révoquer l\'ordonnance' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ordo-footer">
+        <div class="ordo-footer-left">
+          <button class="btn-ordo-delete" (click)="confirmDelete()">
+            <app-icon name="trash" [size]="14" />
+            <span>Supprimer</span>
+          </button>
+          <button class="btn-ordo-print" (click)="printPrescription(selectedPrescription)">
+            <app-icon name="printer" [size]="14" />
+            <span>Imprimer</span>
+          </button>
+        </div>
+        <div class="ordo-footer-right">
+          <button class="btn-ordo-new-primary" (click)="redigerNouveau(selectedPrescription)">
+            <app-icon name="edit" [size]="14" />
+            <span>Nouvelle ordonnance</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

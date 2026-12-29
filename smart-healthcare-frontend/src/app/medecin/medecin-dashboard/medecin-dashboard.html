@@ -1,0 +1,129 @@
+<div class="hc-shell">
+  <app-medecin-header
+    [userName]="userName"
+    [userSpecialite]="userSpecialite"
+    (toggleSidebar)="mobileSidebarOpen = !mobileSidebarOpen"
+    (allRead)="syncNotificationsReadAll()"
+    (navigateTo)="onSectionChange($event)">
+  </app-medecin-header>
+
+  <div class="hc-main-layout">
+    <app-medecin-sidebar
+      [currentSection]="currentSection"
+      [unreadCount]="unreadCount"
+      [unreadChatCount]="unreadChatCount"
+      [pendingRdvCount]="pendingRdvCount"
+      [pendingRequestCount]="pendingRequestCount"
+      [isOpen]="mobileSidebarOpen"
+      (closeDrawer)="mobileSidebarOpen = false"
+      (sectionChange)="onSectionChange($event)">
+    </app-medecin-sidebar>
+
+    <div class="hc-sidebar-backdrop" [class.open]="mobileSidebarOpen" (click)="mobileSidebarOpen = false"></div>
+
+    <main class="hc-content-area">
+      <div *ngIf="currentSection === 'dashboard'" class="hc-page-enter">
+        <app-tableau-de-bord (navigateTo)="onSectionChange($event)"></app-tableau-de-bord>
+      </div>
+
+      <div *ngIf="currentSection === 'rdv'" class="hc-page-enter">
+        <app-validation-rdv (navigateTo)="onNavigateTo($event)"></app-validation-rdv>
+      </div>
+
+      <div *ngIf="currentSection === 'planning'" class="hc-page-enter">
+        <app-planning (navigateTo)="onNavigateTo($event)"></app-planning>
+      </div>
+
+      <div *ngIf="currentSection === 'mes-demandes'" class="hc-page-enter">
+        <app-mes-demandes [preSelectType]="mesDemandesFilter" [preSelectDay]="mesDemandesDayFilter"></app-mes-demandes>
+      </div>
+
+      <div *ngIf="currentSection === 'patients'" class="hc-page-enter">
+        <app-dossiers
+          [patientFilter]="dossierPatientFilter"
+          [aiData]="dossierAiData"
+          (navigateTo)="onNavigateTo($event)"
+          (aiAutoOpenHandled)="clearDossierAiData()">
+        </app-dossiers>
+      </div>
+
+      <div *ngIf="currentSection === 'messagerie'" class="hc-page-enter">
+        <app-messaging-center
+          role="MEDECIN"
+          [userId]="medecinId"
+          [userName]="userName"
+          [preselectPartnerId]="preselectChatPartnerId"
+          (preselectHandled)="preselectChatPartnerId = null"
+          (unreadTotalChange)="unreadChatCount = $event">
+        </app-messaging-center>
+      </div>
+
+      <div *ngIf="currentSection === 'prescriptions'" class="hc-page-enter">
+        <app-prescriptions-medecin
+          [patientFilter]="prescriptionPatientFilter"
+          [aiSuggestion]="prescriptionAiSuggestion"
+          (navigateTo)="onNavigateTo($event)">
+        </app-prescriptions-medecin>
+      </div>
+
+      <div *ngIf="currentSection === 'ia'" class="hc-page-enter">
+        <app-suggestions-ia (navigateTo)="onNavigateTo($event)" [preSelectedPatient]="iaPreSelectedPatient"></app-suggestions-ia>
+      </div>
+
+      <div *ngIf="currentSection === 'profile'" class="hc-page-enter">
+        <app-mon-profil></app-mon-profil>
+      </div>
+
+      <div *ngIf="currentSection === 'notifications'" class="notif-page">
+        <div class="notif-page-header">
+          <div class="nph-title-row">
+            <div class="nph-icon-box">
+              <app-icon name="bell" [size]="20"></app-icon>
+            </div>
+            <div class="nph-info">
+              <h2>Notifications</h2>
+              <p class="nph-subtitle">
+                {{ unreadCount > 0 ? unreadCount + ' notification(s) non lue(s)' : 'Toutes vos notifications sont à jour' }}
+              </p>
+            </div>
+          </div>
+          <button type="button" class="btn-mark-read" *ngIf="unreadCount > 0" (click)="markAllAsRead()">
+            <app-icon name="check-circle" [size]="15"></app-icon>
+            <span>Tout marquer comme lu</span>
+          </button>
+        </div>
+
+        <div class="notif-page-empty" *ngIf="notifications.length === 0">
+          <div class="notif-empty-icon">
+            <app-icon name="bell" [size]="24"></app-icon>
+          </div>
+          <h3>Aucune notification</h3>
+          <p>Tout est calme pour l'instant.</p>
+        </div>
+
+        <div class="notif-page-list" *ngIf="notifications.length > 0">
+          <div class="notif-card" *ngFor="let n of notifications" [class.notif-card-unread]="!n.lu">
+            <div class="nc-icon-wrap">
+              <app-icon [name]="getNotifIcon(n.type)" [size]="18"></app-icon>
+            </div>
+            <div class="nc-body">
+              <div class="nc-title">{{ n.titre || n.title || 'Notification' }}</div>
+              <div class="nc-message">{{ n.message || n.contenu }}</div>
+              <div class="nc-time">{{ formatNotifTime(n.dateEnvoi || n.createdAt || n.date) }}</div>
+            </div>
+            <div class="nc-unread-dot" *ngIf="!n.lu"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" *ngIf="toast"
+     [class.toast-success]="toast.type === 'success'"
+     [class.toast-error]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : toast.type === 'error' ? 'alert-circle' : 'info'" [size]="17"></app-icon>
+  <span>{{ toast.message }}</span>
+</div>
+
+<app-video-call-overlay (openMessagingThread)="onCallOpenChat($event)"></app-video-call-overlay>

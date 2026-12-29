@@ -1,0 +1,259 @@
+<div class="ordonnances-container">
+  <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div class="header-left">
+      <span class="header-eyebrow">Espace Patient</span>
+      <h2>Mes Ordonnances</h2>
+      <p>Consultez et imprimez toutes les prescriptions rédigées par vos praticiens</p>
+    </div>
+    <button type="button" class="hc-btn hc-btn-primary" (click)="openPillTracker.emit()">
+      <app-icon name="calendar-check" [size]="16"></app-icon>
+      <span>Pilulier quotidien &amp; Rappels</span>
+    </button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar" *ngIf="!loading">
+    <div class="hc-card stat-card">
+      <div class="stat-ic"><app-icon name="file-text" [size]="20"></app-icon></div>
+      <div>
+        <div class="stat-num">{{ totalOrdonnances }}</div>
+        <div class="stat-label">Total ordonnances</div>
+      </div>
+    </div>
+    <div class="hc-card stat-card">
+      <div class="stat-ic stat-ic-teal"><app-icon name="stethoscope" [size]="20"></app-icon></div>
+      <div>
+        <div class="stat-num">{{ totalMedecins }}</div>
+        <div class="stat-label">Médecins prescripteurs</div>
+      </div>
+    </div>
+    <div class="hc-card stat-card">
+      <div class="stat-ic stat-ic-green"><app-icon name="calendar" [size]="20"></app-icon></div>
+      <div>
+        <div class="stat-num">{{ ordonnancesCeMois }}</div>
+        <div class="stat-label">Ce mois-ci</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Toolbar -->
+  <div class="hc-card filter-toolbar" *ngIf="!loading && ordonnances.length > 0">
+    <div class="filter-row">
+      <span class="filter-label">
+        <app-icon name="filter" [size]="15"></app-icon>
+        <span>Affichage :</span>
+      </span>
+      <div class="filter-pills">
+        <button type="button" class="filter-pill" [class.active]="filterMode === 'recent'" (click)="setFilter('recent')">
+          <app-icon name="clock" [size]="15"></app-icon>
+          <span>Plus récentes</span>
+        </button>
+        <button type="button" class="filter-pill" [class.active]="filterMode === 'by-doctor'" (click)="setFilter('by-doctor')">
+          <app-icon name="stethoscope" [size]="15"></app-icon>
+          <span>Par médecin</span>
+          <span class="pill-count" *ngIf="filterMode === 'by-doctor' && selectedDoctorFilter">1</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="doctor-selector" *ngIf="filterMode === 'by-doctor'">
+      <div class="ds-head">
+        <span>Sélectionner un praticien :</span>
+        <button type="button" class="hc-btn hc-btn-ghost btn-xs" *ngIf="selectedDoctorFilter" (click)="selectedDoctorFilter = ''">
+          <app-icon name="x" [size]="13"></app-icon>
+          <span>Effacer</span>
+        </button>
+      </div>
+      <div class="doctor-selection-grid">
+        <div class="doctor-select-card" *ngFor="let doc of uniqueDoctors" [class.active]="selectedDoctorFilter === doc" (click)="selectDoctor(doc)">
+          <div class="card-icon-box" [innerHTML]="getSpecialtyIcon(getSpecialtyName(doc))"></div>
+          <div class="card-info">
+            <div class="card-doc-name">Dr. {{ doc }}</div>
+            <div class="card-doc-specialty">{{ getSpecialtyName(doc) }}</div>
+          </div>
+          <span class="card-badge" *ngIf="countByDoctor(doc) > 0">{{ countByDoctor(doc) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Skeletons -->
+  <div *ngIf="loading" class="loading-list">
+    <div class="hc-skeleton" style="height: 92px; width: 100%; border-radius: 14px;"></div>
+    <div class="hc-skeleton" style="height: 92px; width: 100%; border-radius: 14px;"></div>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && ordonnances.length === 0" class="hc-card empty-state">
+    <div class="empty-illus"><app-medical-illustration variant="empty"></app-medical-illustration></div>
+    <h3>Aucune ordonnance pour le moment</h3>
+    <p>Vos ordonnances apparaîtront ici après vos consultations.</p>
+  </div>
+
+  <div *ngIf="!loading && ordonnances.length > 0 && filterMode === 'by-doctor' && selectedDoctorFilter && filteredOrdonnances.length === 0" class="hc-card empty-state">
+    <h3>Aucune ordonnance trouvée</h3>
+    <p>Ce médecin n'a pas encore rédigé d'ordonnances pour vous.</p>
+  </div>
+
+  <div *ngIf="!loading && ordonnances.length > 0 && filterMode === 'by-doctor' && !selectedDoctorFilter" class="hc-card empty-state">
+    <app-icon name="stethoscope" [size]="28"></app-icon>
+    <h3>Sélectionnez un médecin</h3>
+    <p>Choisissez l'un des praticiens ci-dessus pour consulter ses ordonnances.</p>
+  </div>
+
+  <!-- List -->
+  <div *ngIf="!loading && filteredOrdonnances.length > 0" class="ordonnances-list">
+    <div class="results-strip">
+      <strong>{{ filteredOrdonnances.length }} ordonnance(s)</strong>
+      <span *ngIf="filterMode === 'by-doctor' && selectedDoctorFilter"> — Dr. {{ selectedDoctorFilter }}</span>
+      <span *ngIf="filterMode === 'recent'"> — triées par date</span>
+    </div>
+
+    <div class="hc-card hc-card-hover ordonnance-card" *ngFor="let ord of filteredOrdonnances" (click)="openDetail(ord)">
+      <div class="pill-icon">
+        <app-icon name="pill" [size]="20"></app-icon>
+      </div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <div class="card-doc-block">
+            <span class="doctor-name">Dr. {{ ord.medecinNom }}</span>
+            <span class="ord-status-pill" [ngClass]="getStatusInfo(ord).cls">{{ getStatusInfo(ord).label }}</span>
+          </div>
+          <span class="ord-date">{{ formatDate(ord.date) }}</span>
+        </div>
+        <div class="meds-preview">
+          <span class="med-chip" *ngFor="let m of ord.medicaments.slice(0, 3)">{{ m }}</span>
+          <span class="med-chip more" *ngIf="ord.medicaments.length > 3">+{{ ord.medicaments.length - 3 }}</span>
+        </div>
+        <div class="card-meta">
+          <span><app-icon name="clock" [size]="13"></app-icon> {{ ord.posologie }}</span>
+          <span><app-icon name="calendar" [size]="13"></app-icon> {{ ord.duree }}</span>
+          <span class="ord-code-chip" *ngIf="ord.verificationCode">
+            <app-icon name="shield-check" [size]="12"></app-icon>
+            {{ ord.verificationCode }}
+          </span>
+        </div>
+      </div>
+      <app-icon name="chevron-right" [size]="18" class="card-arrow"></app-icon>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" *ngIf="selectedOrdonnance" (click)="closeDetail()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <div class="modal-icon-container"><app-icon name="file-text" [size]="20"></app-icon></div>
+        <div>
+          <div class="modal-badge">ORDONNANCE MÉDICALE</div>
+          <h2>Détails de la prescription</h2>
+        </div>
+      </div>
+      <button type="button" class="btn-close-circle" (click)="closeDetail()" aria-label="Fermer">
+        <app-icon name="x" [size]="16"></app-icon>
+      </button>
+    </div>
+
+    <div class="modal-body doc-canvas">
+      <div class="doc-info-row">
+        <div class="doc-patient">
+          <label>PATIENT</label>
+          <div class="patient-name">{{ patientNom }}</div>
+          <div class="patient-meta">ID : SH-{{ patientId ? patientId.substring(0,6) : '000000' }}</div>
+        </div>
+        <div class="doc-date">
+          <label>DATE D'ÉMISSION</label>
+          <div class="date-val">{{ formatDate(selectedOrdonnance.date) }}</div>
+        </div>
+      </div>
+
+      <div class="doc-doctor-card">
+        <div class="doc-avatar" [innerHTML]="getSpecialtyIcon(selectedOrdonnance.specialite || 'Médecine Générale')"></div>
+        <div>
+          <div class="doc-name">Dr. {{ selectedOrdonnance.medecinNom }}</div>
+          <div class="doc-spec">{{ selectedOrdonnance.specialite || 'Médecine Générale' }}</div>
+        </div>
+      </div>
+
+      <div class="doc-content-section">
+        <div class="section-title">
+          <app-icon name="pill" [size]="16"></app-icon>
+          <span>PRESCRIPTION MÉDICALE</span>
+        </div>
+        <div class="med-items-list">
+          <div class="med-modern-card" *ngFor="let m of selectedOrdonnance.medicaments; let i = index">
+            <div class="med-info-main">
+              <div class="med-number-tag">{{ i + 1 | number:'2.0' }}</div>
+              <div class="med-name">{{ m }}</div>
+            </div>
+            <div class="med-meta-grid">
+              <div class="med-pill">
+                <app-icon name="clock" [size]="14"></app-icon>
+                <div>
+                  <span class="mp-label">Posologie</span>
+                  <span class="mp-val">{{ selectedOrdonnance.posologie }}</span>
+                </div>
+              </div>
+              <div class="med-pill">
+                <app-icon name="calendar" [size]="14"></app-icon>
+                <div>
+                  <span class="mp-label">Durée</span>
+                  <span class="mp-val">{{ selectedOrdonnance.duree }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-notes-section" *ngIf="selectedOrdonnance.notes">
+        <div class="section-title">
+          <app-icon name="file-text" [size]="16"></app-icon>
+          <span>CONSIGNES DU MÉDECIN</span>
+        </div>
+        <div class="notes-content pre-wrap">{{ formatNotes(selectedOrdonnance.notes) }}</div>
+      </div>
+
+      <div class="doc-footer" *ngIf="selectedOrdonnance.verificationCode">
+        <div class="qr-security-card">
+          <div class="qr-sec-box">
+            <app-qr-code [value]="getVerifyUrl(selectedOrdonnance)" [size]="108" fgColor="#172B4D" bgColor="#FFFFFF"></app-qr-code>
+          </div>
+          <div class="qr-sec-meta">
+            <div class="qr-sec-top">
+              <span class="qr-sec-kicker">SCEAU CRYPTOGRAPHIQUE HMAC-SHA256</span>
+              <span class="ord-status-pill" [ngClass]="getStatusInfo(selectedOrdonnance).cls">
+                {{ getStatusInfo(selectedOrdonnance).label }}
+              </span>
+            </div>
+            <div class="qr-sec-code">{{ selectedOrdonnance.verificationCode }}</div>
+            <div class="qr-sec-dates">
+              <span *ngIf="selectedOrdonnance.expiresAt">Valable jusqu'au {{ selectedOrdonnance.expiresAt }}</span>
+              <span *ngIf="selectedOrdonnance.dispensedBy"> · Délivrée par {{ selectedOrdonnance.dispensedBy }}</span>
+            </div>
+            <div class="qr-sec-actions">
+              <button type="button" class="hc-btn hc-btn-outline btn-xs" (click)="copyVerificationCode(selectedOrdonnance.verificationCode)">
+                <app-icon [name]="copiedCode ? 'check' : 'file-text'" [size]="13"></app-icon>
+                <span>{{ copiedCode ? 'Copié' : 'Copier code' }}</span>
+              </button>
+              <button type="button" class="hc-btn hc-btn-primary btn-xs" (click)="openVerifyPortal(selectedOrdonnance)">
+                <app-icon name="shield-check" [size]="13"></app-icon>
+                <span>Vérifier / Pharmacie</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sign-label">SIGNATURE ÉLECTRONIQUE SÉCURISÉE — SMARTHEALTHCARE</div>
+      </div>
+    </div>
+
+    <div class="doc-action-footer">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="closeDetail()">Fermer</button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="printOrdonnance()">
+        <app-icon name="printer" [size]="16"></app-icon>
+        <span>Imprimer l'ordonnance</span>
+      </button>
+    </div>
+  </div>
+</div>

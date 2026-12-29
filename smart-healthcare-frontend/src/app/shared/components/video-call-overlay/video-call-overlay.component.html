@@ -1,0 +1,230 @@
+<!-- End-of-call toast -->
+<div class="vc-toast" *ngIf="state.endToast" [class.warn]="state.endToast.type === 'warn'">
+  <app-icon [name]="state.endToast.type === 'warn' ? 'alert-circle' : 'phone'" [size]="15"></app-icon>
+  <span>{{ state.endToast.text }}</span>
+</div>
+
+<!-- 1. MESSENGER-STYLE INCOMING CALL POPUP -->
+<div class="vc-incoming-backdrop" *ngIf="state.status === 'INCOMING'">
+  <div class="vc-incoming-card" role="dialog" aria-label="Appel entrant">
+    <div class="vc-in-badge" [class.audio]="state.mode === 'AUDIO'">
+      <span class="vc-in-dot"></span>
+      <span>{{ state.mode === 'VIDEO' ? 'APPEL VIDÉO ENTRANT' : 'APPEL AUDIO ENTRANT' }}</span>
+    </div>
+
+    <div class="vc-sonar-wrap">
+      <span class="vc-sonar-ring r1"></span>
+      <span class="vc-sonar-ring r2"></span>
+      <span class="vc-sonar-ring r3"></span>
+      <div class="vc-in-avatar">{{ peerInitials }}</div>
+    </div>
+
+    <h2 class="vc-in-name">{{ peerDisplayName }}</h2>
+    <p class="vc-in-sub">{{ peerSubtitle }}</p>
+
+    <div class="vc-wave" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <p class="vc-in-hint">Souhaite démarrer une téléconsultation sécurisée avec vous</p>
+
+    <div class="vc-in-actions">
+      <button type="button" class="vc-circle-action decline" (click)="callService.declineIncomingCall()">
+        <span class="vc-circle-icon">
+          <app-icon name="phone-off" [size]="22"></app-icon>
+        </span>
+        <span class="vc-circle-lbl">Refuser</span>
+      </button>
+
+      <button type="button"
+              class="vc-circle-action audio-only"
+              *ngIf="state.mode === 'VIDEO'"
+              (click)="callService.acceptIncomingCall('AUDIO')">
+        <span class="vc-circle-icon">
+          <app-icon name="phone" [size]="20"></app-icon>
+        </span>
+        <span class="vc-circle-lbl">Audio seul</span>
+      </button>
+
+      <button type="button" class="vc-circle-action accept" (click)="callService.acceptIncomingCall()">
+        <span class="vc-circle-icon">
+          <app-icon [name]="state.mode === 'VIDEO' ? 'video' : 'phone-incoming'" [size]="22"></app-icon>
+        </span>
+        <span class="vc-circle-lbl">Répondre</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. FULL-STAGE ACTIVE / OUTGOING / CONNECTING VIDEO CALL -->
+<div class="vc-stage-overlay"
+     *ngIf="(state.status === 'OUTGOING' || state.status === 'CONNECTING' || state.status === 'ACTIVE') && !state.minimized"
+     role="dialog"
+     aria-label="Appel en cours">
+
+  <!-- Top Bar -->
+  <header class="vc-stage-top">
+    <div class="vc-peer-pill">
+      <div class="vc-mini-av">{{ peerInitials }}</div>
+      <div>
+        <div class="vc-peer-name">{{ peerDisplayName }}</div>
+        <div class="vc-peer-meta">
+          <span>{{ peerSubtitle }}</span>
+          <span class="vc-dot-sep">·</span>
+          <span class="vc-live-status" [class.active]="state.status === 'ACTIVE'">
+            <span class="vc-status-dot"></span>
+            <span>{{ state.status === 'ACTIVE' ? formattedTimer : state.statusNote }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="vc-top-actions">
+      <span class="vc-enc-badge">
+        <app-icon name="lock" [size]="12"></app-icon>
+        <span>WebRTC P2P chiffré</span>
+      </span>
+      <button type="button" class="vc-top-btn" title="Ouvrir la messagerie en parallèle" (click)="goToChatWhileCalling()">
+        <app-icon name="message-square" [size]="16"></app-icon>
+        <span>Messages</span>
+      </button>
+      <button type="button" class="vc-top-btn icon-only" title="Réduire en fenêtre flottante" (click)="callService.setMinimized(true)">
+        <app-icon name="minimize-2" [size]="16"></app-icon>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Remote Video Stage -->
+  <div class="vc-stage-center">
+    <video #remoteVideo
+           class="vc-remote-video"
+           [class.visible]="state.status === 'ACTIVE' && hasRemoteVideo"
+           [class.contain]="state.remoteScreenSharing"
+           autoplay
+           playsinline></video>
+
+    <!-- Waiting / Audio-only / Camera-off Avatar Theater -->
+    <div class="vc-center-placeholder" *ngIf="state.status !== 'ACTIVE' || !hasRemoteVideo">
+      <div class="vc-stage-sonar" [class.ringing]="state.status !== 'ACTIVE'">
+        <span class="vc-sring s1" *ngIf="state.status !== 'ACTIVE'"></span>
+        <span class="vc-sring s2" *ngIf="state.status !== 'ACTIVE'"></span>
+        <div class="vc-stage-av">{{ peerInitials }}</div>
+      </div>
+      <h3>{{ peerDisplayName }}</h3>
+      <p>{{ state.status === 'ACTIVE' ? (state.mode === 'AUDIO' ? 'Appel audio en cours · ' + formattedTimer : 'Caméra du correspondant désactivée · ' + formattedTimer) : state.statusNote }}</p>
+    </div>
+
+    <!-- Status Chips -->
+    <div class="vc-floating-alerts">
+      <div class="vc-chip warn" *ngIf="!state.remoteMicEnabled && state.status === 'ACTIVE'">
+        <app-icon name="mic-off" [size]="13"></app-icon>
+        <span>Micro de {{ peerDisplayName }} coupé</span>
+      </div>
+      <div class="vc-chip info" *ngIf="state.mediaWarning">
+        <app-icon name="info" [size]="13"></app-icon>
+        <span>{{ state.mediaWarning }}</span>
+      </div>
+    </div>
+
+    <!-- Picture-in-Picture Local Camera / Screen -->
+    <div class="vc-pip-box" [class.cam-off]="!hasLocalVideo" [class.screen]="state.screenSharing">
+      <video #localVideo
+             class="vc-local-video"
+             [class.visible]="hasLocalVideo"
+             [class.mirror]="!state.screenSharing"
+             autoplay
+             muted
+             playsinline></video>
+
+      <div class="vc-pip-fallback" *ngIf="!hasLocalVideo">
+        <app-icon name="video-off" [size]="18"></app-icon>
+        <span>Caméra coupée</span>
+      </div>
+
+      <div class="vc-pip-label">
+        <span>{{ state.screenSharing ? 'Votre écran' : 'Vous' }}</span>
+        <app-icon *ngIf="!state.micEnabled" name="mic-off" [size]="11" class="pip-muted"></app-icon>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Messenger Control Dock -->
+  <footer class="vc-dock-wrap">
+    <div class="vc-dock">
+      <button type="button"
+              class="vc-ctrl-btn"
+              [class.off]="!state.micEnabled"
+              [title]="state.micEnabled ? 'Couper le micro' : 'Activer le micro'"
+              (click)="callService.toggleMic()">
+        <app-icon [name]="state.micEnabled ? 'mic' : 'mic-off'" [size]="20"></app-icon>
+        <span>{{ state.micEnabled ? 'Micro' : 'Muet' }}</span>
+      </button>
+
+      <button type="button"
+              class="vc-ctrl-btn"
+              [class.off]="!state.camEnabled"
+              [title]="state.camEnabled ? 'Couper la caméra' : 'Activer la caméra'"
+              (click)="callService.toggleCamera()">
+        <app-icon [name]="state.camEnabled ? 'video' : 'video-off'" [size]="20"></app-icon>
+        <span>Caméra</span>
+      </button>
+
+      <button type="button"
+              class="vc-ctrl-btn"
+              [class.sharing]="state.screenSharing"
+              [disabled]="state.status !== 'ACTIVE'"
+              [title]="state.screenSharing ? 'Arrêter le partage' : 'Partager l\'écran'"
+              (click)="callService.toggleScreenShare()">
+        <app-icon name="monitor" [size]="20"></app-icon>
+        <span>{{ state.screenSharing ? 'Partage actif' : 'Écran' }}</span>
+      </button>
+
+      <button type="button"
+              class="vc-ctrl-btn"
+              title="Réduire la fenêtre"
+              (click)="callService.setMinimized(true)">
+        <app-icon name="minimize-2" [size]="19"></app-icon>
+        <span>Réduire</span>
+      </button>
+
+      <button type="button"
+              class="vc-hangup-btn"
+              (click)="callService.hangUp()">
+        <app-icon name="phone-off" [size]="20"></app-icon>
+        <span>{{ state.status === 'OUTGOING' ? 'Annuler' : 'Raccrocher' }}</span>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- 3. MINIMIZED FLOATING MINI-CALL WINDOW (like Messenger Picture-in-Picture) -->
+<div class="vc-mini-card"
+     *ngIf="(state.status === 'OUTGOING' || state.status === 'CONNECTING' || state.status === 'ACTIVE') && state.minimized">
+  <div class="vc-mc-media">
+    <video #remoteVideo
+           class="vc-mc-video"
+           [class.visible]="state.status === 'ACTIVE' && hasRemoteVideo"
+           autoplay
+           playsinline></video>
+    <div class="vc-mc-av" *ngIf="state.status !== 'ACTIVE' || !hasRemoteVideo">{{ peerInitials }}</div>
+    <span class="vc-mc-timer">
+      <span class="vc-mc-dot"></span>
+      <span>{{ state.status === 'ACTIVE' ? formattedTimer : 'Connexion...' }}</span>
+    </span>
+    <button type="button" class="vc-mc-expand" title="Agrandir l'appel" (click)="callService.setMinimized(false)">
+      <app-icon name="maximize-2" [size]="14"></app-icon>
+    </button>
+  </div>
+
+  <div class="vc-mc-bar">
+    <div class="vc-mc-name">{{ peerDisplayName }}</div>
+    <div class="vc-mc-btns">
+      <button type="button" class="vc-mc-btn" [class.off]="!state.micEnabled" (click)="callService.toggleMic()">
+        <app-icon [name]="state.micEnabled ? 'mic' : 'mic-off'" [size]="14"></app-icon>
+      </button>
+      <button type="button" class="vc-mc-btn hangup" (click)="callService.hangUp()">
+        <app-icon name="phone-off" [size]="14"></app-icon>
+      </button>
+    </div>
+  </div>
+</div>

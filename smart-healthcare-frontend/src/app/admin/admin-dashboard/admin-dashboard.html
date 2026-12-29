@@ -1,0 +1,535 @@
+<div class="hc-shell">
+  <app-admin-header
+    [adminNom]="adminNom"
+    [pendingCount]="stats.pendingMedecins || 0"
+    (toggleSidebar)="mobileSidebarOpen = !mobileSidebarOpen"
+    (navigateTo)="onSectionChange($event)">
+  </app-admin-header>
+
+  <div class="hc-main-layout">
+    <app-admin-sidebar
+      [currentSection]="currentSection"
+      [pendingMedecinsCount]="stats.pendingMedecins || 0"
+      [pendingReportsCount]="pendingReportsCount"
+      [unreadCount]="stats.pendingMedecins || 0"
+      [isOpen]="mobileSidebarOpen"
+      (closeDrawer)="mobileSidebarOpen = false"
+      (sectionChange)="onSectionChange($event)">
+    </app-admin-sidebar>
+
+    <div class="hc-sidebar-backdrop" [class.open]="mobileSidebarOpen" (click)="mobileSidebarOpen = false"></div>
+
+    <main class="hc-content-area">
+      <div *ngIf="currentSection === 'dashboard'" class="hc-page-enter">
+        <app-admin-accueil
+          [stats]="stats"
+          [rdvBySpecialite]="rdvBySpecialite"
+          [topMedecins]="topMedecins"
+          [recentActivity]="recentActivity"
+          [pendingDoctors]="pendingDoctors"
+          (navigateTo)="onSectionChange($event)">
+        </app-admin-accueil>
+      </div>
+
+      <div *ngIf="currentSection === 'pending'" class="hc-page-enter">
+        <app-demandes-medecins
+          [pendingDoctors]="pendingDoctors"
+          [reanalyzingDoctorId]="reanalyzingDoctorId"
+          (valider)="validerMedecin($event)"
+          (rejeter)="rejeterMedecin($event)"
+          (ignorer)="ignorerMedecin($event)"
+          (reanalyzeDiploma)="reanalyzeDoctorDiploma($event)"
+          (openDocument)="openDocument($event)"
+          (viewDoctorProfile)="viewProfileById($event)">
+        </app-demandes-medecins>
+      </div>
+
+      <div *ngIf="currentSection === 'users'" class="hc-page-enter">
+        <app-gestion-utilisateurs
+          [users]="allUsers"
+          (viewProfile)="viewProfile($event)"
+          (openEdit)="openEdit($event)"
+          (toggleStatut)="toggleStatut($event)"
+          (deleteUser)="deleteUser($event)">
+        </app-gestion-utilisateurs>
+      </div>
+
+      <div *ngIf="currentSection === 'supervision-rdv'" class="hc-page-enter">
+        <app-supervision-rdv (rdvSelected)="selectedRdv=$event"></app-supervision-rdv>
+      </div>
+
+      <div *ngIf="currentSection === 'signalements'" class="hc-page-enter">
+        <app-moderation-signalements (pendingCountChange)="pendingReportsCount = $event"></app-moderation-signalements>
+      </div>
+
+      <div *ngIf="currentSection === 'rapports'" class="hc-page-enter">
+        <app-rapports-statistiques [stats]="stats"></app-rapports-statistiques>
+      </div>
+
+      <div *ngIf="currentSection === 'specialites'" class="hc-page-enter">
+        <app-specialites (viewDoctorProfile)="viewProfileById($event)"></app-specialites>
+      </div>
+
+      <div *ngIf="currentSection === 'config'" class="hc-page-enter">
+        <app-configuration-systeme></app-configuration-systeme>
+      </div>
+
+      <div *ngIf="currentSection === 'profile'" class="hc-page-enter">
+        <app-admin-mon-profil></app-admin-mon-profil>
+      </div>
+
+      <div *ngIf="currentSection === 'notifications'" class="notif-page">
+        <div class="notif-page-header">
+          <div class="nph-title-row">
+            <div class="nph-icon-box">
+              <app-icon name="bell" [size]="20"></app-icon>
+            </div>
+            <div class="nph-info">
+              <h2>Notifications</h2>
+              <p class="nph-subtitle">
+                {{ (stats.pendingMedecins || 0) > 0
+                  ? (stats.pendingMedecins || 0) + ' demande(s) médecin en attente de validation'
+                  : 'Aucune notification en attente' }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="notif-page-empty" *ngIf="(stats.pendingMedecins || 0) === 0">
+          <div class="notif-empty-icon">
+            <app-icon name="check-circle" [size]="26"></app-icon>
+          </div>
+          <h3>Aucune notification</h3>
+          <p>Bienvenue, {{ adminNom }}. Toutes les demandes ont été traitées.</p>
+        </div>
+
+        <div class="notif-page-list" *ngIf="(stats.pendingMedecins || 0) > 0">
+          <div class="notif-card notif-card-unread notif-clickable" (click)="onSectionChange('pending')">
+            <div class="nc-icon-wrap">
+              <app-icon name="calendar-clock" [size]="18"></app-icon>
+            </div>
+            <div class="nc-body">
+              <div class="nc-title">Nouvelles demandes de médecins</div>
+              <div class="nc-message">{{ stats.pendingMedecins }} demande(s) en attente de validation. Cliquez pour traiter.</div>
+              <div class="nc-time">À l'instant</div>
+            </div>
+            <div class="nc-unread-dot"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- RDV Detail Modal -->
+<div class="adm-modal-overlay" *ngIf="selectedRdv" (click)="selectedRdv = null">
+  <div class="rdv-detail-modal" (click)="$event.stopPropagation()">
+    <button type="button" class="adm-modal-close" (click)="selectedRdv = null" aria-label="Fermer">
+      <app-icon name="x" [size]="16"></app-icon>
+    </button>
+
+    <div class="rdv-detail-hero">
+      <div class="rdv-hero-info">
+        <div class="rdv-hero-icon">
+          <app-icon name="calendar" [size]="19"></app-icon>
+        </div>
+        <h3 class="rdv-hero-title">Détails du rendez-vous</h3>
+      </div>
+      <span class="rdv-hero-statut" [ngClass]="getRdvStatutClass(selectedRdv.statut)">
+        {{ selectedRdv.statut || '—' }}
+      </span>
+    </div>
+
+    <div class="rdv-dt-strip">
+      <div class="rdv-dt-item">
+        <span class="rdv-dt-icon"><app-icon name="calendar" [size]="15"></app-icon></span>
+        <span class="rdv-dt-label">Date</span>
+        <span class="rdv-dt-val">{{ formatRdvDate(selectedRdv.dateRdv || selectedRdv.date) }}</span>
+      </div>
+      <div class="rdv-dt-item" *ngIf="selectedRdv.heure">
+        <span class="rdv-dt-icon"><app-icon name="clock" [size]="15"></app-icon></span>
+        <span class="rdv-dt-label">Heure</span>
+        <span class="rdv-dt-val">{{ selectedRdv.heure }}</span>
+      </div>
+      <div class="rdv-dt-item" *ngIf="selectedRdv.lieu">
+        <span class="rdv-dt-icon"><app-icon name="map-pin" [size]="15"></app-icon></span>
+        <span class="rdv-dt-label">Lieu</span>
+        <span class="rdv-dt-val">{{ selectedRdv.lieu }}</span>
+      </div>
+    </div>
+
+    <div class="rdv-people-grid">
+      <div class="rdv-person-card">
+        <div class="rdv-person-head">
+          <div class="rdv-person-avatar rdv-av-patient">{{ (selectedRdv.patientNom || '?')[0] }}</div>
+          <div class="rdv-person-info">
+            <span class="rdv-person-role">Patient</span>
+            <span class="rdv-person-name">{{ selectedRdv.patientNom || '—' }}</span>
+          </div>
+        </div>
+        <div class="rdv-person-fields" *ngIf="selectedRdv.patientId">
+          <div class="rdv-pf">
+            <span class="rdv-pf-key">ID</span>
+            <span class="rdv-pf-val">#{{ selectedRdv.patientId?.slice(-6)?.toUpperCase() }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rdv-person-card">
+        <div class="rdv-person-head">
+          <div class="rdv-person-avatar rdv-av-medecin">{{ (selectedRdv.medecinNom || '?')[0] }}</div>
+          <div class="rdv-person-info">
+            <span class="rdv-person-role">Médecin</span>
+            <span class="rdv-person-name">Dr. {{ selectedRdv.medecinNom || '—' }}</span>
+          </div>
+        </div>
+        <div class="rdv-medecin-spec">
+          <div class="rdv-mini-spec-icon" [ngClass]="getRdvSpecClass(selectedRdv.specialite)">
+            <span [innerHTML]="getRdvSpecIcon(selectedRdv.specialite)"></span>
+          </div>
+          <span class="rdv-mini-spec-name">{{ selectedRdv.specialite || '—' }}</span>
+        </div>
+        <div class="rdv-person-fields" *ngIf="selectedRdv.medecinId">
+          <div class="rdv-pf">
+            <span class="rdv-pf-key">ID</span>
+            <span class="rdv-pf-val">#{{ selectedRdv.medecinId?.slice(-6)?.toUpperCase() }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rdv-extra" *ngIf="selectedRdv.motif || selectedRdv.aiDiagnosis">
+      <div class="rdv-extra-item" *ngIf="selectedRdv.motif">
+        <span class="rdv-extra-label">
+          <app-icon name="file-text" [size]="14"></app-icon>
+          Motif
+        </span>
+        <span class="rdv-extra-val">{{ selectedRdv.motif }}</span>
+      </div>
+      <div class="rdv-extra-item" *ngIf="selectedRdv.aiDiagnosis">
+        <span class="rdv-extra-label">
+          <app-icon name="brain-circuit" [size]="14"></app-icon>
+          Diagnostic IA
+        </span>
+        <span class="rdv-extra-val">
+          {{ selectedRdv.aiDiagnosis }}
+          <span class="rdv-ai-conf" *ngIf="selectedRdv.aiConfidence">({{ (selectedRdv.aiConfidence * 100).toFixed(0) }}%)</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="adm-modal-overlay" *ngIf="profileModal" (click)="profileModal = null">
+  <div class="pm2-modal" (click)="$event.stopPropagation()">
+    <div class="pm2-hero"
+         [ngClass]="profileModal.role === 'MEDECIN' ? getHeroSpecClass(profileModal.specialite) : 'pm2-hero-' + (profileModal.role || 'default').toLowerCase()">
+      <button type="button" class="pm2-close" (click)="profileModal = null" aria-label="Fermer">
+        <app-icon name="x" [size]="16"></app-icon>
+      </button>
+
+      <div class="pm3-hero-layout">
+        <div class="pm2-avatar-wrap">
+          <div class="pm2-avatar">
+            {{ getInitials(profileModal.nom) }}
+          </div>
+          <span class="pm2-av-statut" [ngClass]="'pm2-avs-' + (profileModal.statut || 'inactif').toLowerCase()"></span>
+        </div>
+
+        <div class="pm3-hero-info">
+          <h2 class="pm2-name">{{ profileModal.role === 'MEDECIN' ? 'Dr. ' + profileModal.nom : profileModal.nom }}</h2>
+
+          <div class="pm3-hero-badges" *ngIf="profileModal.role === 'MEDECIN'">
+            <span class="pm3-spec-pill" *ngIf="profileModal.specialite">{{ profileModal.specialite }}</span>
+            <div class="pm3-exp-inline-box" *ngIf="profileModal.anneesExperience != null">
+              <span class="pm3-exp-inline-num">{{ profileModal.anneesExperience }}</span>
+              <span class="pm3-exp-inline-text">ans d'expérience</span>
+            </div>
+          </div>
+
+          <div class="pm2-hero-pills" *ngIf="profileModal.role !== 'MEDECIN'">
+            <span class="pm2-role-badge">{{ profileModal.role }}</span>
+            <span class="pm2-statut-badge">{{ profileModal.statut }}</span>
+          </div>
+        </div>
+
+        <div class="pm3-hero-spacer"></div>
+
+        <div class="pm3-float-icon" *ngIf="profileModal.role === 'MEDECIN' && profileModal.specialite"
+             [innerHTML]="getProfileSpecIcon(profileModal.specialite)"></div>
+      </div>
+    </div>
+
+    <div class="pm2-body">
+      <!-- MEDECIN -->
+      <ng-container *ngIf="profileModal.role === 'MEDECIN'">
+        <div class="pm-bento-grid">
+          <div class="pm-premium-card">
+            <div class="pm-card-head-row">
+              <span class="pm-card-ic pm-ic-blue"><app-icon name="mail" [size]="15"></app-icon></span>
+              <span class="card-label">Email</span>
+            </div>
+            <div class="card-value">{{ profileModal.email || '—' }}</div>
+          </div>
+
+          <div class="pm-premium-card">
+            <div class="pm-card-head-row">
+              <span class="pm-card-ic pm-ic-teal"><app-icon name="phone" [size]="15"></app-icon></span>
+              <span class="card-label">Téléphone</span>
+            </div>
+            <div class="card-value">{{ profileModal.telephone || '—' }}</div>
+          </div>
+
+          <div class="pm-premium-card pm-card-full">
+            <div class="pm-card-head-row">
+              <span class="pm-card-ic pm-ic-warn"><app-icon name="map-pin" [size]="15"></app-icon></span>
+              <span class="card-label">Cabinet &amp; Adresse</span>
+            </div>
+            <div class="card-value">{{ profileModal.adresseCabinet || 'Non renseignée' }}</div>
+          </div>
+
+          <div class="pm-premium-card pm-card-full">
+            <div class="pm-card-head-row">
+              <span class="pm-card-ic pm-ic-blue"><app-icon name="shield-check" [size]="15"></app-icon></span>
+              <span class="card-label">Informations du compte</span>
+            </div>
+            <div class="pm-internal-grid">
+              <div class="pm-meta-item">
+                <span class="pm-meta-k">Identifiant</span>
+                <span class="pm-meta-v small-mono">#{{ (profileModal.id || profileModal.userId || '000000').slice(-12).toUpperCase() }}</span>
+              </div>
+              <div class="pm-meta-item">
+                <span class="pm-meta-k">Date de naissance</span>
+                <span class="pm-meta-v">{{ profileModal.dateNaissance || '—' }}</span>
+              </div>
+              <div class="pm-meta-item">
+                <span class="pm-meta-k">Rôle</span>
+                <span class="hc-badge hc-badge-info">Médecin</span>
+              </div>
+              <div class="pm-meta-item">
+                <span class="pm-meta-k">Genre</span>
+                <span class="pm-meta-v">{{ profileModal.sexe || '—' }}</span>
+              </div>
+              <div class="pm-meta-item">
+                <span class="pm-meta-k">Statut</span>
+                <span class="hc-badge" [ngClass]="profileModal.statut === 'ACTIF' ? 'hc-badge-success' : profileModal.statut === 'EN_ATTENTE' ? 'hc-badge-warning' : 'hc-badge-error'">
+                  {{ profileModal.statut || '—' }}
+                </span>
+              </div>
+              <div class="pm-meta-item">
+                <span class="pm-meta-k">Inscription</span>
+                <span class="pm-meta-v">{{ profileModal.dateInscription ? formatRdvDate(profileModal.dateInscription) : 'Standard' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- PATIENT -->
+      <ng-container *ngIf="profileModal.role === 'PATIENT'">
+        <div class="pm2-kpi-grid">
+          <div class="pm2-kpi">
+            <div class="pm2-kpi-icon pm-ic-teal"><app-icon name="calendar" [size]="18"></app-icon></div>
+            <div>
+              <div class="pm2-kpi-val">{{ profileModal._stats?.totalRdv ?? '—' }}</div>
+              <div class="pm2-kpi-lbl">Total RDV</div>
+            </div>
+          </div>
+          <div class="pm2-kpi">
+            <div class="pm2-kpi-icon pm-ic-blue"><app-icon name="clock" [size]="18"></app-icon></div>
+            <div>
+              <div class="pm2-kpi-val">{{ profileModal._stats?.upcoming ?? '—' }}</div>
+              <div class="pm2-kpi-lbl">RDV à venir</div>
+            </div>
+          </div>
+          <div class="pm2-kpi">
+            <div class="pm2-kpi-icon pm-ic-success"><app-icon name="stethoscope" [size]="18"></app-icon></div>
+            <div>
+              <div class="pm2-kpi-val">{{ profileModal._stats?.totalMedecins ?? '—' }}</div>
+              <div class="pm2-kpi-lbl">Médecins consultés</div>
+            </div>
+          </div>
+          <div class="pm2-kpi">
+            <div class="pm2-kpi-icon pm-ic-error"><app-icon name="droplet" [size]="18"></app-icon></div>
+            <div>
+              <div class="pm2-kpi-val">{{ profileModal.groupeSanguin || '—' }}</div>
+              <div class="pm2-kpi-lbl">Groupe sanguin</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pm-premium-card pm-card-full" *ngIf="profileModal._statsLoaded">
+          <div class="pm-card-head-row">
+            <span class="pm-card-ic pm-ic-blue"><app-icon name="bar-chart" [size]="15"></app-icon></span>
+            <span class="card-label">Historique des rendez-vous</span>
+          </div>
+          <div class="pm2-rdv-stats-row">
+            <div class="pm2-rdvs pm2-rdvs-confirm">
+              <span class="pm2-rdvs-val">{{ profileModal._stats?.confirmed || 0 }}</span>
+              <span class="pm2-rdvs-lbl">Confirmés</span>
+            </div>
+            <div class="pm2-rdvs pm2-rdvs-pending">
+              <span class="pm2-rdvs-val">{{ profileModal._stats?.pending || 0 }}</span>
+              <span class="pm2-rdvs-lbl">En attente</span>
+            </div>
+            <div class="pm2-rdvs pm2-rdvs-cancel">
+              <span class="pm2-rdvs-val">{{ profileModal._stats?.cancelled || 0 }}</span>
+              <span class="pm2-rdvs-lbl">Annulés</span>
+            </div>
+            <div class="pm2-rdvs pm2-rdvs-month">
+              <span class="pm2-rdvs-val">{{ profileModal._stats?.rdvThisMonth || 0 }}</span>
+              <span class="pm2-rdvs-lbl">Ce mois</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pm2-cards-grid">
+          <div class="pm-premium-card">
+            <div class="pm-card-head-row">
+              <span class="pm-card-ic pm-ic-blue"><app-icon name="user" [size]="15"></app-icon></span>
+              <span class="card-label">Informations personnelles</span>
+            </div>
+            <div class="pm2-field">
+              <span class="pm2-fkey">Date de naissance</span>
+              <span class="pm2-fval">{{ profileModal.dateNaissance || '—' }}</span>
+            </div>
+            <div class="pm2-field">
+              <span class="pm2-fkey">Sexe</span>
+              <span class="pm2-fval">{{ profileModal.sexe || '—' }}</span>
+            </div>
+            <div class="pm2-field">
+              <span class="pm2-fkey">Groupe sanguin</span>
+              <span class="pm2-fval">{{ profileModal.groupeSanguin || '—' }}</span>
+            </div>
+          </div>
+
+          <div class="pm-premium-card">
+            <div class="pm-card-head-row">
+              <span class="pm-card-ic pm-ic-teal"><app-icon name="mail" [size]="15"></app-icon></span>
+              <span class="card-label">Coordonnées</span>
+            </div>
+            <div class="pm2-field">
+              <span class="pm2-fkey">Email</span>
+              <span class="pm2-fval">{{ profileModal.email || '—' }}</span>
+            </div>
+            <div class="pm2-field">
+              <span class="pm2-fkey">Téléphone</span>
+              <span class="pm2-fval">{{ profileModal.telephone || '—' }}</span>
+            </div>
+            <div class="pm2-field" *ngIf="profileModal.adresse">
+              <span class="pm2-fkey">Adresse</span>
+              <span class="pm2-fval">{{ profileModal.adresse }}</span>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ADMIN -->
+      <ng-container *ngIf="profileModal.role === 'ADMIN'">
+        <div class="pm-premium-card pm-card-full">
+          <div class="pm-card-head-row">
+            <span class="pm-card-ic pm-ic-blue"><app-icon name="shield-check" [size]="15"></app-icon></span>
+            <span class="card-label">Compte Administrateur</span>
+          </div>
+          <div class="pm2-field">
+            <span class="pm2-fkey">Email</span>
+            <span class="pm2-fval">{{ profileModal.email || '—' }}</span>
+          </div>
+          <div class="pm2-field">
+            <span class="pm2-fkey">Téléphone</span>
+            <span class="pm2-fval">{{ profileModal.telephone || '—' }}</span>
+          </div>
+          <div class="pm2-field">
+            <span class="pm2-fkey">Statut</span>
+            <span class="pm2-fval">{{ profileModal.statut || '—' }}</span>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Footer Actions -->
+      <div class="pm-premium-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="openEdit(profileModal); profileModal = null">
+          <app-icon name="edit" [size]="15"></app-icon>
+          <span>Modifier le profil</span>
+        </button>
+        <button type="button"
+                class="hc-btn"
+                [ngClass]="profileModal.statut === 'ACTIF' ? 'hc-btn-danger' : 'hc-btn-secondary'"
+                (click)="toggleStatut(profileModal); profileModal = null">
+          <app-icon [name]="profileModal.statut === 'ACTIF' ? 'ban' : 'check-circle'" [size]="15"></app-icon>
+          <span>{{ profileModal.statut === 'ACTIF' ? 'Désactiver le compte' : 'Réactiver le compte' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="adm-modal-overlay" *ngIf="editModal" (click)="editModal = false">
+  <div class="edit-modal" (click)="$event.stopPropagation()">
+    <div class="adm-modal-head">
+      <div class="adm-modal-title-row">
+        <span class="adm-head-icon"><app-icon name="edit" [size]="17"></app-icon></span>
+        <h3>Modifier l'utilisateur</h3>
+      </div>
+      <button type="button" class="adm-icon-close" (click)="editModal = false" aria-label="Fermer">
+        <app-icon name="x" [size]="16"></app-icon>
+      </button>
+    </div>
+
+    <div class="edit-form">
+      <div class="edit-group">
+        <label>Nom complet</label>
+        <input class="hc-input" type="text" [(ngModel)]="editData.nom" placeholder="Nom">
+      </div>
+      <div class="edit-group">
+        <label>Email</label>
+        <input class="hc-input" type="email" [(ngModel)]="editData.email" placeholder="Email">
+      </div>
+      <div class="edit-group">
+        <label>Téléphone</label>
+        <input class="hc-input" type="text" [(ngModel)]="editData.telephone" placeholder="Téléphone">
+      </div>
+      <div class="edit-group" *ngIf="editData.role === 'MEDECIN'">
+        <label>Spécialité</label>
+        <input class="hc-input" type="text" [(ngModel)]="editData.specialite" placeholder="Spécialité">
+      </div>
+      <div class="edit-group" *ngIf="editData.role === 'MEDECIN'">
+        <label>Adresse du cabinet</label>
+        <input class="hc-input" type="text" [(ngModel)]="editData.adresseCabinet" placeholder="Adresse cabinet">
+      </div>
+    </div>
+
+    <div class="adm-modal-footer">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="editModal = false">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="saveEdit()">
+        <app-icon name="save" [size]="15"></app-icon>
+        <span>Enregistrer</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="adm-modal-overlay" *ngIf="confirmModal" (click)="confirmModal = null">
+  <div class="confirm-modal" (click)="$event.stopPropagation()">
+    <div class="confirm-icon-wrap">
+      <app-icon name="alert-triangle" [size]="22"></app-icon>
+    </div>
+    <h3>{{ confirmModal.title }}</h3>
+    <p>{{ confirmModal.message }}</p>
+    <div class="confirm-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="confirmModal = null">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="executeConfirm()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" *ngIf="toast"
+     [class.toast-success]="toast.type === 'success'"
+     [class.toast-error]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : toast.type === 'error' ? 'alert-circle' : 'info'" [size]="17"></app-icon>
+  <span>{{ toast.message }}</span>
+</div>

@@ -1,0 +1,607 @@
+<div class="dossiers-root" [class.is-detail]="mode === 'detail'">
+
+  <!-- LEFT COLUMN -->
+  <div class="left-col">
+
+    <!-- BROWSE HEADER -->
+    <div class="browse-header" [class.hidden]="mode === 'detail'">
+      <div class="browse-hero">
+        <div class="browse-hero-left">
+          <div class="browse-eyebrow">ESPACE MÉDECIN</div>
+          <h1 class="browse-title">Suggestions IA</h1>
+          <p class="browse-sub">{{ patients.length }} patient(s) avec analyse clinique DiagnoSense</p>
+        </div>
+        <div class="hero-badge-pill">
+          <app-icon name="brain-circuit" [size]="16" />
+          <span>DiagnoSense Clinique</span>
+        </div>
+      </div>
+
+      <!-- STATS BAR -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon blue"><app-icon name="activity" [size]="18" /></div>
+          <div>
+            <h4>Total Diagnostics</h4>
+            <div class="stat-val">{{ rdvsWithAi.length }}</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal"><app-icon name="users" [size]="18" /></div>
+          <div>
+            <h4>Patients Analysés</h4>
+            <div class="stat-val">{{ patients.length }}</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><app-icon name="trending-up" [size]="18" /></div>
+          <div>
+            <h4>Confiance Moyenne IA</h4>
+            <div class="stat-val green-txt">{{ getAverageConfidence() }}%</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber"><app-icon name="file-text" [size]="18" /></div>
+          <div>
+            <h4>Brouillons en attente</h4>
+            <div class="stat-val amber-txt">{{ draftCount }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="browse-search-wrap">
+        <div class="browse-search">
+          <app-icon name="search" [size]="16" class="bs-icon" />
+          <input class="bs-input" type="text"
+                 [(ngModel)]="searchTerm"
+                 (input)="onSearch()"
+                 placeholder="Rechercher un rapport par nom de patient..."/>
+          <span class="bs-count">{{ filteredPatients().length }} / {{ patients.length }}</span>
+          <button class="bs-clear" *ngIf="searchTerm" (click)="clearSearch()" aria-label="Effacer">
+            <app-icon name="x" [size]="14" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Column headers -->
+      <div class="roster-header">
+        <div class="rh-patient">Patient</div>
+        <div class="rh-rdv">Diagnostics IA</div>
+        <div class="rh-last">Dernier Rapport</div>
+        <div class="rh-action"></div>
+      </div>
+    </div>
+
+    <!-- DETAIL PANEL HEADER -->
+    <div class="panel-header" [class.hidden]="mode === 'browse'">
+      <button class="btn-back" (click)="goBack()">
+        <app-icon name="arrow-left" [size]="15" />
+        <span>Tous les rapports IA</span>
+      </button>
+
+      <div class="panel-search-wrap">
+        <div class="panel-search">
+          <app-icon name="search" [size]="15" class="ps-icon" />
+          <input class="ps-input" type="text"
+                 [(ngModel)]="searchTerm"
+                 (input)="onSearch()"
+                 placeholder="Rechercher un patient..."/>
+          <button class="ps-clear" *ngIf="searchTerm" (click)="clearSearch()" aria-label="Effacer">
+            <app-icon name="x" [size]="13" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATIENT LIST -->
+    <div class="patient-list"
+         [class.browse-roster]="mode === 'browse'"
+         [class.compact-list]="mode === 'detail'">
+
+      <div class="browse-empty" *ngIf="filteredPatients().length === 0">
+        <div class="browse-empty-icon">
+          <app-icon name="stethoscope" [size]="28" />
+        </div>
+        <h3>Aucun rapport trouvé</h3>
+        <p>Aucun diagnostic IA partagé ne correspond à cette recherche.</p>
+      </div>
+
+      <!-- BROWSE ROWS -->
+      <ng-container *ngIf="mode === 'browse'">
+        <div class="roster-row"
+             *ngFor="let p of filteredPatients(); let i = index"
+             [style.animation-delay]="(i * 0.03) + 's'"
+             (click)="openPatient(p)">
+
+          <div class="rr-patient">
+            <div class="rr-monogram">{{ getInitial(p.name) }}</div>
+            <div class="rr-name-block">
+              <div class="rr-name">{{ p.name }}</div>
+              <div class="rr-id">Passage le {{ formatDate(p.latestDate) }}</div>
+            </div>
+          </div>
+
+          <div class="rr-rdv">
+            <span class="rr-rdv-total">{{ p.rdvs.length }}</span>
+            <span class="rr-chip ok">Rapport(s)</span>
+          </div>
+
+          <div class="rr-last">{{ formatDate(p.latestDate) }}</div>
+
+          <div class="rr-action">
+            <span class="rr-arrow">
+              <app-icon name="chevron-right" [size]="16" />
+            </span>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- COMPACT LIST -->
+      <ng-container *ngIf="mode === 'detail'">
+        <div class="patient-item"
+             *ngFor="let p of filteredPatients()"
+             [class.active]="selectedPatient?.name === p.name"
+             (click)="selectPatient(p)">
+
+          <div class="pi-avatar">{{ getInitial(p.name) }}</div>
+
+          <div class="pi-info">
+            <div class="pi-name">{{ p.name }}</div>
+            <div class="pi-row">
+              <span class="pi-meta">{{ p.rdvs.length }} rapport(s) · {{ formatDate(p.latestDate) }}</span>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN — AI REPORT DETAIL PANEL -->
+  <div class="right-col" *ngIf="mode === 'detail' && selectedPatient">
+    <div class="result-panel">
+
+      <div class="panel-head">
+        <div class="panel-title-wrap">
+          <div class="panel-title-left">
+            <div class="panel-kicker">
+              <app-icon name="brain-circuit" [size]="14" />
+              <span>Rapport DiagnoSense</span>
+            </div>
+            <h3 class="panel-disease-title">Dossier de {{ selectedPatient.name }}</h3>
+          </div>
+          <button class="btn-voir-dossier" (click)="voirDossier()">
+            <app-icon name="folder-heart" [size]="15" />
+            <span>Voir Dossier Médical</span>
+            <app-icon name="arrow-right" [size]="14" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Report Tabs -->
+      <div class="report-tabs-container" *ngIf="selectedPatient.rdvs?.length > 1">
+        <div class="report-tabs">
+          <button type="button" class="report-tab"
+                  *ngFor="let rdv of selectedPatient.rdvs"
+                  [class.active]="selectedRdvDetail === rdv"
+                  (click)="selectReport(rdv)">
+            <app-icon name="file-text" [size]="15" class="tab-icon" />
+            <div class="tab-info">
+              <span class="tab-date">{{ formatDate(rdv.date) }}</span>
+              <span class="tab-time">{{ rdv.heure }}</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Selected Report -->
+      <div class="report-instance" *ngIf="selectedRdvDetail">
+        <div class="report-instance-header">
+          <div class="rid-date-block" *ngIf="!isRdvPassed(selectedRdvDetail.date, selectedRdvDetail.heure)">
+            <div class="timer-card">
+              <app-icon name="clock" [size]="18" />
+              <div class="timer-info">
+                <span class="timer-label">Prochain RDV le {{ formatDate(selectedRdvDetail.date) }} à {{ selectedRdvDetail.heure }}</span>
+                <span class="timer-value">{{ countdownText }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="rid-date-block" *ngIf="isRdvPassed(selectedRdvDetail.date, selectedRdvDetail.heure)">
+            <div class="timer-card passed">
+              <app-icon name="calendar-check" [size]="18" />
+              <div class="timer-info">
+                <span class="timer-label">RDV terminé le {{ formatDate(selectedRdvDetail.date) }} à {{ selectedRdvDetail.heure }}</span>
+                <span class="timer-value">Passé</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-instance-actions">
+            <button type="button" class="btn-soap-outline" (click)="$event.stopPropagation(); generateSoapForRdv(selectedRdvDetail)" [disabled]="soapLoading">
+              <app-icon [name]="soapLoading ? 'refresh' : 'file-text'" [size]="15" />
+              <span>{{ soapLoading ? 'Synthèse...' : 'Note SOAP 1-clic' }}</span>
+            </button>
+            <button class="btn-ai-rx-minimal" (click)="$event.stopPropagation(); getPrescriptionSuggestion(selectedRdvDetail)" [disabled]="loadingSuggestion">
+              <span class="btn-ai-loader" *ngIf="loadingSuggestion"></span>
+              <app-icon *ngIf="!loadingSuggestion" name="sparkles" [size]="15" />
+              <span>{{ loadingSuggestion ? loadingText : 'Générer suggestions IA' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+
+          <!-- Note SOAP & Safety Alerts (when generated) -->
+          <section class="panel-card-premium soap-card-ia" *ngIf="soapResult">
+            <div class="soap-ia-head">
+              <div>
+                <div class="panel-card-title">Note Clinique Structurée (SOAP)</div>
+                <span class="triage-pill-ia" *ngIf="selectedRdvDetail?.aiTriageLevel" [ngClass]="'triage-' + selectedRdvDetail.aiTriageLevel.toLowerCase()">
+                  {{ selectedRdvDetail.aiTriageLevel === 'EMERGENCY' ? 'URGENCE' : selectedRdvDetail.aiTriageLevel === 'PRIORITY_24H' ? 'PRIORITAIRE 24H' : 'STANDARD' }}
+                </span>
+              </div>
+              <button type="button" class="btn-soap-outline" (click)="copySoap()">
+                <app-icon [name]="soapCopied ? 'check' : 'clipboard-list'" [size]="14" />
+                <span>{{ soapCopied ? 'Copiée' : 'Copier' }}</span>
+              </button>
+            </div>
+
+            <div class="soap-alerts-ia" *ngIf="soapResult.safetyAlerts?.length">
+              <div class="soap-alert-ia-item" *ngFor="let a of soapResult.safetyAlerts" [class.high]="a.severity === 'HIGH'">
+                <app-icon name="alert-triangle" [size]="15" />
+                <div>
+                  <strong>{{ a.title }}</strong>
+                  <span>{{ a.detail }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="soap-ia-grid">
+              <div class="soap-ia-box">
+                <span class="soap-ia-lbl">S — Subjectif</span>
+                <p>{{ soapResult.soap.subjective }}</p>
+              </div>
+              <div class="soap-ia-box">
+                <span class="soap-ia-lbl">O — Objectif</span>
+                <p>{{ soapResult.soap.objective }}</p>
+              </div>
+              <div class="soap-ia-box">
+                <span class="soap-ia-lbl">A — Évaluation</span>
+                <p>{{ soapResult.soap.assessment }}</p>
+              </div>
+              <div class="soap-ia-box">
+                <span class="soap-ia-lbl">P — Plan</span>
+                <p class="pre-line">{{ soapResult.soap.plan }}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Confiance et Résultat -->
+          <section class="panel-card-premium confidence-card">
+            <div class="panel-card-title-row">
+              <div class="panel-card-title">Diagnostic Probable Suspecté</div>
+              <span class="triage-pill-ia" *ngIf="selectedRdvDetail?.aiTriageLevel" [ngClass]="'triage-' + selectedRdvDetail.aiTriageLevel.toLowerCase()">
+                {{ selectedRdvDetail.aiTriageLevel === 'EMERGENCY' ? 'URGENCE' : selectedRdvDetail.aiTriageLevel === 'PRIORITY_24H' ? 'PRIORITAIRE 24H' : 'STANDARD' }}
+              </span>
+            </div>
+            <h2 class="panel-disease-val">{{ toFrench(selectedRdvDetail.aiDiagnosis) }}</h2>
+
+            <div class="confidence-showcase">
+              <div class="confidence-dial">
+                <svg class="confidence-ring" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+                  <circle class="ring-value"
+                          cx="60" cy="60" r="52"
+                          [style.stroke]="getConfidenceColor(confidencePercent(selectedRdvDetail.aiConfidence))"
+                          [style.strokeDasharray]="'326.73'"
+                          [style.strokeDashoffset]="getConfidenceRingOffset(confidencePercent(selectedRdvDetail.aiConfidence))">
+                  </circle>
+                </svg>
+                <div class="dial-core">
+                  <span>{{ confidencePercent(selectedRdvDetail.aiConfidence) }}%</span>
+                  <small>Confiance</small>
+                </div>
+              </div>
+
+              <div class="confidence-meta">
+                <div class="panel-confidence-row">
+                  <span class="panel-confidence-value" [style.color]="getConfidenceColor(confidencePercent(selectedRdvDetail.aiConfidence))">
+                    {{ confidencePercent(selectedRdvDetail.aiConfidence) }}%
+                  </span>
+                  <span class="panel-confidence-band">{{ confidenceLabel(confidencePercent(selectedRdvDetail.aiConfidence)) }}</span>
+                </div>
+                <div class="conf-bar-track">
+                  <div class="conf-bar-fill"
+                       [style.width.%]="confidencePercent(selectedRdvDetail.aiConfidence)"
+                       [style.background]="getConfidenceGradient(confidencePercent(selectedRdvDetail.aiConfidence))">
+                  </div>
+                </div>
+                <div class="conf-desc">Selon les symptômes déclarés par le patient.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Symptômes déclarés -->
+          <section class="panel-card-premium action-card" *ngIf="selectedRdvDetail.symptomsReported?.length > 0">
+            <div class="panel-card-title">Symptômes déclarés par le patient</div>
+            <div class="symptom-tags-wrapper">
+              <span class="symptom-tag-pill" *ngFor="let s of selectedRdvDetail.symptomsReported">
+                {{ toFrenchSymptom(s) }}
+              </span>
+            </div>
+
+            <div class="motif-note" *ngIf="selectedRdvDetail.motif">
+              <strong>Motif :</strong> "{{ selectedRdvDetail.motif }}"
+            </div>
+          </section>
+
+          <!-- Brouillons en attente -->
+          <section class="panel-card-premium draft-card" *ngIf="getDraftsForSelectedRdv().length">
+            <div class="panel-card-title">Ordonnances en attente</div>
+            <div class="rx-drafts-list">
+              <div class="rx-draft-item" *ngFor="let d of getDraftsForSelectedRdv()">
+                <div class="rx-draft-info">
+                  <div class="rx-draft-name">{{ d.titre || d.name }}</div>
+                  <div class="rx-draft-meta">{{ d.duree }} · {{ d.posologie }}</div>
+                </div>
+                <div class="rx-draft-actions">
+                  <button class="draft-action-btn edit-btn" title="Renommer" (click)="openRenamePrompt(d, $event)">
+                    <app-icon name="edit" [size]="14" />
+                  </button>
+                  <button class="draft-action-btn delete-btn" title="Supprimer" (click)="deleteDraft(d.id, $event)">
+                    <app-icon name="trash" [size]="14" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Prescription Suggestion Modal -->
+<div class="rx-modal-overlay" *ngIf="showPrescriptionModal" (click)="showPrescriptionModal=false">
+  <div class="rx-premium-card" (click)="$event.stopPropagation()">
+
+    <div class="rx-premium-header">
+      <div>
+        <span class="rx-eyebrow">Suggestions de Prescription IA</span>
+        <h3 class="rx-title">{{ toFrench(prescriptionSuggestion?.disease) }}</h3>
+      </div>
+      <button class="rx-close-btn" (click)="showPrescriptionModal=false" aria-label="Fermer">
+        <app-icon name="x" [size]="16" />
+      </button>
+    </div>
+
+    <div class="rx-premium-body">
+      <div class="rx-content-stack">
+        <div class="rx-section-group">
+          <div class="rx-section-label">Traitement recommandé</div>
+          <div class="rx-med-stack">
+            <div *ngFor="let med of prescriptionSuggestion?.medications" class="rx-med-item-premium">
+              <div class="rx-med-name-big">{{ med.name }}</div>
+              <div class="rx-med-meta-centered">
+                <span class="rx-meta-chip" *ngIf="med.dose">{{ med.dose }}</span>
+                <span class="rx-meta-chip" *ngIf="med.frequency">{{ med.frequency }}</span>
+                <span class="rx-meta-chip" *ngIf="med.duration">{{ med.duration }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rx-section-group" *ngIf="prescriptionSuggestion?.precautions?.length">
+          <div class="rx-section-label">Précautions &amp; Recommandations</div>
+          <div class="rx-precaution-list">
+            <ng-container *ngFor="let p of prescriptionSuggestion?.precautions">
+              <div *ngIf="translatePrecaution(p)" class="rx-precaution-item">
+                <span class="precaution-bullet"></span>
+                <span class="precaution-text">{{ translatePrecaution(p) }}</span>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="rx-disclaimer-professional">
+          <app-icon name="shield-check" [size]="18" class="disclaimer-icon" />
+          <p>Suggestions d'IA basées sur l'analyse clinique — révision médicale obligatoire avant validation.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rx-premium-footer">
+      <button class="btn-cancel" (click)="showPrescriptionModal=false">Annuler</button>
+      <button class="btn-confirm-rx" (click)="createDraft()">
+        <app-icon name="file-check" [size]="15" />
+        <span>Générer l'ordonnance</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Nouvelle ordonnance (inside Suggestions IA) -->
+<div class="rx-order-overlay" *ngIf="showRxDraftModal" (click)="closeRxDraftModal()">
+  <div class="rx-order-modal" (click)="$event.stopPropagation()">
+
+    <div *ngIf="rxPrescriptionSuccess" class="rx-order-success">
+      <div class="rx-order-success-icon">
+        <app-icon name="check-circle" [size]="34" />
+      </div>
+      <h3>Ordonnance sauvegardée !</h3>
+      <p>Brouillon enregistré pour {{ selectedRdvDetail?.patientNom }}.</p>
+    </div>
+
+    <ng-container *ngIf="!rxPrescriptionSuccess">
+      <div class="rx-order-header">
+        <div class="rx-order-title">
+          <h2>
+            <app-icon name="pill" [size]="20" />
+            <span>Nouvelle ordonnance</span>
+          </h2>
+          <p class="rx-order-subtitle">
+            Patient : <strong>{{ selectedRdvDetail?.patientNom }}</strong>
+            <span *ngIf="rxSelectedRdvForPrescription"> · {{ formatDate(rxSelectedRdvForPrescription.date) }}</span>
+          </p>
+        </div>
+        <button class="rx-order-close" (click)="closeRxDraftModal()" aria-label="Fermer">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="rx-order-body">
+        <div class="rx-order-section">
+          <div class="rx-order-label"><span class="rx-order-num">1</span>Médicaments prescrits</div>
+          <div class="rx-order-med-rows">
+            <div class="rx-order-med-row" *ngFor="let med of rxPrescriptionForm.medicaments; let i = index">
+              <input class="rx-order-med-name" type="text" [(ngModel)]="med.nom" placeholder="Nom du médicament"/>
+              <input class="rx-order-med-dose" type="text" [(ngModel)]="med.dose" placeholder="Dosage"/>
+              <button class="rx-order-remove" (click)="removeRxMedicament(i)"
+                      *ngIf="rxPrescriptionForm.medicaments.length > 1" aria-label="Retirer">
+                <app-icon name="x" [size]="14" />
+              </button>
+            </div>
+          </div>
+          <button class="rx-order-add" (click)="addRxMedicament()">
+            <app-icon name="plus" [size]="14" />
+            <span>Ajouter un médicament</span>
+          </button>
+        </div>
+
+        <div class="rx-order-section">
+          <div class="rx-order-label"><span class="rx-order-num">2</span>Fréquence par jour</div>
+          <div class="rx-order-pill-row">
+            <button *ngFor="let f of [1,2,3,4]" class="rx-order-pill"
+                    [class.active]="rxPrescriptionForm.frequence === f"
+                    (click)="setRxFrequence(f)">{{ f }}x / jour</button>
+          </div>
+        </div>
+
+        <div class="rx-order-section">
+          <div class="rx-order-label"><span class="rx-order-num">3</span>Moments de prise <span class="rx-order-opt">(optionnel)</span></div>
+          <div class="rx-order-moments">
+            <button *ngFor="let m of rxMomentsList" class="rx-order-moment"
+                    [class.active]="isRxMomentSelected(m)"
+                    (click)="toggleRxMoment(m)">
+              <app-icon [name]="getRxMomentIcon(m)" [size]="15" />
+              <span>{{ m }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rx-order-section">
+          <div class="rx-order-label"><span class="rx-order-num">4</span>Par rapport aux repas</div>
+          <div class="rx-order-pill-row">
+            <button *ngFor="let r of rxRepasOptions" class="rx-order-pill"
+                    [class.active]="rxPrescriptionForm.avecRepas === r.value"
+                    (click)="rxPrescriptionForm.avecRepas = r.value">{{ r.label }}</button>
+          </div>
+        </div>
+
+        <div class="rx-order-section">
+          <div class="rx-order-label"><span class="rx-order-num">5</span>Durée du traitement</div>
+          <div class="rx-order-pill-row">
+            <button *ngFor="let d of rxDureePresets" class="rx-order-pill"
+                    [class.active]="rxPrescriptionForm.dureePreset === d.value"
+                    (click)="setRxDureePreset(d.value)">{{ d.label }}</button>
+          </div>
+          <div class="rx-order-custom" *ngIf="rxPrescriptionForm.dureePreset === 'custom'">
+            <input type="number" class="rx-order-custom-nb" [(ngModel)]="rxPrescriptionForm.dureeCustomNombre" min="1"/>
+            <select class="rx-order-custom-unit" [(ngModel)]="rxPrescriptionForm.dureeCustomUnite">
+              <option value="jours">Jours</option>
+              <option value="semaines">Semaines</option>
+              <option value="mois">Mois</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rx-order-section">
+          <div class="rx-order-label"><span class="rx-order-num">6</span>Notes <span class="rx-order-opt">(optionnel)</span></div>
+          <textarea class="rx-order-notes" [(ngModel)]="rxPrescriptionForm.notes"
+                    placeholder="Contre-indications, conseils..." rows="3"></textarea>
+        </div>
+
+        <div class="rx-order-preview" *ngIf="isRxFormValid()">
+          <div class="rx-order-preview-label">
+            <app-icon name="clipboard-list" [size]="14" />
+            <span>Aperçu</span>
+          </div>
+          <div class="rx-order-preview-row">
+            <app-icon name="clock" [size]="14" />
+            <span><strong>Posologie :</strong> {{ buildRxPosologie() }}</span>
+          </div>
+          <div class="rx-order-preview-row">
+            <app-icon name="calendar" [size]="14" />
+            <span><strong>Durée :</strong> {{ buildRxDuree() }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rx-order-footer">
+        <button class="rx-order-cancel" (click)="closeRxDraftModal()">Annuler</button>
+        <button class="rx-order-submit" (click)="openDraftNamePrompt()" [disabled]="!isRxFormValid() || rxPrescriptionLoading">
+          <app-icon name="save" [size]="15" />
+          <span>{{ rxPrescriptionLoading ? 'Sauvegarde...' : "Sauvegarder l'ordonnance" }}</span>
+        </button>
+      </div>
+
+      <div class="rx-draft-modal" *ngIf="showDraftNamePrompt" (click)="$event.stopPropagation()">
+        <div class="rx-draft-modal-card">
+          <div class="rx-draft-modal-header">
+            <span class="rx-draft-modal-title">Nom de l'ordonnance</span>
+            <button class="rx-draft-modal-close" (click)="cancelDraftNamePrompt()" aria-label="Fermer">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </div>
+          <p class="rx-draft-modal-body">Donnez un nom à ce brouillon pour le retrouver facilement.</p>
+          <input class="rx-draft-modal-input" type="text" [(ngModel)]="draftNameInput" placeholder="Ordonnance 1" />
+          <div class="rx-draft-modal-actions">
+            <button class="rx-draft-modal-no" (click)="cancelDraftNamePrompt()">Annuler</button>
+            <button class="rx-draft-modal-yes" (click)="confirmDraftNamePrompt()">Sauvegarder</button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- Rename Draft Modal -->
+<div class="rx-draft-modal" *ngIf="showRenameDraftPrompt" (click)="cancelRenameDraft()">
+  <div class="rx-draft-modal-card" (click)="$event.stopPropagation()">
+    <div class="rx-draft-modal-header">
+      <span class="rx-draft-modal-title">Renommer l'ordonnance</span>
+      <button class="rx-draft-modal-close" (click)="cancelRenameDraft()" aria-label="Fermer">
+        <app-icon name="x" [size]="14" />
+      </button>
+    </div>
+    <p class="rx-draft-modal-body">Donnez un nouveau nom à ce brouillon.</p>
+    <input class="rx-draft-modal-input" type="text" [(ngModel)]="renameDraftInput" placeholder="Nouveau nom" />
+    <div class="rx-draft-modal-actions">
+      <button class="rx-draft-modal-no" (click)="cancelRenameDraft()">Annuler</button>
+      <button class="rx-draft-modal-yes" (click)="confirmRenameDraft()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Draft Modal -->
+<div class="rx-draft-modal" *ngIf="showDeleteDraftPrompt" (click)="cancelDeleteDraft()">
+  <div class="rx-draft-modal-card rx-delete-modal-card" (click)="$event.stopPropagation()">
+    <div class="rx-draft-modal-header">
+      <span class="rx-draft-modal-title danger-title">Supprimer le brouillon</span>
+      <button class="rx-draft-modal-close" (click)="cancelDeleteDraft()" aria-label="Fermer">
+        <app-icon name="x" [size]="14" />
+      </button>
+    </div>
+    <div class="rx-draft-modal-icon-wrap">
+      <app-icon name="trash" [size]="28" />
+    </div>
+    <p class="rx-draft-modal-body text-center">Êtes-vous sûr de vouloir supprimer ce brouillon ?</p>
+    <div class="rx-draft-modal-actions">
+      <button class="rx-draft-modal-no" (click)="cancelDeleteDraft()">Annuler</button>
+      <button class="rx-draft-modal-yes btn-danger" (click)="confirmDeleteDraft()">Supprimer</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,181 @@
+<div class="gu-page">
+  <div class="hc-card gu-header">
+    <div class="gu-title-row">
+      <span class="gu-title-ic"><app-icon name="users" [size]="20"></app-icon></span>
+      <div>
+        <h2>Gestion des utilisateurs &amp; médecins</h2>
+        <p>Administrez les comptes, spécialités et statuts d'accès à la plateforme</p>
+      </div>
+    </div>
+    <span class="hc-badge hc-badge-info">{{ usersCount }} résultat(s)</span>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="hc-card gu-toolbar">
+    <div class="gu-search-wrap">
+      <app-icon name="search" [size]="16"></app-icon>
+      <input type="text" class="gu-search-input"
+             [ngModel]="searchUser"
+             (ngModelChange)="onSearchChange($event)"
+             placeholder="Rechercher par nom ou email..." />
+    </div>
+
+    <select class="hc-select gu-select" [ngModel]="filterRole" (ngModelChange)="onRoleChange($event)">
+      <option value="MEDECIN">Médecins</option>
+      <option value="PATIENT">Patients</option>
+      <option value="ADMIN">Administrateurs</option>
+      <option value="">Tous les rôles</option>
+    </select>
+
+    <!-- Specialty Filter (for doctors) -->
+    <div class="gu-spec-wrap" *ngIf="filterRole === 'MEDECIN'">
+      <div class="gu-spec-box" [class.active]="specDropOpen">
+        <app-icon name="stethoscope" [size]="15"></app-icon>
+        <input type="text" class="gu-spec-input"
+               [(ngModel)]="specSearch"
+               (focus)="specDropOpen = true"
+               [placeholder]="filterSpecialite || 'Spécialité...'" />
+        <button type="button" class="gu-spec-clear" *ngIf="filterSpecialite" (click)="clearSpec()" aria-label="Effacer">
+          <app-icon name="x" [size]="13"></app-icon>
+        </button>
+      </div>
+
+      <div class="gu-spec-dropdown" *ngIf="specDropOpen">
+        <div class="gu-spec-item gu-spec-all" *ngIf="filterSpecialite" (click)="clearSpec()">
+          Toutes les spécialités
+        </div>
+        <div class="gu-spec-item" *ngFor="let s of filteredSpecialites"
+             [class.selected]="s === filterSpecialite"
+             (click)="selectSpec(s)">
+          {{ s }}
+        </div>
+        <div class="gu-spec-empty" *ngIf="filteredSpecialites.length === 0">
+          Aucune spécialité trouvée
+        </div>
+      </div>
+      <div class="gu-spec-backdrop" *ngIf="specDropOpen" (click)="specDropOpen = false"></div>
+    </div>
+
+    <select class="hc-select gu-select" [ngModel]="filterStatut" (ngModelChange)="onStatutChange($event)">
+      <option value="">Tous les statuts</option>
+      <option value="ACTIF">Actif</option>
+      <option value="INACTIF">Inactif</option>
+      <option value="BANNI">Banni</option>
+      <option value="EN_ATTENTE">En attente</option>
+    </select>
+
+    <div class="gu-view-toggle">
+      <button type="button" class="gu-toggle-btn" [class.active]="viewMode === 'table'" (click)="viewMode = 'table'" title="Vue tableau">
+        <app-icon name="clipboard-list" [size]="16"></app-icon>
+      </button>
+      <button type="button" class="gu-toggle-btn" [class.active]="viewMode === 'cards'" (click)="viewMode = 'cards'" title="Vue cartes">
+        <app-icon name="layout-dashboard" [size]="16"></app-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Table View -->
+  <div class="hc-card gu-table-card" *ngIf="viewMode === 'table'">
+    <div class="gu-table-scroll">
+      <table class="gu-table">
+        <thead>
+          <tr>
+            <th>Utilisateur</th>
+            <th>Email</th>
+            <th>Rôle</th>
+            <th>Statut</th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of filteredUsers">
+            <td>
+              <div class="gu-user-cell">
+                <div class="gu-avatar" [style.background]="getAvatarColor(u)">{{ getInitials(u.nom) }}</div>
+                <div class="gu-user-info">
+                  <strong>{{ u.role === 'MEDECIN' ? 'Dr. ' + u.nom : u.nom }}</strong>
+                  <span *ngIf="u.specialite">{{ u.specialite }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="gu-email">{{ u.email }}</td>
+            <td>
+              <span class="hc-badge" [ngClass]="getRoleBadgeClass(u.role)">
+                <app-icon [name]="getRoleIcon(u.role)" [size]="12"></app-icon>
+                {{ u.role }}
+              </span>
+            </td>
+            <td>
+              <span class="hc-badge" [ngClass]="getStatutBadgeClass(u.statut)">
+                <app-icon [name]="getStatutIcon(u.statut)" [size]="12"></app-icon>
+                {{ u.statut }}
+              </span>
+            </td>
+            <td>
+              <div class="gu-actions">
+                <button type="button" class="gu-act-btn" (click)="viewProfile.emit(u)" title="Voir profil">
+                  <app-icon name="eye" [size]="15"></app-icon>
+                </button>
+                <button type="button" class="gu-act-btn" (click)="openEdit.emit(u)" title="Modifier" [disabled]="u.role === 'ADMIN'">
+                  <app-icon name="edit" [size]="15"></app-icon>
+                </button>
+                <button type="button" class="gu-act-btn"
+                        [ngClass]="u.statut === 'ACTIF' ? 'act-warn' : 'act-ok'"
+                        (click)="toggleStatut.emit(u)"
+                        [disabled]="u.role === 'ADMIN'"
+                        [title]="u.statut === 'ACTIF' ? 'Désactiver' : 'Activer'">
+                  <app-icon [name]="u.statut === 'ACTIF' ? 'ban' : 'check-circle'" [size]="15"></app-icon>
+                </button>
+                <button type="button" class="gu-act-btn act-del" (click)="deleteUser.emit(u)" [disabled]="u.role === 'ADMIN'" title="Supprimer">
+                  <app-icon name="trash" [size]="15"></app-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="filteredUsers.length === 0" class="gu-empty">
+      <app-icon name="users" [size]="26"></app-icon>
+      <p>Aucun utilisateur trouvé</p>
+    </div>
+  </div>
+
+  <!-- Cards View -->
+  <div class="gu-cards-grid" *ngIf="viewMode === 'cards'">
+    <div class="hc-card hc-card-hover gu-user-card" *ngFor="let u of filteredUsers">
+      <div class="gu-card-top">
+        <div class="gu-avatar gu-avatar-lg" [style.background]="getAvatarColor(u)">{{ getInitials(u.nom) }}</div>
+        <div class="gu-card-badges">
+          <span class="hc-badge" [ngClass]="getRoleBadgeClass(u.role)">
+            <app-icon [name]="getRoleIcon(u.role)" [size]="12"></app-icon>
+            {{ u.role }}
+          </span>
+          <span class="hc-badge" [ngClass]="getStatutBadgeClass(u.statut)">
+            <app-icon [name]="getStatutIcon(u.statut)" [size]="12"></app-icon>
+            {{ u.statut }}
+          </span>
+        </div>
+      </div>
+
+      <div class="gu-card-name">{{ u.role === 'MEDECIN' ? 'Dr. ' + u.nom : u.nom }}</div>
+      <div class="gu-card-email">{{ u.email }}</div>
+      <div class="gu-card-spec" *ngIf="u.specialite">{{ u.specialite }}</div>
+
+      <div class="gu-card-actions">
+        <button type="button" class="hc-btn hc-btn-outline gu-sm-btn" (click)="viewProfile.emit(u)">Voir</button>
+        <button type="button" class="hc-btn hc-btn-outline gu-sm-btn" (click)="openEdit.emit(u)" [disabled]="u.role === 'ADMIN'">Modifier</button>
+        <button type="button" class="hc-btn hc-btn-outline gu-sm-btn" (click)="toggleStatut.emit(u)" [disabled]="u.role === 'ADMIN'">
+          {{ u.statut === 'ACTIF' ? 'Désactiver' : 'Activer' }}
+        </button>
+        <button type="button" class="hc-btn hc-btn-danger gu-sm-btn" (click)="deleteUser.emit(u)" [disabled]="u.role === 'ADMIN'">Supprimer</button>
+      </div>
+    </div>
+
+    <div *ngIf="filteredUsers.length === 0" class="hc-card gu-empty gu-empty-full">
+      <app-icon name="users" [size]="26"></app-icon>
+      <p>Aucun utilisateur trouvé</p>
+    </div>
+  </div>
+</div>

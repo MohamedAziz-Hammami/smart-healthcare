@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SmartHealthCare</string>
+    <string name="title_activity_main">SmartHealthCare</string>
+    <string name="package_name">tn.smarthealthcare.mobile</string>
+    <string name="custom_url_scheme">tn.smarthealthcare.mobile</string>
+</resources>

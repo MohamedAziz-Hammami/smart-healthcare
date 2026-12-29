@@ -1,0 +1,562 @@
+<div class="accueil-wrap">
+
+  <!-- HERO — Greeting + Quick KPIs + Search -->
+  <section class="hero-card">
+    <div class="hero-top">
+      <div class="hero-left">
+        <div class="hero-date">
+          <app-icon name="calendar" [size]="14"></app-icon>
+          <span>{{ todayLabel }}</span>
+        </div>
+        <h1 class="hero-greeting">{{ getGreeting() }}, <span class="hero-name">{{ getFirstName() }}</span></h1>
+        <p class="hero-sub">Consultez vos statistiques médicales, recherchez un spécialiste ou suivez votre santé.</p>
+      </div>
+
+      <div class="hero-right-badges">
+        <div class="hero-blood-pill" *ngIf="groupeSanguin">
+          <app-icon name="droplet" [size]="15"></app-icon>
+          <span>Groupe {{ groupeSanguin }}</span>
+        </div>
+        <div class="hero-kpi-strip">
+          <div class="hkpi">
+            <strong>{{ stats.total }}</strong>
+            <span>Total RDV</span>
+          </div>
+          <div class="hkpi-sep"></div>
+          <div class="hkpi">
+            <strong>{{ stats.confirmes }}</strong>
+            <span>Confirmés</span>
+          </div>
+          <div class="hkpi-sep"></div>
+          <div class="hkpi">
+            <strong>{{ stats.medecinsDifferents }}</strong>
+            <span>Praticiens</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-block">
+      <div class="search-row">
+        <div class="sfield">
+          <app-icon name="search" [size]="17" class="sfield-ic"></app-icon>
+          <input class="sinput" type="text" placeholder="Nom du médecin ou spécialité..." [(ngModel)]="searchNom" (input)="filterMedecins()" />
+        </div>
+        <div class="sfield-sep"></div>
+        <div class="sfield">
+          <app-icon name="map-pin" [size]="17" class="sfield-ic"></app-icon>
+          <input class="sinput" type="text" placeholder="Ville ou cabinet..." [(ngModel)]="searchLocation" (input)="filterMedecins()" />
+        </div>
+        <button type="button" class="hc-btn hc-btn-primary search-btn" (click)="filterMedecins()">
+          <app-icon name="search" [size]="16"></app-icon>
+          <span>Rechercher</span>
+        </button>
+      </div>
+
+      <!-- Quick Specialty Tags -->
+      <div class="tags-row">
+        <button type="button" class="qtag" [class.qtag-active]="searchSpecialite === 'Médecine Générale'" (click)="onTagSearch('Médecine Générale')">
+          <span class="qtag-icon" [innerHTML]="getTagIcon('général')"></span>
+          <span>Médecine Générale</span>
+        </button>
+        <button type="button" class="qtag" [class.qtag-active]="searchSpecialite === 'Cardiologie'" (click)="onTagSearch('Cardiologie')">
+          <span class="qtag-icon" [innerHTML]="getTagIcon('cardio')"></span>
+          <span>Cardiologie</span>
+        </button>
+        <button type="button" class="qtag" [class.qtag-active]="searchSpecialite === 'Dentiste'" (click)="onTagSearch('Dentiste')">
+          <span class="qtag-icon" [innerHTML]="getTagIcon('dent')"></span>
+          <span>Dentiste</span>
+        </button>
+        <button type="button" class="qtag" [class.qtag-active]="searchSpecialite === 'Dermatologie'" (click)="onTagSearch('Dermatologie')">
+          <span class="qtag-icon" [innerHTML]="getTagIcon('derm')"></span>
+          <span>Dermatologie</span>
+        </button>
+        <button type="button" class="qtag" [class.qtag-active]="searchSpecialite === 'Pédiatrie'" (click)="onTagSearch('Pédiatrie')">
+          <span class="qtag-icon" [innerHTML]="getTagIcon('péd')"></span>
+          <span>Pédiatrie</span>
+        </button>
+        <button type="button" class="qtag qtag-more" (click)="toggleAllSpecialites()">
+          <app-icon [name]="showAllSpecialites ? 'x' : 'plus'" [size]="14"></app-icon>
+          <span>{{ showAllSpecialites ? 'Fermer' : '11 autres spécialités' }}</span>
+        </button>
+      </div>
+
+      <!-- Expanded Specialties Grid -->
+      <div class="specs-panel hc-page-enter" *ngIf="showAllSpecialites">
+        <div class="spec-card" (click)="onTagSearch('Médecine Générale')">
+          <div class="spec-card-icon spec-generaliste"><span [innerHTML]="getTagIcon('général')"></span></div>
+          <span class="spec-card-label">Médecine Générale</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Cardiologie')">
+          <div class="spec-card-icon spec-cardio"><span [innerHTML]="getTagIcon('cardio')"></span></div>
+          <span class="spec-card-label">Cardiologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Dentiste')">
+          <div class="spec-card-icon spec-dentiste"><span [innerHTML]="getTagIcon('dent')"></span></div>
+          <span class="spec-card-label">Dentiste</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Dermatologie')">
+          <div class="spec-card-icon spec-dermato"><span [innerHTML]="getTagIcon('derm')"></span></div>
+          <span class="spec-card-label">Dermatologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Pédiatrie')">
+          <div class="spec-card-icon spec-pediatre"><span [innerHTML]="getTagIcon('péd')"></span></div>
+          <span class="spec-card-label">Pédiatrie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Neurologie')">
+          <div class="spec-card-icon spec-neuro"><span [innerHTML]="getTagIcon('neuro')"></span></div>
+          <span class="spec-card-label">Neurologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Psychiatrie')">
+          <div class="spec-card-icon spec-psy"><span [innerHTML]="getTagIcon('psychi')"></span></div>
+          <span class="spec-card-label">Psychiatrie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Gynécologie')">
+          <div class="spec-card-icon spec-gyneco"><span [innerHTML]="getTagIcon('gynéc')"></span></div>
+          <span class="spec-card-label">Gynécologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Orthopédie')">
+          <div class="spec-card-icon spec-ortho"><span [innerHTML]="getTagIcon('orthop')"></span></div>
+          <span class="spec-card-label">Orthopédie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Ophtalmologie')">
+          <div class="spec-card-icon spec-ophtalmo"><span [innerHTML]="getTagIcon('ophtalm')"></span></div>
+          <span class="spec-card-label">Ophtalmologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Gastro-entérologie')">
+          <div class="spec-card-icon spec-gastro"><span [innerHTML]="getTagIcon('gastro')"></span></div>
+          <span class="spec-card-label">Gastro-entérologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Pneumologie')">
+          <div class="spec-card-icon spec-pneumo"><span [innerHTML]="getTagIcon('pneumo')"></span></div>
+          <span class="spec-card-label">Pneumologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Endocrinologie')">
+          <div class="spec-card-icon spec-endocrino"><span [innerHTML]="getTagIcon('endocrin')"></span></div>
+          <span class="spec-card-label">Endocrinologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Rhumatologie')">
+          <div class="spec-card-icon spec-rhumato"><span [innerHTML]="getTagIcon('rhumato')"></span></div>
+          <span class="spec-card-label">Rhumatologie</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('ORL')">
+          <div class="spec-card-icon spec-orl"><span [innerHTML]="getTagIcon('orl')"></span></div>
+          <span class="spec-card-label">ORL</span>
+        </div>
+        <div class="spec-card" (click)="onTagSearch('Urologie')">
+          <div class="spec-card-icon spec-uro"><span [innerHTML]="getTagIcon('urol')"></span></div>
+          <span class="spec-card-label">Urologie</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIAGNOSENSE AI QUICK LAUNCHER (COPILOT + CHATBOT) -->
+  <section class="hc-card ai-launcher-card">
+    <div class="ai-launcher-left">
+      <div class="ai-launcher-ic">
+        <app-icon name="sparkles" [size]="20"></app-icon>
+      </div>
+      <div>
+        <div class="ai-launcher-badges">
+          <span class="hc-badge hc-badge-info">IA Clinique</span>
+          <span class="hc-badge hc-badge-teal">41 pathologies</span>
+        </div>
+        <h3 class="ai-launcher-title">Évaluation des symptômes par Intelligence Artificielle</h3>
+        <p class="ai-launcher-sub">Utilisez la nouvelle carte corporelle interactive avec triage d'urgence ou le chatbot médical classique.</p>
+      </div>
+    </div>
+    <div class="ai-launcher-actions">
+      <button type="button" class="hc-btn hc-btn-primary" (click)="navigateToSection.emit('copilot')">
+        <app-icon name="activity" [size]="15"></app-icon>
+        <span>Carte Corporelle IA</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="navigateToSection.emit('diagnostic')">
+        <app-icon name="brain-circuit" [size]="15"></app-icon>
+        <span>Chatbot DiagnoSense</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- DOCTORS DIRECTORY -->
+  <section class="doctors-section hc-card">
+    <div class="card-head">
+      <div class="card-head-left">
+        <div class="card-head-icon">
+          <app-icon name="stethoscope" [size]="20"></app-icon>
+        </div>
+        <div>
+          <h2 class="card-title">{{ hasSearched ? 'Résultats de recherche' : 'Médecins disponibles' }}</h2>
+          <div class="card-subtitle">{{ filteredMedecins.length }} praticien(s) vérifié(s)</div>
+        </div>
+      </div>
+      <button type="button" class="hc-btn hc-btn-outline" *ngIf="hasSearched" (click)="clearSearch()">
+        <app-icon name="x" [size]="14"></app-icon>
+        <span>Réinitialiser</span>
+      </button>
+    </div>
+
+    <div class="doctors-grid" *ngIf="filteredMedecins.length > 0">
+      <div class="doctor-card-wrapper" *ngFor="let medecin of visibleDoctors">
+        <div #doctorCard class="doctor-card" (click)="onCardClick(medecin, doctorCard)">
+          <div class="dc-rank-pill" *ngIf="medecin.rank" [ngClass]="'rank-' + medecin.rank">
+            <app-icon name="award" [size]="13"></app-icon>
+            <span>Top #{{ medecin.rank }}</span>
+          </div>
+
+          <div class="spec-avatar" [ngClass]="getSpecClass(medecin.specialite)">
+            <span class="spec-icon" [innerHTML]="getSpecIcon(medecin.specialite)"></span>
+          </div>
+
+          <div class="dc-name">Dr. {{ medecin.nom }}</div>
+          <div class="dc-spec">{{ medecin.specialite || 'Médecine Générale' }}</div>
+
+          <div class="dc-exp-badge">
+            <app-icon name="briefcase" [size]="13"></app-icon>
+            <span>{{ medecin.anneesExperience || 0 }} ans d'expérience</span>
+          </div>
+
+          <div class="dc-location">
+            <app-icon name="map-pin" [size]="14"></app-icon>
+            <span>{{ medecin.adresseCabinet || 'Cabinet non précisé' }}</span>
+          </div>
+
+          <div class="dc-rating-wrapper">
+            <div class="dc-rating" *ngIf="medecin.ratingMoyen && medecin.ratingMoyen > 0">
+              <app-icon name="star" [size]="14" class="star-filled"></app-icon>
+              <span class="dc-rating-val">{{ medecin.ratingMoyen | number:'1.1-1' }}</span>
+              <span class="dc-rating-count">({{ medecin.nombreAvis }} avis)</span>
+            </div>
+            <div class="dc-no-rating" *ngIf="!medecin.ratingMoyen || medecin.ratingMoyen === 0">
+              Nouveau praticien
+            </div>
+          </div>
+
+          <button type="button" class="hc-btn hc-btn-primary dc-btn-rdv">
+            <app-icon name="calendar" [size]="15"></app-icon>
+            <span>Prendre rendez-vous</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="voir-plus-wrap" *ngIf="hasMoreDoctors">
+      <div class="voir-plus-info">
+        Affichage de {{ visibleDoctors.length }} sur {{ filteredMedecins.length }} médecins
+      </div>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="loadMoreDoctors()">
+        <span>Voir plus de médecins</span>
+        <app-icon name="chevron-down" [size]="15"></app-icon>
+      </button>
+    </div>
+
+    <div class="empty-state" *ngIf="filteredMedecins.length === 0">
+      <div class="empty-illus">
+        <app-medical-illustration variant="empty"></app-medical-illustration>
+      </div>
+      <div class="empty-title">Aucun médecin trouvé</div>
+      <div class="empty-sub">Essayez une autre spécialité ou élargissez votre zone de recherche.</div>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="clearSearch()">Voir tous les médecins</button>
+    </div>
+  </section>
+
+  <!-- HABITUAL DOCTORS -->
+  <section class="hc-card section-card" *ngIf="medecinsSuggeres.length > 0">
+    <div class="card-head">
+      <div class="card-head-left">
+        <div class="card-head-icon icon-teal">
+          <app-icon name="star" [size]="20"></app-icon>
+        </div>
+        <div>
+          <h2 class="card-title">Vos médecins habituels</h2>
+          <div class="card-subtitle">Reprenez rapidement un rendez-vous avec vos praticiens récents</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="habituels-list">
+      <div #habituelRow class="habituel-row" *ngFor="let m of medecinsSuggeres">
+        <div class="hab-avatar">{{ getInitial(m.medecinNom) }}</div>
+        <div class="hab-info">
+          <div class="hab-name">Dr. {{ m.medecinNom }}</div>
+          <div class="hab-spec">{{ m.specialite }}</div>
+          <div class="hab-meta">{{ m.count }} consultation(s) · Dernière visite : {{ formatDateShort(m.lastDate) }}</div>
+        </div>
+        <button type="button" class="hc-btn hc-btn-outline" (click)="onCardClick(m, habituelRow)">
+          <app-icon name="plus" [size]="15"></app-icon>
+          <span>Prendre RDV</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEALTH CALCULATORS -->
+  <section class="hc-card section-card">
+    <div class="card-head">
+      <div class="card-head-left">
+        <div class="card-head-icon">
+          <app-icon name="activity" [size]="20"></app-icon>
+        </div>
+        <div>
+          <h2 class="card-title">Outils Santé</h2>
+          <div class="card-subtitle">Suivi rapide de vos indicateurs biométriques</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tools-grid">
+      <!-- BMI -->
+      <div class="tool-card">
+        <div class="tool-header">
+          <div class="tool-ic">
+            <app-icon name="bar-chart" [size]="18"></app-icon>
+          </div>
+          <div>
+            <div class="tool-title">Calculateur IMC</div>
+            <div class="tool-sub">Indice de Masse Corporelle</div>
+          </div>
+        </div>
+
+        <div class="tool-body" *ngIf="!bmiResult">
+          <div class="input-row">
+            <div class="hc-field">
+              <label>Poids (kg)</label>
+              <input class="hc-input" type="number" placeholder="70" [(ngModel)]="bmiPoids" min="1" max="300" />
+            </div>
+            <div class="hc-field">
+              <label>Taille (cm)</label>
+              <input class="hc-input" type="number" placeholder="175" [(ngModel)]="bmiTaille" min="1" max="250" />
+            </div>
+          </div>
+          <button type="button" class="hc-btn hc-btn-primary tool-submit" (click)="calculateBMI()" [disabled]="!bmiPoids || !bmiTaille">
+            Calculer mon IMC
+          </button>
+          <div class="scale-row">
+            <span class="sdot sdot-blue"></span><span>Insuffisance</span>
+            <span class="sdot sdot-green"></span><span>Normal</span>
+            <span class="sdot sdot-yellow"></span><span>Surpoids</span>
+            <span class="sdot sdot-red"></span><span>Obésité</span>
+          </div>
+        </div>
+
+        <div class="tool-result" *ngIf="bmiResult">
+          <div class="result-big" [style.color]="bmiColor">{{ bmiResult }}</div>
+          <div class="result-cat" [style.color]="bmiColor">{{ bmiCategory }}</div>
+          <div class="bmi-track">
+            <div class="bmi-fill" [style.width]="getBMIBarWidth() + '%'" [style.background]="bmiColor"></div>
+          </div>
+          <div class="result-advice">{{ bmiAdvice }}</div>
+          <button type="button" class="hc-btn hc-btn-outline" (click)="resetBMI()">
+            <app-icon name="refresh" [size]="14"></app-icon>
+            <span>Recalculer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Blood Pressure -->
+      <div class="tool-card">
+        <div class="tool-header">
+          <div class="tool-ic tool-ic-teal">
+            <app-icon name="heart-pulse" [size]="18"></app-icon>
+          </div>
+          <div>
+            <div class="tool-title">Tension Artérielle</div>
+            <div class="tool-sub">Évaluation systolique / diastolique</div>
+          </div>
+        </div>
+
+        <div class="tool-body" *ngIf="!tensionResult">
+          <div class="input-row">
+            <div class="hc-field">
+              <label>Systolique (mmHg)</label>
+              <input class="hc-input" type="number" placeholder="120" [(ngModel)]="tensionSystolique" min="50" max="250" />
+            </div>
+            <div class="hc-field">
+              <label>Diastolique (mmHg)</label>
+              <input class="hc-input" type="number" placeholder="80" [(ngModel)]="tensionDiastolique" min="30" max="150" />
+            </div>
+          </div>
+          <div class="tension-hint">Référence standard : <strong>120 / 80</strong> mmHg</div>
+          <button type="button" class="hc-btn hc-btn-secondary tool-submit" (click)="calculateTension()" [disabled]="!tensionSystolique || !tensionDiastolique">
+            Analyser ma tension
+          </button>
+          <div class="scale-row">
+            <span class="sdot sdot-blue"></span><span>Hypo</span>
+            <span class="sdot sdot-green"></span><span>Normale</span>
+            <span class="sdot sdot-yellow"></span><span>Élevée</span>
+            <span class="sdot sdot-red"></span><span>Hypertension</span>
+          </div>
+        </div>
+
+        <div class="tool-result" *ngIf="tensionResult">
+          <div class="tension-vals">
+            <span class="tv-n">{{ tensionSystolique }}</span>
+            <span class="tv-sep">/</span>
+            <span class="tv-n">{{ tensionDiastolique }}</span>
+            <span class="tv-u">mmHg</span>
+          </div>
+          <div class="tension-badge" [style.background]="tensionColor + '16'" [style.color]="tensionColor" [style.border]="'1px solid ' + tensionColor + '44'">
+            <app-icon [name]="tensionIcon || 'check-circle'" [size]="15"></app-icon>
+            <span>{{ tensionResult }}</span>
+          </div>
+          <div class="result-advice">{{ tensionAdvice }}</div>
+          <button type="button" class="hc-btn hc-btn-outline" (click)="resetTension()">
+            <app-icon name="refresh" [size]="14"></app-icon>
+            <span>Recalculer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DAILY HEALTH TIP & WEATHER -->
+  <section class="bottom-row">
+    <div class="hc-card conseil-card">
+      <div class="conseil-ic">
+        <app-icon name="info" [size]="20"></app-icon>
+      </div>
+      <div class="conseil-body">
+        <div class="conseil-label">Conseil Santé du Jour</div>
+        <div class="conseil-text">{{ citationDuJour }}</div>
+        <div class="conseil-source">Source : {{ citationAuteur }}</div>
+      </div>
+    </div>
+
+    <div class="hc-card meteo-card">
+      <div class="meteo-head">
+        <span class="meteo-title">
+          <app-icon [name]="getWeatherIconName()" [size]="18"></app-icon>
+          <span>Météo &amp; Prévention</span>
+        </span>
+        <span class="meteo-city">{{ meteoCity }}</span>
+      </div>
+      <div class="meteo-temp-row" *ngIf="!weatherLoading && !weatherError">
+        <span class="meteo-temp">{{ meteoTemp != null ? (meteoTemp | number:'1.0-0') + '°C' : '—' }}</span>
+        <span class="meteo-cond">{{ meteoConditionLabel }}</span>
+      </div>
+      <div class="meteo-loading" *ngIf="weatherLoading">
+        <div class="hc-skeleton" style="height: 28px; width: 120px;"></div>
+      </div>
+      <div class="meteo-error" *ngIf="!weatherLoading && weatherError">Météo indisponible</div>
+      <div class="meteo-tips">
+        <div class="meteo-tip" *ngFor="let tip of meteoConseils">
+          <app-icon name="check" [size]="13"></app-icon>
+          <span>{{ tip }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLOATING SMART PILLS -->
+  <div class="zen-pills-container">
+    <div class="zen-rating-pill" *ngIf="showRatingPill && pendingRatingRdv && !showRatingModal" (click)="openRatingModal($event)">
+      <div class="zen-icon-ring zrp-icon-ring">
+        <app-icon name="star" [size]="18"></app-icon>
+      </div>
+      <div class="zen-content">
+        <div class="zen-header">
+          <span class="zen-doc">Dr. {{ pendingRatingRdv.medecinNom }}</span>
+          <span class="zen-time">{{ pendingRatingRdv.date | date:'dd/MM' }} · {{ pendingRatingRdv.heure }}</span>
+        </div>
+        <div class="zrp-message">Consultation terminée — Donnez votre avis</div>
+      </div>
+      <div class="zen-actions" (click)="$event.stopPropagation()">
+        <button type="button" class="hc-btn hc-btn-primary btn-xs" (click)="openRatingModal($event)">Noter</button>
+        <button type="button" class="zen-btn" (click)="dismissRatingPill($event)" title="Ignorer">
+          <app-icon name="x" [size]="14"></app-icon>
+        </button>
+        <button type="button" class="zen-btn" (click)="neverShowRatingPillAgain($event)" title="Ne plus afficher">
+          <app-icon name="eye-off" [size]="14"></app-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="zen-rdv-pill" *ngIf="showTimerPopup" (click)="onPopupClick()">
+      <div class="zen-icon-ring">
+        <app-icon name="calendar-clock" [size]="18"></app-icon>
+      </div>
+      <div class="zen-content">
+        <div class="zen-header">
+          <span class="zen-doc">Dr. {{ nextRdvPopup?.medecinNom }}</span>
+          <span class="zen-time">{{ nextRdvPopup?.date | date:'dd/MM' }} · {{ nextRdvPopup?.heure }}</span>
+        </div>
+        <div class="zen-countdown">
+          <span *ngIf="countdownDaysDisplay !== '00'"><strong>{{ countdownDaysDisplay }}</strong>j</span>
+          <span *ngIf="countdownDaysDisplay !== '00' || countdownHoursDisplay !== '00'"><strong>{{ countdownHoursDisplay }}</strong>h</span>
+          <span><strong>{{ countdownMinutesDisplay }}</strong>m</span>
+          <span class="z-sec"><strong>{{ countdownSecondsDisplay }}</strong>s</span>
+        </div>
+      </div>
+      <div class="zen-actions" (click)="$event.stopPropagation()">
+        <button type="button" class="zen-btn" (click)="closePopup($event)" title="Réduire">
+          <app-icon name="x" [size]="14"></app-icon>
+        </button>
+        <button type="button" class="zen-btn" (click)="neverShowPopupAgain($event)" title="Ne plus afficher">
+          <app-icon name="eye-off" [size]="14"></app-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RATING MODAL -->
+  <div class="rating-overlay" *ngIf="showRatingModal" (click)="closeRatingModal()">
+    <div class="rating-panel" (click)="$event.stopPropagation()">
+      <div class="rating-success" *ngIf="ratingSubmitted">
+        <div class="rating-success-icon-wrap">
+          <app-icon name="check-circle" [size]="36"></app-icon>
+        </div>
+        <div class="rating-success-title">Merci pour votre retour</div>
+        <div class="rating-success-sub">Votre avis aide d'autres patients à choisir leur praticien en toute confiance.</div>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="closeRatingModal()">Fermer</button>
+      </div>
+
+      <div class="rating-form" *ngIf="!ratingSubmitted">
+        <div class="rating-header">
+          <div class="rating-header-icon">
+            <span class="rhi-svg-wrap" [innerHTML]="getSpecIcon(pendingRatingRdv?.specialite)"></span>
+          </div>
+          <div class="rating-header-info">
+            <div class="rating-doctor-name">Dr. {{ pendingRatingRdv?.medecinNom }}</div>
+            <div class="rating-doctor-spec">{{ pendingRatingRdv?.specialite }}</div>
+            <div class="rating-rdv-date">Consultation du {{ pendingRatingRdv?.date | date:'dd MMM yyyy' }}</div>
+          </div>
+          <button type="button" class="dm-close" (click)="closeRatingModal()">
+            <app-icon name="x" [size]="16"></app-icon>
+          </button>
+        </div>
+
+        <div class="rating-stars-section">
+          <div class="rating-stars-label">Comment évaluez-vous cette consultation ?</div>
+          <div class="rating-stars-row">
+            <button type="button" *ngFor="let s of [1,2,3,4,5]" [class]="getStarClass(s)" (click)="setRatingStar(s)" (mouseenter)="setRatingHover(s)" (mouseleave)="clearRatingHover()">
+              <app-icon name="star" [size]="24"></app-icon>
+            </button>
+          </div>
+          <div class="rating-stars-label-active" *ngIf="ratingStars > 0">{{ getRatingLabel(ratingStars) }}</div>
+        </div>
+
+        <div class="hc-field">
+          <label>Commentaire (optionnel)</label>
+          <textarea class="hc-textarea" [(ngModel)]="ratingComment" placeholder="Partagez votre expérience avec ce médecin..." rows="3"></textarea>
+        </div>
+
+        <label class="rating-anon-label">
+          <input type="checkbox" [(ngModel)]="ratingAnonymous">
+          <div>
+            <strong>Publier mon avis de façon anonyme</strong>
+            <span>Votre nom ne sera pas affiché publiquement.</span>
+          </div>
+        </label>
+
+        <div class="rating-footer">
+          <button type="button" class="hc-btn hc-btn-outline" (click)="closeRatingModal()">Annuler</button>
+          <button type="button" class="hc-btn hc-btn-primary" [disabled]="ratingStars === 0 || ratingSubmitting" (click)="submitRating()">
+            <app-icon name="send" [size]="15"></app-icon>
+            <span>{{ ratingSubmitting ? 'Envoi en cours...' : 'Envoyer mon avis' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

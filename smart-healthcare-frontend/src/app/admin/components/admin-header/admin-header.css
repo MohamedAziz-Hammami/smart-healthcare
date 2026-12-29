@@ -1,0 +1,21 @@
+/* Header layout relies on shared .hc-topbar rules in styles.css */
+.hc-header-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: var(--hc-radius-full);
+  background: var(--hc-bg);
+  border: 1px solid var(--hc-border);
+  color: var(--hc-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .hc-header-date {
+    display: none;
+  }
+}

@@ -1,0 +1,614 @@
+<div class="vr-container">
+
+  <!-- HEADER -->
+  <header class="vr-header hc-card">
+    <div class="vr-header-left">
+      <span class="vr-eyebrow">Gestion médicale</span>
+      <h2>Validation des rendez-vous</h2>
+      <p>Examinez, confirmez ou replanifiez les demandes de consultation de vos patients</p>
+    </div>
+
+    <div class="vr-kpi-pills">
+      <div class="vr-kpi vr-kpi-warn">
+        <span class="vr-kpi-val">{{ pendingRdvs.length }}</span>
+        <span class="vr-kpi-lbl">En attente</span>
+      </div>
+      <div class="vr-kpi vr-kpi-ok">
+        <span class="vr-kpi-val">{{ confirmedRdvs.length }}</span>
+        <span class="vr-kpi-lbl">Confirmés</span>
+      </div>
+      <div class="vr-kpi vr-kpi-err">
+        <span class="vr-kpi-val">{{ annuledRdvs.length }}</span>
+        <span class="vr-kpi-lbl">Annulés</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="vr-tabs">
+    <button type="button" class="vr-tab" [class.active]="activeTab === 'pending'" (click)="activeTab = 'pending'">
+      <app-icon name="clock" [size]="16"></app-icon>
+      <span>En attente</span>
+      <span class="vr-tab-count warn" *ngIf="pendingRdvs.length > 0">{{ pendingRdvs.length }}</span>
+    </button>
+    <button type="button" class="vr-tab" [class.active]="activeTab === 'confirmed'" (click)="activeTab = 'confirmed'">
+      <app-icon name="calendar-check" [size]="16"></app-icon>
+      <span>Confirmés</span>
+      <span class="vr-tab-count ok" *ngIf="confirmedRdvs.length > 0">{{ confirmedRdvs.length }}</span>
+    </button>
+    <button type="button" class="vr-tab" [class.active]="activeTab === 'annules'" (click)="activeTab = 'annules'">
+      <app-icon name="calendar-x" [size]="16"></app-icon>
+      <span>Annulés</span>
+      <span class="vr-tab-count err" *ngIf="annuledRdvs.length > 0">{{ annuledRdvs.length }}</span>
+    </button>
+  </div>
+
+  <!-- PENDING LIST -->
+  <div *ngIf="activeTab === 'pending'">
+    <div *ngIf="pendingRdvs.length === 0" class="vr-empty hc-card">
+      <div class="vr-empty-ic">
+        <app-icon name="check-circle" [size]="26"></app-icon>
+      </div>
+      <h3>Aucune demande en attente</h3>
+      <p>Toutes les demandes de rendez-vous ont été traitées.</p>
+    </div>
+
+    <div class="vr-list" *ngIf="pendingRdvs.length > 0">
+      <ng-container *ngFor="let rdv of pendingRdvs">
+
+        <!-- REPORT PROPOSE -->
+        <div class="vr-card hc-card hc-card-hover is-report"
+             *ngIf="rdv.statut === 'REPORT_PROPOSE'"
+             (click)="openDetail(rdv)">
+          <div class="vr-date-box info">
+            <span class="vr-day">{{ formatDateShort(rdv.date).day }}</span>
+            <span class="vr-month">{{ formatDateShort(rdv.date).month }}</span>
+          </div>
+          <div class="vr-card-info">
+            <span class="hc-badge hc-badge-info">
+              <app-icon name="refresh" [size]="12"></app-icon>
+              Report proposé — en attente patient
+            </span>
+            <h4>{{ rdv.patientNom }}</h4>
+            <div class="vr-meta">
+              <span><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+              <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+            </div>
+            <p class="vr-note">Le patient a été informé de votre proposition de créneau alternatif.</p>
+          </div>
+          <div class="vr-card-right">
+            <span class="hc-badge hc-badge-info">Réponse attendue</span>
+          </div>
+        </div>
+
+        <!-- REGULAR PENDING -->
+        <div class="vr-card hc-card hc-card-hover is-pending"
+             *ngIf="rdv.statut !== 'REPORT_PROPOSE'"
+             (click)="openDetail(rdv)">
+          <div class="vr-date-box warn">
+            <span class="vr-day">{{ formatDateShort(rdv.date).day }}</span>
+            <span class="vr-month">{{ formatDateShort(rdv.date).month }}</span>
+          </div>
+          <div class="vr-card-info">
+            <span class="hc-badge hc-badge-warning">
+              <app-icon name="clock" [size]="12"></app-icon>
+              Demande en attente
+            </span>
+            <h4>{{ rdv.patientNom }}</h4>
+            <div class="vr-meta">
+              <span><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+              <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+            </div>
+            <p class="vr-note">{{ rdv.motif || 'Le patient attend votre validation pour ce rendez-vous.' }}</p>
+          </div>
+          <div class="vr-card-right" (click)="$event.stopPropagation()">
+            <span class="vr-eta">{{ getRdvEta(rdv) }}</span>
+            <div class="vr-icon-actions">
+              <button type="button" class="vr-circle-btn ok" (click)="confirmer(rdv)" title="Confirmer">
+                <app-icon name="check" [size]="17"></app-icon>
+              </button>
+              <button type="button" class="vr-circle-btn no" (click)="annulerAndClose(rdv)" title="Refuser / Replanifier">
+                <app-icon name="x" [size]="17"></app-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- CONFIRMED LIST -->
+  <div *ngIf="activeTab === 'confirmed'">
+    <div *ngIf="confirmedRdvs.length === 0 && pastConfirmedRdvs.length === 0" class="vr-empty hc-card">
+      <div class="vr-empty-ic">
+        <app-icon name="calendar" [size]="26"></app-icon>
+      </div>
+      <h3>Aucun rendez-vous confirmé</h3>
+      <p>Les rendez-vous confirmés apparaîtront ici.</p>
+    </div>
+
+    <ng-container *ngIf="upcomingConfirmedRdvs.length > 0">
+      <div class="vr-section-head">
+        <span>Consultations à venir</span>
+        <span class="hc-badge hc-badge-info">{{ upcomingConfirmedRdvs.length }}</span>
+      </div>
+      <div class="vr-list">
+        <div class="vr-card hc-card hc-card-hover is-confirmed"
+             *ngFor="let rdv of upcomingConfirmedRdvs"
+             (click)="openDetail(rdv)">
+          <div class="vr-date-box ok">
+            <span class="vr-day">{{ formatDateShort(rdv.date).day }}</span>
+            <span class="vr-month">{{ formatDateShort(rdv.date).month }}</span>
+          </div>
+          <div class="vr-card-info">
+            <span class="hc-badge hc-badge-success">
+              <app-icon name="check-circle" [size]="12"></app-icon>
+              Confirmé
+            </span>
+            <h4>{{ rdv.patientNom }}</h4>
+            <div class="vr-meta">
+              <span><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+              <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+            </div>
+          </div>
+          <div class="vr-card-right">
+            <span class="vr-eta ok">{{ getRdvEta(rdv) }}</span>
+            <span class="vr-detail-link">
+              <span>Voir fiche</span>
+              <app-icon name="arrow-right" [size]="14"></app-icon>
+            </span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="pastConfirmedRdvs.length > 0">
+      <div class="vr-section-head" style="margin-top: 22px;">
+        <span>Consultations passées</span>
+        <span class="hc-badge hc-badge-teal">{{ pastConfirmedRdvs.length }}</span>
+      </div>
+      <div class="vr-list">
+        <div class="vr-card hc-card hc-card-hover"
+             [class.is-absent]="rdv.statut === 'ABSENT'"
+             *ngFor="let rdv of pastConfirmedRdvs"
+             (click)="openDetail(rdv)">
+          <div class="vr-date-box" [class.err]="rdv.statut === 'ABSENT'" [class.muted]="rdv.statut !== 'ABSENT'">
+            <span class="vr-day">{{ formatDateShort(rdv.date).day }}</span>
+            <span class="vr-month">{{ formatDateShort(rdv.date).month }}</span>
+          </div>
+          <div class="vr-card-info">
+            <span class="hc-badge hc-badge-teal" *ngIf="rdv.statut === 'CONFIRME'">Passé</span>
+            <span class="hc-badge hc-badge-error" *ngIf="rdv.statut === 'ABSENT'">Absent</span>
+            <h4>{{ rdv.patientNom }}</h4>
+            <div class="vr-meta">
+              <span><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+              <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+            </div>
+          </div>
+          <div class="vr-card-right" (click)="$event.stopPropagation()">
+            <span class="vr-eta">{{ getRdvEta(rdv) }}</span>
+            <button type="button"
+                    class="hc-btn hc-btn-danger vr-absent-btn"
+                    [disabled]="rdv.statut === 'ABSENT'"
+                    (click)="rdv.statut !== 'ABSENT' && openAbsenceModal(rdv)">
+              <app-icon name="user-x" [size]="14"></app-icon>
+              <span>{{ rdv.statut === 'ABSENT' ? 'Absent signalé' : "Signaler l'absence" }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- ANNULES LIST -->
+  <div *ngIf="activeTab === 'annules'">
+    <div *ngIf="annuledRdvs.length === 0" class="vr-empty hc-card">
+      <div class="vr-empty-ic">
+        <app-icon name="calendar-x" [size]="26"></app-icon>
+      </div>
+      <h3>Aucun rendez-vous annulé</h3>
+      <p>L'historique des annulations est vide.</p>
+    </div>
+
+    <div class="vr-list" *ngIf="annuledRdvs.length > 0">
+      <div class="vr-card hc-card hc-card-hover is-absent" *ngFor="let rdv of annuledRdvs" (click)="openDetail(rdv)">
+        <div class="vr-date-box err">
+          <span class="vr-day">{{ formatDateShort(rdv.date).day }}</span>
+          <span class="vr-month">{{ formatDateShort(rdv.date).month }}</span>
+        </div>
+        <div class="vr-card-info">
+          <span class="hc-badge hc-badge-error">Annulé</span>
+          <h4>{{ rdv.patientNom }}</h4>
+          <div class="vr-meta">
+            <span><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+            <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+          </div>
+          <p class="vr-note" *ngIf="rdv.motif">{{ rdv.motif }}</p>
+        </div>
+        <div class="vr-card-right">
+          <span class="hc-badge hc-badge-error">Clôturé</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DETAIL MODAL v2 -->
+<div class="vr-modal-backdrop" *ngIf="selectedRdv" (click)="closeDetail()">
+  <div class="vr-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="vr-modal-head">
+      <div>
+        <span class="vr-eyebrow">Dossier rendez-vous</span>
+        <h3>Détails de consultation</h3>
+      </div>
+      <button type="button" class="vr-close-btn" (click)="closeDetail()" aria-label="Fermer">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="vr-patient-banner">
+      <div class="vr-avatar">{{ selectedRdv.patientNom?.charAt(0)?.toUpperCase() || 'P' }}</div>
+      <div class="vr-pb-info">
+        <div class="vr-pb-name">{{ selectedRdv.patientNom }}</div>
+        <div class="vr-pb-sub">Patient · Fiche détaillée</div>
+      </div>
+      <span class="hc-badge"
+            [class.hc-badge-warning]="selectedRdv.statut === 'EN_ATTENTE'"
+            [class.hc-badge-success]="selectedRdv.statut === 'CONFIRME'"
+            [class.hc-badge-info]="selectedRdv.statut === 'REPORT_PROPOSE'"
+            [class.hc-badge-error]="selectedRdv.statut === 'ANNULE' || selectedRdv.statut === 'ABSENT'">
+        {{ selectedRdv.statut === 'EN_ATTENTE' ? 'En attente' :
+           selectedRdv.statut === 'CONFIRME' ? 'Confirmé' :
+           selectedRdv.statut === 'REPORT_PROPOSE' ? 'Report proposé' :
+           selectedRdv.statut === 'ABSENT' ? 'Absent' : 'Annulé' }}
+      </span>
+    </div>
+
+    <div class="vr-quick-links">
+      <button type="button" class="vr-quick-link" (click)="goToDossier(selectedRdv.patientId, selectedRdv.patientNom)">
+        <div class="vr-ql-ic blue"><app-icon name="folder-heart" [size]="18"></app-icon></div>
+        <div class="vr-ql-txt">
+          <strong>Voir dossier patient</strong>
+          <span>Historique &amp; constantes</span>
+        </div>
+        <app-icon name="chevron-right" [size]="16"></app-icon>
+      </button>
+      <button type="button" class="vr-quick-link" (click)="goToPrescription(selectedRdv.patientId, selectedRdv.patientNom)">
+        <div class="vr-ql-ic teal"><app-icon name="pill" [size]="18"></app-icon></div>
+        <div class="vr-ql-txt">
+          <strong>Voir prescriptions</strong>
+          <span>Ordonnances &amp; traitements</span>
+        </div>
+        <app-icon name="chevron-right" [size]="16"></app-icon>
+      </button>
+    </div>
+
+    <div class="vr-chips">
+      <div class="vr-chip">
+        <span class="vr-chip-lbl"><app-icon name="calendar" [size]="12"></app-icon> Date</span>
+        <span class="vr-chip-val">{{ formatDate(selectedRdv.statut === 'REPORT_PROPOSE' ? selectedRdv.oldDate : selectedRdv.date) }}</span>
+      </div>
+      <div class="vr-chip">
+        <span class="vr-chip-lbl"><app-icon name="clock" [size]="12"></app-icon> Heure</span>
+        <span class="vr-chip-val">{{ (selectedRdv.statut === 'REPORT_PROPOSE' ? selectedRdv.oldHeure : selectedRdv.heure) || '—' }}</span>
+      </div>
+      <div class="vr-chip" *ngIf="selectedRdv.lieu">
+        <span class="vr-chip-lbl"><app-icon name="map-pin" [size]="12"></app-icon> Lieu</span>
+        <span class="vr-chip-val">{{ selectedRdv.lieu }}</span>
+      </div>
+    </div>
+
+    <div class="vr-report-box" *ngIf="selectedRdv.statut === 'REPORT_PROPOSE'">
+      <div class="vr-report-title">
+        <app-icon name="refresh" [size]="16"></app-icon>
+        <span>En attente de réponse du patient</span>
+      </div>
+      <p>Vous avez proposé un nouveau créneau. Le patient doit accepter ou refuser cette proposition.</p>
+      <div class="vr-compare">
+        <div class="vr-cmp-item">
+          <span class="vr-cmp-lbl">Précédemment prévu</span>
+          <strong>{{ selectedRdv.patientNom }}</strong>
+        </div>
+        <app-icon name="arrow-right" [size]="16"></app-icon>
+        <div class="vr-cmp-item highlight">
+          <span class="vr-cmp-lbl">Nouvelle date proposée</span>
+          <strong>{{ formatDate(selectedRdv.date) }} à {{ selectedRdv.heure }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="vr-note-block" *ngIf="selectedRdv.motif">
+      <div class="vr-note-lbl"><app-icon name="message-square" [size]="13"></app-icon> Motif</div>
+      <div class="vr-note-txt">{{ selectedRdv.motif }}</div>
+    </div>
+    <div class="vr-note-block" *ngIf="selectedRdv.notes">
+      <div class="vr-note-lbl"><app-icon name="file-text" [size]="13"></app-icon> Notes</div>
+      <div class="vr-note-txt">{{ selectedRdv.notes }}</div>
+    </div>
+
+    <div class="vr-modal-actions" *ngIf="selectedRdv.statut === 'EN_ATTENTE' && !isPastRdvDateTime(selectedRdv)">
+      <button type="button" class="hc-btn hc-btn-primary" (click)="confirmerAndClose(selectedRdv)">
+        <app-icon name="check" [size]="16"></app-icon>
+        <span>Confirmer le rendez-vous</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-danger" (click)="annulerAndClose(selectedRdv)">
+        <app-icon name="x" [size]="16"></app-icon>
+        <span>Refuser / Replanifier</span>
+      </button>
+    </div>
+
+    <div class="vr-modal-actions" *ngIf="selectedRdv.statut === 'CONFIRME' && !isPastRdvDateTime(selectedRdv)">
+      <button type="button" class="hc-btn hc-btn-danger" (click)="annulerAndClose(selectedRdv)">
+        <app-icon name="x-circle" [size]="16"></app-icon>
+        <span>Annuler ou reporter ce RDV</span>
+      </button>
+    </div>
+
+    <div class="vr-done-banner ok" *ngIf="selectedRdv.statut === 'CONFIRME' && isPastRdvDateTime(selectedRdv)">
+      <span>Ce rendez-vous est passé</span>
+      <button type="button" class="hc-btn hc-btn-danger vr-absent-btn" (click)="openAbsenceModal(selectedRdv)">
+        <app-icon name="user-x" [size]="14"></app-icon>
+        <span>Signaler l'absence</span>
+      </button>
+    </div>
+
+    <div class="vr-done-banner err" *ngIf="selectedRdv.statut === 'ANNULE'">
+      <app-icon name="x-circle" [size]="16"></app-icon>
+      <span>Ce rendez-vous a été annulé</span>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL CHOICE MODAL -->
+<div class="vr-modal-backdrop" *ngIf="showCancelChoiceModal" (click)="closeCancelChoice()">
+  <div class="vr-modal hc-card vr-choice-modal" (click)="$event.stopPropagation()">
+    <div class="vr-modal-head">
+      <div class="vr-choice-head">
+        <div class="vr-choice-ic">
+          <app-icon name="alert-circle" [size]="20"></app-icon>
+        </div>
+        <div>
+          <span class="vr-eyebrow">Action requise</span>
+          <h3>Refuser ou replanifier ce rendez-vous ?</h3>
+        </div>
+      </div>
+      <button type="button" class="vr-close-btn" (click)="closeCancelChoice()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="vr-choice-grid">
+      <button type="button" class="vr-choice-card propose" (click)="openProposeModal()">
+        <div class="vr-cc-ic blue"><app-icon name="calendar-clock" [size]="20"></app-icon></div>
+        <div class="vr-cc-txt">
+          <strong>Proposer un nouveau créneau</strong>
+          <span>Maintenez le suivi en suggérant une date alternative depuis votre planning.</span>
+        </div>
+        <app-icon name="arrow-right" [size]="16"></app-icon>
+      </button>
+
+      <button type="button" class="vr-choice-card cancel" (click)="confirmDefinitiveCancel()">
+        <div class="vr-cc-ic red"><app-icon name="x-circle" [size]="20"></app-icon></div>
+        <div class="vr-cc-txt">
+          <strong>Annuler définitivement</strong>
+          <span>Refuser sans proposer d'alternative. Le patient sera notifié.</span>
+        </div>
+        <app-icon name="arrow-right" [size]="16"></app-icon>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PROPOSE MODAL v2 -->
+<div class="vr-modal-backdrop" *ngIf="showProposeModal" (click)="closeProposeModal()">
+  <div class="vr-modal vr-propose-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="vr-modal-head">
+      <div>
+        <span class="vr-eyebrow">Report de rendez-vous</span>
+        <h3>Proposer une alternative pour {{ proposeTargetRdv?.patientNom }}</h3>
+      </div>
+      <button type="button" class="vr-close-btn" (click)="closeProposeModal()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="vr-propose-body">
+      <div class="vr-propose-cal">
+        <div class="vr-col-label">
+          <app-icon name="calendar" [size]="14"></app-icon>
+          <span>Sélectionner une date</span>
+        </div>
+        <div class="vr-cal-card">
+          <div class="vr-cal-nav">
+            <button type="button" class="vr-nav-btn" (click)="prevMonth()">
+              <app-icon name="chevron-left" [size]="16"></app-icon>
+            </button>
+            <span class="vr-month-lbl">{{ currentMonth | date:'MMMM yyyy':'':'fr' | uppercase }}</span>
+            <button type="button" class="vr-nav-btn" (click)="nextMonth()">
+              <app-icon name="chevron-right" [size]="16"></app-icon>
+            </button>
+          </div>
+          <div class="vr-weekdays">
+            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
+          <div class="vr-days-grid">
+            <button type="button"
+                    class="vr-day-btn"
+                    *ngFor="let day of calendarDays"
+                    [disabled]="day.empty || day.past"
+                    [class.empty]="day.empty"
+                    [class.past]="day.past"
+                    [class.selected]="day.dateString === selectedProposeDate"
+                    (click)="selectProposeDate(day)">
+              <span *ngIf="!day.empty">{{ day.dayNum }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="vr-propose-slots">
+        <div class="vr-col-label">
+          <app-icon name="clock" [size]="14"></app-icon>
+          <span>Créneaux disponibles</span>
+        </div>
+
+        <div class="vr-slots-panel">
+          <div class="vr-slots-empty" *ngIf="!selectedProposeDate">
+            <app-icon name="calendar" [size]="22"></app-icon>
+            <span>Sélectionnez une date dans le calendrier</span>
+          </div>
+          <div class="vr-slots-empty" *ngIf="selectedProposeDate && availableSlots.length === 0">
+            <app-icon name="calendar-x" [size]="22"></app-icon>
+            <span>Aucun créneau disponible pour cette date</span>
+          </div>
+          <ng-container *ngIf="selectedProposeDate && availableSlots.length > 0">
+            <div class="vr-slot-group" *ngIf="getSlotsMatin().length > 0">
+              <div class="vr-slot-group-lbl"><app-icon name="sunrise" [size]="13"></app-icon> Matin</div>
+              <div class="vr-slot-grid">
+                <button type="button" class="vr-slot-btn" *ngFor="let slot of getSlotsMatin()"
+                        [class.selected]="selectedSlot === slot"
+                        (click)="selectSlot(slot)">{{ slot }}</button>
+              </div>
+            </div>
+            <div class="vr-slot-group" *ngIf="getSlotsApresMidi().length > 0">
+              <div class="vr-slot-group-lbl"><app-icon name="sun" [size]="13"></app-icon> Après-midi</div>
+              <div class="vr-slot-grid">
+                <button type="button" class="vr-slot-btn" *ngFor="let slot of getSlotsApresMidi()"
+                        [class.selected]="selectedSlot === slot"
+                        (click)="selectSlot(slot)">{{ slot }}</button>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="vr-selected-summary" *ngIf="selectedSlot && selectedProposeDate">
+          <app-icon name="check-circle" [size]="15"></app-icon>
+          <span>Créneau sélectionné : <strong>{{ formatDate(selectedProposeDate) }} à {{ selectedSlot }}</strong></span>
+        </div>
+
+        <div class="vr-msg-box">
+          <label>Message au patient</label>
+          <textarea class="hc-textarea" rows="3" [(ngModel)]="notePatient"
+                    placeholder="Ex: Je ne serai pas disponible à la date initiale. Pouvez-vous accepter ce nouveau créneau ?"></textarea>
+        </div>
+
+        <div class="vr-modal-actions">
+          <button type="button" class="hc-btn hc-btn-outline" (click)="closeProposeModal()">Annuler</button>
+          <button type="button" class="hc-btn hc-btn-primary" [disabled]="!selectedSlot" (click)="submitProposal()">
+            <app-icon name="send" [size]="15"></app-icon>
+            <span>Envoyer la proposition</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ABSENCE MODAL -->
+<div class="vr-modal-backdrop" *ngIf="showAbsenceModal" (click)="closeAbsenceModal()">
+  <div class="vr-modal hc-card" style="max-width:480px;" (click)="$event.stopPropagation()">
+    <div class="vr-modal-head">
+      <div class="vr-choice-head">
+        <div class="vr-choice-ic warn"><app-icon name="alert-triangle" [size]="20"></app-icon></div>
+        <div>
+          <span class="vr-eyebrow">Signalement d'absence</span>
+          <h3>Confirmer l'absence</h3>
+        </div>
+      </div>
+      <button type="button" class="vr-close-btn" (click)="closeAbsenceModal()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="vr-patient-banner" *ngIf="absenceModalRdv">
+      <div class="vr-avatar">{{ absenceModalRdv.patientNom?.charAt(0)?.toUpperCase() || 'P' }}</div>
+      <div class="vr-pb-info">
+        <div class="vr-pb-name">{{ absenceModalRdv.patientNom }}</div>
+        <div class="vr-pb-sub">RDV du {{ absenceModalRdv.date }} à {{ absenceModalRdv.heure }}</div>
+      </div>
+      <span class="hc-badge hc-badge-warning" *ngIf="absenceModalData">
+        Historique : {{ absenceModalData.historyCount }}
+      </span>
+    </div>
+
+    <div class="vr-strike-block" *ngIf="absenceModalData">
+      <ng-container *ngIf="absenceModalData.currentStrikes < absenceModalData.maxStrikes">
+        <div class="vr-strike-head warn">
+          <app-icon name="alert-circle" [size]="16"></app-icon>
+          <span>Avertissement — {{ absenceModalData.currentStrikes }} / {{ absenceModalData.maxStrikes }}</span>
+        </div>
+        <div class="vr-progress"><div class="vr-progress-fill warn" [style.width]="(absenceModalData.currentStrikes / absenceModalData.maxStrikes * 100) + '%'"></div></div>
+        <p class="vr-strike-txt">
+          Le patient recevra son <strong>{{ absenceModalData.currentStrikes }}e avertissement</strong>.
+          Après <strong>{{ absenceModalData.maxStrikes }}</strong> absences, une suspension de <strong>{{ absenceModalData.banMonths }} mois</strong> s'applique.
+        </p>
+      </ng-container>
+
+      <ng-container *ngIf="absenceModalData.currentStrikes >= absenceModalData.maxStrikes">
+        <div class="vr-strike-head err">
+          <app-icon name="shield-alert" [size]="16"></app-icon>
+          <span>Limite atteinte — Suspension imminente</span>
+        </div>
+        <div class="vr-progress"><div class="vr-progress-fill err" style="width:100%"></div></div>
+        <p class="vr-strike-txt err">
+          Cette absence est la <strong>{{ absenceModalData.currentStrikes }}e sur {{ absenceModalData.maxStrikes }}</strong>.
+          Confirmer suspendra automatiquement la prise de RDV pendant <strong>{{ absenceModalData.banMonths }} mois</strong>.
+        </p>
+      </ng-container>
+    </div>
+
+    <div class="vr-modal-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="closeAbsenceModal()">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-danger" (click)="confirmAbsence()">
+        <app-icon name="user-x" [size]="15"></app-icon>
+        <span>Confirmer l'absence</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ABSENCE SUCCESS MODAL -->
+<div class="vr-modal-backdrop" *ngIf="showAbsenceSuccess" (click)="closeAbsenceSuccess()">
+  <div class="vr-modal hc-card" style="max-width:460px;" (click)="$event.stopPropagation()">
+    <div class="vr-modal-head">
+      <div class="vr-choice-head">
+        <div class="vr-choice-ic"><app-icon name="check-circle" [size]="20"></app-icon></div>
+        <div>
+          <span class="vr-eyebrow">Signalement enregistré</span>
+          <h3>Absence confirmée</h3>
+        </div>
+      </div>
+      <button type="button" class="vr-close-btn" (click)="closeAbsenceSuccess()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="vr-strike-block" *ngIf="absenceSuccessInfo">
+      <p class="vr-strike-txt" style="color:var(--hc-text); font-size:14px;">
+        Le patient <strong>{{ absenceSuccessInfo.patientName }}</strong> a été marqué comme absent.
+      </p>
+      <p class="vr-strike-txt" *ngIf="!absenceSuccessInfo.isBanned">
+        Il totalise désormais <strong>{{ absenceSuccessInfo.absences }}</strong> absence(s). Une notification lui a été envoyée.
+      </p>
+      <div class="vr-ban-alert" *ngIf="absenceSuccessInfo.isBanned">
+        <strong>Compte suspendu ({{ absenceSuccessInfo.banMonths }} mois)</strong>
+        <p>Le patient a atteint le seuil maximal d'absences non justifiées.</p>
+      </div>
+    </div>
+
+    <div class="vr-modal-actions">
+      <button type="button" class="hc-btn hc-btn-primary" (click)="closeAbsenceSuccess()">Compris</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" *ngIf="toast" [class.toast-success]="toast.type === 'success'" [class.toast-error]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="17"></app-icon>
+  <div>
+    <div style="font-weight:700; font-size:13px;">{{ toast.title }}</div>
+    <div style="font-size:12px; opacity:0.9;">{{ toast.message }}</div>
+  </div>
+</div>

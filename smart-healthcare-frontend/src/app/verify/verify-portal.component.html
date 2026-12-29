@@ -1,0 +1,376 @@
+<div class="vp-page" [class.vp-scan-mode]="fromQrParam && !showManualLookup">
+  <!-- Minimalist Official Verification Header -->
+  <header class="vp-topbar">
+    <div class="vp-container vp-top-inner">
+      <a class="vp-brand" routerLink="/">
+        <span class="vp-brand-mark">
+          <app-icon name="heart-pulse" [size]="20" [strokeWidth]="2"></app-icon>
+        </span>
+        <div>
+          <strong>SmartHealthcare</strong>
+          <span>VÉRIFICATION CRYPTOGRAPHIQUE OFFICIELLE</span>
+        </div>
+      </a>
+
+      <div class="vp-top-actions">
+        <button *ngIf="fromQrParam"
+                type="button"
+                class="hc-btn hc-btn-outline vp-lookup-toggle"
+                (click)="toggleManualLookup()">
+          <app-icon [name]="showManualLookup ? 'x' : 'search'" [size]="15"></app-icon>
+          <span>{{ showManualLookup ? 'Fermer recherche' : 'Autre code' }}</span>
+        </button>
+        <a *ngIf="!fromQrParam" routerLink="/" class="hc-btn hc-btn-ghost">
+          <app-icon name="arrow-left" [size]="15"></app-icon>
+          <span>Accueil</span>
+        </a>
+        <a *ngIf="!fromQrParam" routerLink="/login" class="hc-btn hc-btn-outline">Connexion</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="vp-container vp-main">
+    <!-- Manual Lookup Terminal (hidden automatically on QR scan unless toggled open) -->
+    <section class="hc-card vp-lookup-card" *ngIf="!fromQrParam || showManualLookup">
+      <div class="vp-lookup-head">
+        <div class="vp-kicker">
+          <app-icon name="shield-check" [size]="14"></app-icon>
+          <span>PORTAIL PHARMACIE &amp; URGENCES · SANS CONNEXION</span>
+        </div>
+        <h1>Vérifier une Ordonnance ou un Passeport Santé</h1>
+        <p>
+          Scannez le QR code d'un document SmartHealthcare ou saisissez manuellement son jeton (<code>SH-RX-...</code> ou <code>SH-ID-...</code>)
+          pour vérifier son authenticité HMAC-SHA256 en temps réel.
+        </p>
+      </div>
+
+      <div class="vp-mode-tabs">
+        <button type="button" class="vp-tab" [class.active]="mode === 'prescription'" (click)="setMode('prescription')">
+          <app-icon name="pill" [size]="15"></app-icon>
+          <span>Ordonnance Médicale (SH-RX)</span>
+        </button>
+        <button type="button" class="vp-tab" [class.active]="mode === 'passport'" (click)="setMode('passport')">
+          <app-icon name="shield-check" [size]="15"></app-icon>
+          <span>Passeport Santé Urgence (SH-ID)</span>
+        </button>
+      </div>
+
+      <form class="vp-search-bar" (ngSubmit)="verify()">
+        <div class="vp-input-wrap">
+          <app-icon name="search" [size]="16"></app-icon>
+          <input type="text"
+                 name="codeInput"
+                 [(ngModel)]="codeInput"
+                 [placeholder]="mode === 'prescription' ? 'Ex : SH-RX-ABCD-EFGH-JKLM' : 'Ex : SH-ID-ABCD-EFGH-JKLM'" />
+        </div>
+        <button type="submit" class="hc-btn hc-btn-primary" [disabled]="loading">
+          <app-icon name="shield-check" [size]="16"></app-icon>
+          <span>{{ loading ? 'Vérification...' : 'Vérifier le sceau' }}</span>
+        </button>
+      </form>
+    </section>
+
+    <div class="vp-msg vp-msg-err" *ngIf="errorMsg">
+      <app-icon name="alert-triangle" [size]="16"></app-icon>
+      <span>{{ errorMsg }}</span>
+    </div>
+    <div class="vp-msg vp-msg-ok" *ngIf="actionMsg">
+      <app-icon name="check-circle" [size]="16"></app-icon>
+      <span>{{ actionMsg }}</span>
+    </div>
+
+    <!-- Loading Skeleton while scanning -->
+    <section class="vp-passport-shell" *ngIf="loading">
+      <div class="hc-skeleton" style="height: 460px; border-radius: 24px;"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- BIOMETRIC MEDICAL PASSPORT VIEW (Authentic Folio for Phone/ER)   -->
+    <!-- ================================================================ -->
+    <section class="vp-passport-shell hc-page-enter" *ngIf="!loading && mode === 'passport' && passportResult">
+      <!-- ACTIVE PASSPORT FOLIO -->
+      <article class="vp-bio-passport" *ngIf="passportResult.verdict === 'ACTIVE'">
+        <!-- Top Dark Navy/Teal Biometric Cover Section -->
+        <div class="vpb-cover">
+          <svg class="vpb-guilloche" viewBox="0 0 420 230" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-20,38 Q110,6 215,44 T440,38" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1.2" />
+            <path d="M-20,86 Q120,52 225,92 T440,86" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <path d="M-20,136 Q105,102 215,142 T440,136" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <circle cx="355" cy="48" r="95" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <circle cx="355" cy="48" r="66" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+          </svg>
+
+          <!-- Authority Emblem + Live Verified Seal -->
+          <div class="vpb-head">
+            <div class="vpb-authority">
+              <div class="vpb-crest">
+                <app-icon name="heart-pulse" [size]="20"></app-icon>
+              </div>
+              <div>
+                <span class="vpb-net">RÉSEAU MÉDICAL CERTIFIÉ · SMARTHEALTHCARE</span>
+                <h1 class="vpb-title">PASSEPORT SANTÉ BIOMÉTRIQUE</h1>
+              </div>
+            </div>
+
+            <div class="vpb-verified-pill">
+              <span class="vpb-dot"></span>
+              <span>AUTHENTIQUE</span>
+            </div>
+          </div>
+
+          <!-- Holder Portrait + Gold Chip + Identity + Blood Crest -->
+          <div class="vpb-id-row">
+            <div class="vpb-portrait-col">
+              <div class="vpb-avatar">{{ getPassportInitials() }}</div>
+              <svg class="vpb-gold-chip" viewBox="0 0 42 30" aria-hidden="true">
+                <defs>
+                  <linearGradient id="vpChipGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FDE68A" />
+                    <stop offset="50%" stop-color="#D97706" />
+                    <stop offset="100%" stop-color="#FEF3C7" />
+                  </linearGradient>
+                </defs>
+                <rect x="1" y="1" width="40" height="28" rx="5" fill="url(#vpChipGold)" stroke="rgba(255,255,255,0.55)" stroke-width="1" />
+                <path d="M1,11 H14 M28,11 H41 M1,19 H14 M28,19 H41 M14,1 V29 M28,1 V29 M14,15 H28" stroke="rgba(120,53,15,0.45)" stroke-width="1.1" fill="none" />
+              </svg>
+            </div>
+
+            <div class="vpb-id-fields">
+              <div class="vpb-field">
+                <span class="vpb-lbl">TITULAIRE / HOLDER</span>
+                <strong class="vpb-holder-name">{{ (passportResult.patientNom || 'PATIENT SMARTHEALTHCARE') | uppercase }}</strong>
+              </div>
+              <div class="vpb-field-pair">
+                <div class="vpb-field">
+                  <span class="vpb-lbl">N° PASSEPORT</span>
+                  <strong class="vpb-code">{{ passportResult.code }}</strong>
+                </div>
+                <div class="vpb-field">
+                  <span class="vpb-lbl">NAISSANCE / SEXE</span>
+                  <strong class="vpb-subval">{{ passportResult.dateNaissance || 'N/D' }} · {{ passportResult.sexe || 'N/D' }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="vpb-blood-crest">
+              <app-icon name="droplet" [size]="15"></app-icon>
+              <span>GROUPE</span>
+              <strong>{{ passportResult.bloodGroup || 'N/D' }}</strong>
+            </div>
+          </div>
+
+          <!-- Machine Readable Zone (MRZ) Band -->
+          <div class="vpb-mrz">
+            <div>{{ getPassportMrzLine1() }}</div>
+            <div>{{ getPassportMrzLine2() }}</div>
+          </div>
+        </div>
+
+        <!-- Interior Clinical Medical Emergency Page (Crisp Security Paper) -->
+        <div class="vpb-clinical-sheet">
+          <!-- Critical Allergies Alert -->
+          <div class="vpb-allergy-box" [class.has-allergies]="getPassportAllergies().length > 0">
+            <div class="vpb-allergy-head">
+              <app-icon [name]="getPassportAllergies().length > 0 ? 'alert-triangle' : 'shield-check'" [size]="16"></app-icon>
+              <span>{{ getPassportAllergies().length > 0 ? 'ALERTE ALLERGIES CRITIQUES' : 'STATUT ALLERGIQUE' }}</span>
+            </div>
+            <div class="vpb-allergy-tags" *ngIf="getPassportAllergies().length > 0">
+              <span *ngFor="let a of getPassportAllergies()">{{ a }}</span>
+            </div>
+            <p class="vpb-allergy-none" *ngIf="getPassportAllergies().length === 0">
+              {{ passportResult.allergies || 'Aucune allergie connue déclarée' }}
+            </p>
+          </div>
+
+          <!-- Clinical Context Grid -->
+          <div class="vpb-clinical-grid">
+            <div class="vpb-clin-card">
+              <div class="vpb-clin-kicker">
+                <app-icon name="clipboard-list" [size]="14"></app-icon>
+                <span>ANTÉCÉDENTS MÉDICAUX</span>
+              </div>
+              <p>{{ passportResult.antecedents || 'Aucun antécédent renseigné' }}</p>
+            </div>
+
+            <div class="vpb-clin-card">
+              <div class="vpb-clin-kicker">
+                <app-icon name="pill" [size]="14"></app-icon>
+                <span>TRAITEMENT EN COURS</span>
+              </div>
+              <p>{{ passportResult.traitementActuel || 'Aucun traitement déclaré' }}</p>
+            </div>
+          </div>
+
+          <!-- 1-Tap Emergency Contact (ICE) -->
+          <div class="vpb-ice-banner" *ngIf="passportResult.emergencyContactPhone || passportResult.emergencyContactName">
+            <div class="vpb-ice-info">
+              <span class="vpb-ice-lbl">CONTACT D'URGENCE DÉSIGNÉ (ICE)</span>
+              <strong>{{ passportResult.emergencyContactName || 'Proche à prévenir' }}</strong>
+            </div>
+            <a *ngIf="passportResult.emergencyContactPhone"
+               class="vpb-call-btn"
+               [href]="'tel:' + passportResult.emergencyContactPhone">
+              <app-icon name="phone" [size]="16"></app-icon>
+              <span>Appeler {{ passportResult.emergencyContactPhone }}</span>
+            </a>
+          </div>
+
+          <!-- Bottom Cryptographic Proof Strip -->
+          <div class="vpb-proof-footer">
+            <div class="vpb-seal-chip">
+              <app-icon name="shield-check" [size]="14"></app-icon>
+              <span>HMAC-SHA256 : <code>{{ passportResult.signatureSeal }}</code></span>
+            </div>
+            <span class="vpb-scan-counter">Scan vérifié n° {{ passportResult.scanCount }}</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- SUSPENDED / REVOKED / NOT FOUND PASSPORT COVER -->
+      <article class="vp-bio-passport vp-bio-blocked" *ngIf="passportResult.verdict !== 'ACTIVE'">
+        <div class="vpb-cover blocked">
+          <div class="vpb-head">
+            <div class="vpb-authority">
+              <div class="vpb-crest">
+                <app-icon [name]="passportResult.verdict === 'SUSPENDED' ? 'lock' : 'alert-triangle'" [size]="20"></app-icon>
+              </div>
+              <div>
+                <span class="vpb-net">CONTRÔLE DE SÉCURITÉ · SMARTHEALTHCARE</span>
+                <h1 class="vpb-title">
+                  {{ passportResult.verdict === 'SUSPENDED' ? 'PASSEPORT SUSPENDU PAR LE TITULAIRE' : 'PASSEPORT INVALIDE OU RÉVOQUÉ' }}
+                </h1>
+              </div>
+            </div>
+            <div class="vpb-blocked-pill">
+              <span>{{ passportResult.verdict === 'SUSPENDED' ? 'VERROUILLÉ' : 'REFUSÉ' }}</span>
+            </div>
+          </div>
+
+          <p class="vpb-blocked-msg">
+            {{ passportResult.message || 'Ce jeton de Passeport Santé n\'autorise pas l\'accès aux données médicales d\'urgence.' }}
+          </p>
+          <div class="vpb-code-line" *ngIf="passportResult.code">Jeton contrôlé : {{ passportResult.code }}</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VERIFIED DIGITAL PRESCRIPTION DOCUMENT (?rx=...)                 -->
+    <!-- ================================================================ -->
+    <section class="vp-passport-shell hc-page-enter" *ngIf="!loading && mode === 'prescription' && rxResult">
+      <article class="vp-bio-passport vprx-folio">
+        <!-- Official Prescription Cryptographic Header -->
+        <div class="vpb-cover vprx-cover"
+             [class.vprx-warn]="rxResult.verdict === 'EXPIRED'"
+             [class.vprx-danger]="!rxResult.found || rxResult.verdict === 'REVOKED' || rxResult.verdict === 'TAMPERED'"
+             [class.vprx-dispensed]="rxResult.verdict === 'DISPENSED'">
+          <svg class="vpb-guilloche" viewBox="0 0 420 200" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-20,38 Q110,6 215,44 T440,38" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1.2" />
+            <path d="M-20,96 Q120,62 225,102 T440,96" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+            <circle cx="360" cy="44" r="88" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+          </svg>
+
+          <div class="vpb-head">
+            <div class="vpb-authority">
+              <div class="vpb-crest">
+                <app-icon [name]="getRxVerdictMeta().icon" [size]="20"></app-icon>
+              </div>
+              <div>
+                <span class="vpb-net">RÉSEAU OFFICINAL CERTIFIÉ · SMARTHEALTHCARE</span>
+                <h1 class="vpb-title">ORDONNANCE NUMÉRIQUE SCELLÉE</h1>
+              </div>
+            </div>
+
+            <div class="vprx-status-badge" [ngClass]="getRxVerdictMeta().cls">
+              <span class="vpb-dot"></span>
+              <span>{{ rxResult.verdict || 'INCONNU' }}</span>
+            </div>
+          </div>
+
+          <div class="vprx-hero-verdict">
+            <div class="vprx-token-line" *ngIf="rxResult.code">{{ rxResult.code }}</div>
+            <h2>{{ getRxVerdictMeta().title }}</h2>
+            <p>{{ rxResult.message }}</p>
+          </div>
+
+          <div class="vprx-doctor-strip" *ngIf="rxResult.found">
+            <div class="vprx-doc-badge">Rx</div>
+            <div class="vprx-doc-meta">
+              <span class="vpb-lbl">PRESCRIPTEUR AGRÉÉ</span>
+              <strong>Dr. {{ rxResult.medecinNom }}</strong>
+              <small>{{ rxResult.specialite || 'Médecine Générale' }}</small>
+            </div>
+            <div class="vprx-dates-col">
+              <span class="vpb-lbl">VALIDITÉ</span>
+              <strong>{{ rxResult.date }} → {{ rxResult.expiresAt || '3 mois' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Paper Prescription Body -->
+        <div class="vpb-clinical-sheet" *ngIf="rxResult.found">
+          <div class="vprx-patient-row">
+            <div>
+              <span class="vprx-kicker">TITULAIRE (IDENTITÉ MASQUÉE RGPD)</span>
+              <strong>{{ rxResult.patientNomMasked }}</strong>
+            </div>
+            <span class="vprx-protected-pill">
+              <app-icon name="shield-check" [size]="13"></app-icon>
+              <span>Identité protégée</span>
+            </span>
+          </div>
+
+          <!-- Prescriptions List -->
+          <div class="vprx-meds-card" *ngIf="rxResult.medicaments?.length">
+            <div class="vprx-meds-head">
+              <app-icon name="pill" [size]="15"></app-icon>
+              <span>PRESCRIPTION MÉDICALE ({{ rxResult.medicaments.length }})</span>
+            </div>
+            <div class="vprx-med-list">
+              <div class="vprx-med-row" *ngFor="let med of rxResult.medicaments; let i = index">
+                <span class="vprx-med-num">{{ i + 1 }}</span>
+                <div class="vprx-med-info">
+                  <strong>{{ med }}</strong>
+                  <span>{{ rxResult.posologie }} · {{ rxResult.duree }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vprx-notes-box" *ngIf="rxResult.notes">
+            <span class="vprx-kicker">CONSIGNES CLINIQUES</span>
+            <p>{{ rxResult.notes }}</p>
+          </div>
+
+          <!-- Cryptographic HMAC Proof -->
+          <div class="vp-seal-box">
+            <span>Signature Cryptographique HMAC-SHA256</span>
+            <code>{{ rxResult.signatureSeal || 'NON SIGNÉE' }}</code>
+          </div>
+
+          <!-- Pharmacist Anti-Reuse Dispense Panel -->
+          <div class="vp-dispense-panel" *ngIf="rxResult.verdict === 'VALID'">
+            <h4>Terminal Officinal (Verrouillage Anti-Réutilisation)</h4>
+            <p>Confirmez la délivrance pour sceller définitivement cette ordonnance et notifier le patient.</p>
+            <div class="vp-field">
+              <label>Nom de l'officine / pharmacie</label>
+              <input type="text" [(ngModel)]="pharmacyName" placeholder="Pharmacie Centrale..." />
+            </div>
+            <button type="button" class="hc-btn hc-btn-primary vp-disp-btn" [disabled]="dispensing" (click)="dispense()">
+              <app-icon name="check-circle" [size]="16"></app-icon>
+              <span>{{ dispensing ? 'Validation...' : 'Confirmer la délivrance en pharmacie' }}</span>
+            </button>
+          </div>
+
+          <div class="vp-dispensed-receipt" *ngIf="rxResult.verdict === 'DISPENSED'">
+            <app-icon name="shield-check" [size]="22"></app-icon>
+            <div>
+              <strong>DÉLIVRÉE PAR {{ rxResult.dispensedBy | uppercase }}</strong>
+              <span>Horodatage certifié : {{ rxResult.dispensedAt }}</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>

@@ -1,0 +1,157 @@
+<div class="hc-shell">
+  <app-header
+    [userName]="userName"
+    [userRole]="userRole"
+    [unreadCount]="unreadCount"
+    (toggleSidebar)="mobileSidebarOpen = !mobileSidebarOpen"
+    (allRead)="syncNotificationsReadAll()"
+    (navigateTo)="onSectionChange($event)">
+  </app-header>
+
+  <div class="hc-main-layout">
+    <app-sidebar
+      [currentSection]="currentSection"
+      [unreadCount]="unreadCount"
+      [unreadChatCount]="unreadChatCount"
+      [isOpen]="mobileSidebarOpen"
+      (closeDrawer)="mobileSidebarOpen = false"
+      (sectionChange)="onSectionChange($event)">
+    </app-sidebar>
+
+    <div class="hc-sidebar-backdrop" [class.open]="mobileSidebarOpen" (click)="mobileSidebarOpen = false"></div>
+
+    <main class="hc-content-area" [class.dashboard-area-diagnostic]="currentSection === 'diagnostic'">
+      <div *ngIf="currentSection === 'accueil'" class="hc-page-enter">
+        <app-accueil #accueilRef
+                     (navigateToRdvFromPopup)="onNavigateToRdvFromPopup()"
+                     (navigateToSection)="onSectionChange($event)"
+                     (doctorSelected)="onDoctorSelected($event)"></app-accueil>
+      </div>
+
+      <div *ngIf="currentSection === 'rdv'" class="hc-page-enter">
+        <app-rdv
+          [preselectedMedecin]="preselectedMedecin"
+          [preselectedDate]="preselectedDate"
+          [preselectedSlot]="preselectedSlot"
+          [pendingAiData]="pendingAiData"
+          [pulseTimer]="rdvPulseTimerFlag"
+          [focusRdvId]="focusedRdvId">
+        </app-rdv>
+      </div>
+
+      <div *ngIf="currentSection === 'messagerie'" class="hc-page-enter">
+        <app-messaging-center
+          role="PATIENT"
+          [userId]="userId"
+          [userName]="userName"
+          [preselectPartnerId]="preselectChatPartnerId"
+          (preselectHandled)="preselectChatPartnerId = null"
+          (unreadTotalChange)="unreadChatCount = $event">
+        </app-messaging-center>
+      </div>
+
+      <div *ngIf="currentSection === 'ordonnances'" class="hc-page-enter">
+        <app-ordonnances (openPillTracker)="onSectionChange('pilulier')"></app-ordonnances>
+      </div>
+
+      <div *ngIf="currentSection === 'pilulier'" class="hc-page-enter">
+        <app-pill-tracker (openOrdonnances)="onSectionChange('ordonnances')"></app-pill-tracker>
+      </div>
+
+      <div *ngIf="currentSection === 'passport'" class="hc-page-enter">
+        <app-health-passport></app-health-passport>
+      </div>
+
+      <div *ngIf="currentSection === 'historique'" class="hc-page-enter">
+        <app-historique [pulseTimer]="pulseTimerFlag" (navigateToRdvFromHistorique)="onNavigateToRdvFromHistorique($event)"></app-historique>
+      </div>
+
+      <div *ngIf="currentSection === 'diagnostic'" class="content-section diagnostic-section hc-page-enter">
+        <app-diagnostic-ia (navigateToRdv)="onDiagnosticRdv($event)"></app-diagnostic-ia>
+      </div>
+
+      <div *ngIf="currentSection === 'copilot'" class="hc-page-enter">
+        <app-copilot-ia
+          (navigateToRdv)="onDiagnosticRdv($event)"
+          (openChatbot)="onSectionChange('diagnostic')">
+        </app-copilot-ia>
+      </div>
+
+      <div *ngIf="currentSection === 'notifications'" class="notif-page">
+        <div class="notif-page-header">
+          <div class="nph-title-row">
+            <div class="nph-icon-box">
+              <app-icon name="bell" [size]="20"></app-icon>
+            </div>
+            <div class="nph-info">
+              <h2>Notifications</h2>
+              <p class="nph-subtitle">
+                {{ unreadCount > 0 ? unreadCount + ' notification(s) non lue(s)' : 'Toutes vos notifications sont à jour' }}
+              </p>
+            </div>
+          </div>
+          <button type="button" class="btn-mark-read" *ngIf="unreadCount > 0" (click)="markAllAsRead()">
+            <app-icon name="check-circle" [size]="15"></app-icon>
+            <span>Tout marquer comme lu</span>
+          </button>
+        </div>
+
+        <div class="notif-page-empty" *ngIf="notifications.length === 0">
+          <div class="notif-empty-icon">
+            <app-icon name="bell" [size]="24"></app-icon>
+          </div>
+          <h3>Aucune notification</h3>
+          <p>Vous êtes à jour pour le moment.</p>
+        </div>
+
+        <div class="notif-page-list" *ngIf="notifications.length > 0">
+          <div class="notif-card" *ngFor="let n of notifications" [class.notif-card-unread]="!n.lu">
+            <div class="nc-icon-wrap">
+              <app-icon [name]="getNotifIcon(n.type)" [size]="18"></app-icon>
+            </div>
+            <div class="nc-body">
+              <div class="nc-title">{{ n.titre || n.title || 'Notification' }}</div>
+              <div class="nc-message">{{ n.message || n.contenu }}</div>
+              <div class="nc-time">{{ formatNotifTime(n.dateEnvoi || n.createdAt || n.date) }}</div>
+            </div>
+            <div class="nc-unread-dot" *ngIf="!n.lu"></div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="currentSection === 'profile'" class="hc-page-enter">
+        <app-profile></app-profile>
+      </div>
+    </main>
+  </div>
+</div>
+
+<app-doctor-modal
+  *ngIf="isDoctorModalVisible"
+  [doctor]="selectedDoctorForModal"
+  [isVisible]="true"
+  [originRect]="selectedRect"
+  (closed)="onModalClosed()"
+  (messageDoctor)="onMessageFromModal($event)"
+  (callDoctor)="onCallFromModal($event)"
+  (bookAppointment)="onBookFromModal($event)">
+</app-doctor-modal>
+
+<app-video-call-overlay (openMessagingThread)="onCallOpenChat($event)"></app-video-call-overlay>
+
+<div *ngIf="liveReminderBanner" style="position:fixed;bottom:24px;right:24px;z-index:2200;max-width:360px;background:#ffffff;border:1px solid #bfdbfe;border-left:4px solid #1565c0;border-radius:14px;padding:14px 16px;box-shadow:0 16px 36px rgba(15,23,42,0.16);display:flex;flex-direction:column;gap:8px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    <strong style="font-size:13.5px;color:#1565c0;display:inline-flex;align-items:center;gap:6px;">
+      <app-icon name="bell" [size]="15"></app-icon>
+      <span>{{ liveReminderBanner.titre }}</span>
+    </strong>
+    <button type="button" (click)="liveReminderBanner = null" style="border:none;background:transparent;cursor:pointer;color:#64748b;">
+      <app-icon name="x" [size]="14"></app-icon>
+    </button>
+  </div>
+  <p style="margin:0;font-size:12.5px;color:#475569;line-height:1.45;">{{ liveReminderBanner.message }}</p>
+  <button type="button" class="hc-btn hc-btn-primary btn-xs" (click)="onSectionChange('pilulier'); liveReminderBanner = null">
+    <app-icon name="calendar-check" [size]="13"></app-icon>
+    <span>Ouvrir mon Pilulier</span>
+  </button>
+</div>

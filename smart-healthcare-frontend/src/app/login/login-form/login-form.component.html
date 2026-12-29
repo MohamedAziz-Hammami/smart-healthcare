@@ -1,0 +1,64 @@
+<form (ngSubmit)="onLogin()" class="auth-form">
+  <div class="auth-form-head">
+    <h2>Connexion</h2>
+    <p>Accédez à votre espace médical sécurisé</p>
+  </div>
+
+  <div class="hc-field">
+    <label for="login-email">Adresse email <span class="req">*</span></label>
+    <div class="hc-input-icon">
+      <app-icon name="mail" [size]="16" class="field-prefix"></app-icon>
+      <input
+        id="login-email"
+        type="email"
+        class="hc-input with-prefix"
+        [(ngModel)]="email"
+        name="email"
+        placeholder="votre.email@exemple.com"
+        required>
+    </div>
+  </div>
+
+  <div class="hc-field">
+    <div class="label-row">
+      <label for="login-password">Mot de passe <span class="req">*</span></label>
+      <a class="inline-link" (click)="goToForgotPassword()">Mot de passe oublié ?</a>
+    </div>
+    <div class="hc-input-icon">
+      <app-icon name="lock" [size]="16" class="field-prefix"></app-icon>
+      <input
+        id="login-password"
+        [type]="showPassword ? 'text' : 'password'"
+        class="hc-input with-prefix with-suffix"
+        [(ngModel)]="password"
+        name="password"
+        placeholder="Entrez votre mot de passe"
+        required>
+      <button type="button" class="field-suffix-btn" (click)="togglePassword()" aria-label="Afficher ou masquer">
+        <app-icon [name]="showPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="successMessage" class="auth-alert auth-alert-success">
+    <app-icon name="check-circle" [size]="16"></app-icon>
+    <span>{{ successMessage }}</span>
+  </div>
+
+  <div *ngIf="errorMessage" class="auth-alert auth-alert-error">
+    <app-icon name="alert-circle" [size]="16"></app-icon>
+    <span>{{ errorMessage }}</span>
+  </div>
+
+  <button
+    type="submit"
+    class="hc-btn hc-btn-primary auth-submit-btn"
+    [disabled]="!email || !password || isLoading">
+    <app-icon [name]="isLoading ? 'refresh' : 'log-in'" [size]="17"></app-icon>
+    <span>{{ isLoading ? 'Connexion en cours...' : 'Se connecter' }}</span>
+  </button>
+
+  <div class="auth-switch-link">
+    Pas encore de compte ? <a (click)="goToSignup()">Créer un compte</a>
+  </div>
+</form>

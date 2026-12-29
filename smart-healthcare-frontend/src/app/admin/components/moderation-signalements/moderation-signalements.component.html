@@ -1,0 +1,211 @@
+<div class="mod-toast" *ngIf="toast" [class.ok]="toast.type === 'success'" [class.err]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-triangle'" [size]="16"></app-icon>
+  <span>{{ toast.message }}</span>
+</div>
+
+<div class="mod-page">
+  <header class="hc-card mod-header">
+    <div class="mod-head-left">
+      <div class="mod-eyebrow">
+        <app-icon name="shield-alert" [size]="14"></app-icon>
+        <span>MODÉRATION &amp; SÉCURITÉ MESSAGERIE</span>
+      </div>
+      <h2>Signalements de Conversations &amp; Bannissements</h2>
+      <p>Consultez les captures intégrales envoyées par les patients ou médecins et bannissez les comptes irrespectueux.</p>
+    </div>
+
+    <div class="mod-kpis">
+      <div class="mod-kpi warn">
+        <strong>{{ pendingCount }}</strong>
+        <span>En attente</span>
+      </div>
+      <div class="mod-kpi danger">
+        <strong>{{ bannedReportsCount }}</strong>
+        <span>Comptes bannis</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="mod-filters">
+    <button type="button" class="mod-ftab" [class.active]="statusFilter === 'ALL'" (click)="statusFilter = 'ALL'">
+      Tous ({{ reports.length }})
+    </button>
+    <button type="button" class="mod-ftab" [class.active]="statusFilter === 'EN_ATTENTE'" (click)="statusFilter = 'EN_ATTENTE'">
+      En attente ({{ pendingCount }})
+    </button>
+    <button type="button" class="mod-ftab" [class.active]="statusFilter === 'BANNI'" (click)="statusFilter = 'BANNI'">
+      Bannis ({{ bannedReportsCount }})
+    </button>
+    <button type="button" class="mod-ftab" [class.active]="statusFilter === 'REJETE'" (click)="statusFilter = 'REJETE'">
+      Classés
+    </button>
+  </div>
+
+  <div class="mod-grid">
+    <!-- Left List of Reports -->
+    <aside class="hc-card mod-list-col">
+      <div class="mod-empty" *ngIf="!loading && filteredReports.length === 0">
+        <app-icon name="shield-check" [size]="28"></app-icon>
+        <p>Aucun signalement dans cette catégorie.</p>
+      </div>
+
+      <button type="button"
+              class="mod-report-item"
+              *ngFor="let rep of filteredReports"
+              [class.active]="selectedReport?.id === rep.id"
+              (click)="selectReport(rep)">
+        <div class="mri-top">
+          <span class="mri-status"
+                [class.st-pending]="rep.status === 'EN_ATTENTE'"
+                [class.st-banned]="rep.status === 'BANNI'"
+                [class.st-dismissed]="rep.status === 'REJETE'">
+            {{ rep.status === 'EN_ATTENTE' ? 'En attente' : (rep.status === 'BANNI' ? 'Banni' : 'Classé') }}
+          </span>
+          <span class="mri-date">{{ formatDateTime(rep.createdAt) }}</span>
+        </div>
+
+        <strong class="mri-reported">{{ rep.reportedUserNom }} ({{ rep.reportedUserRole }})</strong>
+        <span class="mri-reason">{{ rep.reason }}</span>
+        <span class="mri-meta">
+          Signalé par {{ rep.reporterNom }} · {{ rep.capturedMessages?.length || 0 }} msg capturés
+        </span>
+      </button>
+    </aside>
+
+    <!-- Right Detail + Frozen Conversation Capture + Ban Controls -->
+    <section class="hc-card mod-detail-col">
+      <div class="mod-empty lg" *ngIf="!selectedReport">
+        <app-icon name="flag" [size]="34"></app-icon>
+        <h3>Sélectionnez un signalement</h3>
+        <p>Vous pourrez inspecter la capture complète des messages et décider de bannir ou classer le dossier.</p>
+      </div>
+
+      <ng-container *ngIf="selectedReport">
+        <!-- Case Summary Header -->
+        <div class="mod-case-head">
+          <div>
+            <span class="mod-case-kicker">DOSSIER #{{ selectedReport.id?.slice(-6)?.toUpperCase() }}</span>
+            <h3>Compte signalé : {{ selectedReport.reportedUserNom }}</h3>
+            <p class="mod-case-sub">
+              <span>{{ selectedReport.reportedUserRole }}</span> ·
+              <span>{{ selectedReport.reportedUserEmail }}</span> ·
+              <strong>Statut actuel : {{ selectedReport.reportedUserStatut || 'ACTIF' }}</strong>
+            </p>
+          </div>
+
+          <div class="mod-case-actions">
+            <button *ngIf="selectedReport.reportedUserStatut !== 'BANNI'"
+                    type="button"
+                    class="mod-ban-btn"
+                    [disabled]="actionLoading"
+                    (click)="askBan(selectedReport)">
+              <app-icon name="ban" [size]="16"></app-icon>
+              <span>Bannir le compte</span>
+            </button>
+
+            <button *ngIf="selectedReport.reportedUserStatut === 'BANNI'"
+                    type="button"
+                    class="hc-btn hc-btn-outline"
+                    [disabled]="actionLoading"
+                    (click)="unbanAccount(selectedReport)">
+              <app-icon name="unlock" [size]="15"></app-icon>
+              <span>Réactiver le compte</span>
+            </button>
+
+            <button *ngIf="selectedReport.status === 'EN_ATTENTE'"
+                    type="button"
+                    class="hc-btn hc-btn-ghost"
+                    [disabled]="actionLoading"
+                    (click)="dismissReport(selectedReport)">
+              <app-icon name="check" [size]="15"></app-icon>
+              <span>Classer sans suite</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Reason + Reporter Info -->
+        <div class="mod-parties-bar">
+          <div class="mod-party">
+            <span>Plaignant</span>
+            <strong>{{ selectedReport.reporterNom }} ({{ selectedReport.reporterRole }})</strong>
+          </div>
+          <div class="mod-party">
+            <span>Motif signalé</span>
+            <strong>{{ selectedReport.reason }}</strong>
+          </div>
+          <div class="mod-party" *ngIf="selectedReport.details">
+            <span>Précisions</span>
+            <strong>{{ selectedReport.details }}</strong>
+          </div>
+        </div>
+
+        <div class="mod-note-row">
+          <label>Note / Motif d'administration (joint en cas de bannissement)</label>
+          <input type="text"
+                 class="hc-input"
+                 [(ngModel)]="adminNoteInput"
+                 placeholder="Ex : Propos irrespectueux confirmés dans la capture..." />
+        </div>
+
+        <!-- Frozen Conversation Capture Transcript -->
+        <div class="mod-capture-box">
+          <div class="mod-capture-head">
+            <app-icon name="shield-check" [size]="15"></app-icon>
+            <span>CAPTURE INTÉGRALE DE LA CONVERSATION ({{ selectedReport.capturedMessages?.length || 0 }} messages)</span>
+          </div>
+
+          <div class="mod-transcript">
+            <div class="mod-t-empty" *ngIf="!selectedReport.capturedMessages?.length">
+              Aucun message enregistré avant ce signalement.
+            </div>
+
+            <div class="mod-t-msg"
+                 *ngFor="let m of selectedReport.capturedMessages"
+                 [class.offender]="m.senderId === selectedReport.reportedUserId">
+              <div class="mod-t-meta">
+                <strong>
+                  {{ m.senderNom }}
+                  <span class="mod-role-tag">{{ m.senderRole }}</span>
+                  <span class="mod-accused-tag" *ngIf="m.senderId === selectedReport.reportedUserId">Compte signalé</span>
+                </strong>
+                <span>{{ formatDateTime(m.createdAt) }}</span>
+              </div>
+
+              <p *ngIf="m.content">{{ m.content }}</p>
+
+              <div class="mod-t-att" *ngIf="m.attachmentId">
+                <ng-container *ngIf="m.attachmentType === 'IMAGE' && getSafeImage(m.attachmentId) as imgUrl">
+                  <img [src]="imgUrl" [alt]="m.attachmentName" (click)="openAttachment(m)" />
+                </ng-container>
+                <button type="button" class="mod-t-file-btn" (click)="openAttachment(m)">
+                  <app-icon [name]="m.attachmentType === 'PDF' ? 'file-text' : 'image'" [size]="14"></app-icon>
+                  <span>{{ m.attachmentName || 'Pièce jointe' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+  </div>
+</div>
+
+<!-- Ban Confirmation Modal -->
+<div class="mod-modal-overlay" *ngIf="confirmBanReport" (click)="confirmBanReport = null">
+  <div class="mod-confirm-box" (click)="$event.stopPropagation()">
+    <div class="mod-cb-icon">
+      <app-icon name="ban" [size]="24"></app-icon>
+    </div>
+    <h3>Confirmer le bannissement</h3>
+    <p>
+      Le compte de <strong>{{ confirmBanReport.reportedUserNom }}</strong> ({{ confirmBanReport.reportedUserRole }}) sera immédiatement banni et ne pourra plus accéder à la plateforme.
+    </p>
+    <div class="mod-cb-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="confirmBanReport = null">Annuler</button>
+      <button type="button" class="mod-ban-btn" [disabled]="actionLoading" (click)="confirmBan()">
+        <app-icon name="ban" [size]="15"></app-icon>
+        <span>{{ actionLoading ? 'Bannissement...' : 'Confirmer le bannissement' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

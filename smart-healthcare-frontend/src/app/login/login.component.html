@@ -1,0 +1,112 @@
+<div class="auth-page" [class.signup-mode]="activeTab === 'signup'">
+  <!-- Left Clinical Showcase Panel -->
+  <aside class="auth-showcase">
+    <div class="showcase-inner">
+      <a class="showcase-back" routerLink="/">
+        <app-icon name="arrow-left" [size]="16"></app-icon>
+        <span>Retour à l'accueil</span>
+      </a>
+
+      <div class="showcase-brand">
+        <span class="showcase-logo">
+          <app-icon name="heart-pulse" [size]="22" [strokeWidth]="2"></app-icon>
+        </span>
+        <div>
+          <div class="showcase-name">Smart<span>Healthcare</span></div>
+          <div class="showcase-tag">Plateforme de Santé Intelligente</div>
+        </div>
+      </div>
+
+      <div class="showcase-copy">
+        <h1>Un parcours de soins coordonné, sûr et intelligent.</h1>
+        <p>
+          Accédez à votre espace patient, praticien ou administrateur pour gérer rendez-vous,
+          dossiers médicaux, ordonnances numériques et pré-diagnostic IA.
+        </p>
+      </div>
+
+      <div class="showcase-pillars">
+        <div class="pillar-item">
+          <span class="pillar-icon"><app-icon name="brain-circuit" [size]="18"></app-icon></span>
+          <div>
+            <strong>Assistant IA en français</strong>
+            <span>Évaluation structurée des symptômes et orientation spécialisée</span>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <span class="pillar-icon"><app-icon name="calendar-check" [size]="18"></app-icon></span>
+          <div>
+            <strong>Rendez-vous en temps réel</strong>
+            <span>Créneaux vérifiés et confirmations instantanées</span>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <span class="pillar-icon"><app-icon name="shield-check" [size]="18"></app-icon></span>
+          <div>
+            <strong>Praticiens certifiés</strong>
+            <span>Validation administrative et confidentialité des données</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-illustration">
+        <app-medical-illustration variant="ai"></app-medical-illustration>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Auth Card Container -->
+  <main class="auth-main">
+    <div class="auth-mobile-bar">
+      <a class="mobile-brand" routerLink="/">
+        <span class="mobile-logo"><app-icon name="heart-pulse" [size]="18"></app-icon></span>
+        <span>Smart<strong>Healthcare</strong></span>
+      </a>
+      <a class="mobile-home-link" routerLink="/">
+        <app-icon name="arrow-left" [size]="14"></app-icon>
+        Accueil
+      </a>
+    </div>
+
+    <div class="auth-card" [class.auth-card-wide]="activeTab === 'signup'">
+      <!-- Segmented Auth Tabs -->
+      <div class="auth-tabs" *ngIf="activeTab !== 'forgot'">
+        <button type="button" class="tab-btn" [class.active]="activeTab === 'login'" (click)="switchTab('login')">
+          <app-icon name="log-in" [size]="16"></app-icon>
+          <span>Se connecter</span>
+        </button>
+        <button type="button" class="tab-btn" [class.active]="activeTab === 'signup'" (click)="switchTab('signup')">
+          <app-icon name="user-plus" [size]="16"></app-icon>
+          <span>S'inscrire</span>
+        </button>
+      </div>
+
+      <div class="forgot-header-bar" *ngIf="activeTab === 'forgot'">
+        <button type="button" class="back-tab-btn" (click)="switchTab('login')">
+          <app-icon name="arrow-left" [size]="16"></app-icon>
+          <span>Retour à la connexion</span>
+        </button>
+        <span class="forgot-badge">Récupération de compte</span>
+      </div>
+
+      <div *ngIf="activeTab === 'login'" class="form-container hc-page-enter">
+        <app-login-form
+          (switchToSignup)="switchTab('signup')"
+          (switchToForgot)="switchTab('forgot')">
+        </app-login-form>
+      </div>
+
+      <div *ngIf="activeTab === 'signup'" class="form-container hc-page-enter">
+        <app-signup-form
+          (switchToLogin)="switchTab('login')">
+        </app-signup-form>
+      </div>
+
+      <div *ngIf="activeTab === 'forgot'" class="form-container hc-page-enter">
+        <app-password-form
+          (switchToLogin)="switchTab('login')">
+        </app-password-form>
+      </div>
+    </div>
+  </main>
+</div>

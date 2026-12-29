@@ -1,0 +1,196 @@
+<div class="profil-container">
+
+  <!-- Toast -->
+  <div *ngIf="toast" class="toast-notif" [class.toast-success]="toast.type==='success'" [class.toast-error]="toast.type==='error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="16" />
+    <span>{{ toast.message }}</span>
+  </div>
+
+  <div class="profil-header-card">
+    <div class="avatar-circle">{{ getInitials() }}</div>
+    <div class="profil-title">
+      <h2>Dr. {{ profil.nom }}</h2>
+      <p>{{ profil.specialite || 'Médecin praticien' }}</p>
+      <span class="statut-badge">
+        <app-icon name="shield-check" [size]="13" />
+        <span>Compte Actif</span>
+      </span>
+    </div>
+    <div class="profil-header-actions">
+      <button class="btn-edit" (click)="startEdit()" *ngIf="!editMode">
+        <app-icon name="edit" [size]="15" />
+        <span>Modifier le profil</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- VIEW MODE -->
+  <div class="info-grid" *ngIf="!editMode">
+    <div class="info-card">
+      <h4>
+        <app-icon name="user" [size]="16" />
+        <span>Informations personnelles</span>
+      </h4>
+      <div class="info-row"><span class="info-label">Nom complet</span><span class="info-value">Dr. {{ profil.nom }}</span></div>
+      <div class="info-row"><span class="info-label">Email</span><span class="info-value">{{ profil.email }}</span></div>
+      <div class="info-row"><span class="info-label">Téléphone</span><span class="info-value">{{ profil.telephone || 'Non renseigné' }}</span></div>
+    </div>
+
+    <div class="info-card">
+      <h4>
+        <app-icon name="briefcase" [size]="16" />
+        <span>Informations professionnelles</span>
+      </h4>
+      <div class="info-row"><span class="info-label">Spécialité</span><span class="info-value">{{ profil.specialite || 'Non renseignée' }}</span></div>
+      <div class="info-row"><span class="info-label">Années d'expérience</span><span class="info-value">{{ profil.anneesExperience || 0 }} ans</span></div>
+      <div class="info-row"><span class="info-label">Adresse du cabinet</span><span class="info-value">{{ profil.adresseCabinet || 'Non renseignée' }}</span></div>
+    </div>
+
+    <div class="info-card info-card-full">
+      <h4>
+        <app-icon name="lock" [size]="16" />
+        <span>Sécurité du compte</span>
+      </h4>
+      <div class="security-panel">
+        <div class="security-card security-card-primary">
+          <div class="security-copy">
+            <span class="security-kicker">Accès praticien</span>
+            <h5>Changer le mot de passe</h5>
+            <p>Renforcez l'accès à votre espace médecin et à vos dossiers cliniques.</p>
+          </div>
+          <button class="btn-pwd" (click)="openPasswordModal()">
+            <app-icon name="key" [size]="15" />
+            <span>Changer le mot de passe</span>
+          </button>
+        </div>
+        <div class="security-card security-card-danger">
+          <div class="security-copy">
+            <span class="security-kicker">Zone critique</span>
+            <h5>Supprimer mon compte</h5>
+            <p>Désactivez définitivement votre compte médecin et toutes les données associées.</p>
+          </div>
+          <button class="btn-delete" (click)="openDeleteModal()">
+            <app-icon name="trash" [size]="15" />
+            <span>Supprimer mon compte</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT MODE -->
+  <div class="edit-panel" *ngIf="editMode">
+    <div class="edit-grid">
+      <div class="edit-card">
+        <label class="edit-label">Nom complet</label>
+        <input class="edit-input" [(ngModel)]="editData.nom"/>
+      </div>
+      <div class="edit-card">
+        <label class="edit-label">Email</label>
+        <input class="edit-input" [(ngModel)]="editData.email"/>
+      </div>
+      <div class="edit-card">
+        <label class="edit-label">Téléphone</label>
+        <input class="edit-input" [(ngModel)]="editData.telephone"/>
+      </div>
+      <div class="edit-card">
+        <label class="edit-label">Spécialité</label>
+        <input class="edit-input" [(ngModel)]="editData.specialite"/>
+      </div>
+      <div class="edit-card">
+        <label class="edit-label">Années d'expérience</label>
+        <input class="edit-input" type="number" [(ngModel)]="editData.anneesExperience"/>
+      </div>
+      <div class="edit-card">
+        <label class="edit-label">Adresse du cabinet</label>
+        <input class="edit-input" [(ngModel)]="editData.adresseCabinet"/>
+      </div>
+    </div>
+    <div class="edit-card-actions">
+      <button class="btn-cancel" (click)="cancelEdit()">
+        <app-icon name="x" [size]="15" />
+        <span>Annuler</span>
+      </button>
+      <button class="btn-save" (click)="saveEdit()">
+        <app-icon name="save" [size]="15" />
+        <span>Enregistrer</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Password Modal -->
+  <div class="modal-overlay" *ngIf="showPasswordModal" (click)="closePasswordModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>
+          <app-icon name="key" [size]="18" />
+          <span>Changer le mot de passe</span>
+        </h3>
+        <button class="modal-close-btn" (click)="closePasswordModal()" aria-label="Fermer">
+          <app-icon name="x" [size]="15" />
+        </button>
+      </div>
+      <div class="modal-field">
+        <label>Mot de passe actuel</label>
+        <div class="input-wrapper">
+          <input class="edit-input" [type]="showCurrentPassword ? 'text' : 'password'" [(ngModel)]="passwordData.currentPassword" placeholder="Mot de passe actuel"/>
+          <button type="button" class="password-toggle-btn" (click)="togglePassword('current')" aria-label="Afficher">
+            <app-icon [name]="showCurrentPassword ? 'eye-off' : 'eye'" [size]="16" />
+          </button>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>Nouveau mot de passe</label>
+        <div class="input-wrapper">
+          <input class="edit-input" [type]="showNewPassword ? 'text' : 'password'" [(ngModel)]="passwordData.newPassword" placeholder="Nouveau mot de passe"/>
+          <button type="button" class="password-toggle-btn" (click)="togglePassword('new')" aria-label="Afficher">
+            <app-icon [name]="showNewPassword ? 'eye-off' : 'eye'" [size]="16" />
+          </button>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>Confirmer</label>
+        <div class="input-wrapper">
+          <input class="edit-input" [type]="showConfirmPassword ? 'text' : 'password'" [(ngModel)]="passwordData.confirmPassword" placeholder="Confirmer"/>
+          <button type="button" class="password-toggle-btn" (click)="togglePassword('confirm')" aria-label="Afficher">
+            <app-icon [name]="showConfirmPassword ? 'eye-off' : 'eye'" [size]="16" />
+          </button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closePasswordModal()">Annuler</button>
+        <button class="btn-save" (click)="savePassword()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+    <div class="modal-box modal-danger" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>
+          <app-icon name="alert-triangle" [size]="18" />
+          <span>Supprimer le compte</span>
+        </h3>
+        <button class="modal-close-btn" (click)="closeDeleteModal()" aria-label="Fermer">
+          <app-icon name="x" [size]="15" />
+        </button>
+      </div>
+      <p class="modal-warning">Cette action est irréversible. Toutes vos données seront supprimées définitivement.</p>
+      <div class="modal-field">
+        <label>Confirmez avec votre mot de passe</label>
+        <div class="input-wrapper">
+          <input class="edit-input" [type]="showDeletePassword ? 'text' : 'password'" [(ngModel)]="deletePassword" placeholder="Mot de passe"/>
+          <button type="button" class="password-toggle-btn" (click)="togglePassword('delete')" aria-label="Afficher">
+            <app-icon [name]="showDeletePassword ? 'eye-off' : 'eye'" [size]="16" />
+          </button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeDeleteModal()">Annuler</button>
+        <button class="btn-delete-confirm" (click)="confirmDelete()">Supprimer définitivement</button>
+      </div>
+    </div>
+  </div>
+
+</div>

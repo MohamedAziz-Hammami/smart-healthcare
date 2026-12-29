@@ -1,0 +1,604 @@
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { IconComponent } from '../../shared/icon.component';
+import { QrCodeComponent } from '../../shared/qr-code.component';
+import { AuthSessionService } from '../../core/auth-session.service';
+import { environment } from '../../../environments/environment';
+
+@Component({
+  selector: 'app-patient-health-hub',
+  standalone: true,
+  imports: [CommonModule, FormsModule, IconComponent, QrCodeComponent],
+  template: `
+    <div class="m-toast m-toast-success" *ngIf="toast">
+      <app-icon name="check-circle" [size]="16"></app-icon>
+      <span>{{ toast }}</span>
+    </div>
+
+    <div class="phh-wrap">
+      <!-- HUB MENU -->
+      <ng-container *ngIf="section === 'menu'">
+        <div class="m-subhero" style="background:linear-gradient(145deg,#071633 0%,#0F766E 60%,#0F62FE 100%)">
+          <div>
+            <span class="m-subhero-eye">ESPACE SANTÉ &amp; IA</span>
+            <h2>Dossier, Passeport &amp; QR</h2>
+            <p>Tous vos outils cliniques chiffrés au même endroit</p>
+          </div>
+          <span class="m-subhero-badge">6 modules</span>
+        </div>
+
+        <div class="phh-grid">
+          <button type="button" class="m-card phh-tile" (click)="open('ordonnances')">
+            <div class="phh-ic blue"><app-icon name="pill" [size]="22"></app-icon></div>
+            <strong>Ordonnances QR</strong>
+            <span>Codes signés &amp; pharmacie</span>
+          </button>
+          <button type="button" class="m-card phh-tile" (click)="open('passport')">
+            <div class="phh-ic teal"><app-icon name="shield-check" [size]="22"></app-icon></div>
+            <strong>Passeport Santé</strong>
+            <span>QR d'urgence &amp; confidentialité</span>
+          </button>
+          <button type="button" class="m-card phh-tile" (click)="open('copilot')">
+            <div class="phh-ic purple"><app-icon name="activity" [size]="22"></app-icon></div>
+            <strong>Carte Corporelle IA</strong>
+            <span>Anatomie interactive &amp; triage</span>
+          </button>
+          <button type="button" class="m-card phh-tile" (click)="open('diagnostic')">
+            <div class="phh-ic amber"><app-icon name="brain-circuit" [size]="22"></app-icon></div>
+            <strong>Diagnostic IA</strong>
+            <span>Analyse texte symptômes</span>
+          </button>
+          <button type="button" class="m-card phh-tile" (click)="open('dossier')">
+            <div class="phh-ic green"><app-icon name="clipboard-list" [size]="22"></app-icon></div>
+            <strong>Dossier Médical</strong>
+            <span>Allergies &amp; antécédents</span>
+          </button>
+          <button type="button" class="m-card phh-tile" (click)="open('profile')">
+            <div class="phh-ic slate"><app-icon name="user" [size]="22"></app-icon></div>
+            <strong>Mon Profil</strong>
+            <span>Coordonnées &amp; sécurité</span>
+          </button>
+        </div>
+
+        <button type="button" class="m-btn m-btn-primary" style="width:100%" (click)="goVerify()">
+          <app-icon name="qr-code" [size]="17"></app-icon>
+          <span>Ouvrir Scanner QR Médical</span>
+        </button>
+      </ng-container>
+
+      <!-- BACK HEADER FOR SUBPAGES -->
+      <div class="phh-subhead" *ngIf="section !== 'menu'">
+        <button type="button" class="phh-back" (click)="section = 'menu'">
+          <app-icon name="chevron-left" [size]="20"></app-icon>
+        </button>
+        <h3>{{ sectionTitle }}</h3>
+      </div>
+
+      <!-- 1. ORDONNANCES & CRYPTO QR -->
+      <ng-container *ngIf="section === 'ordonnances'">
+        <div *ngIf="ordonnances.length === 0" class="m-card phh-empty">Aucune ordonnance enregistrée.</div>
+        <div class="m-card phh-rx" *ngFor="let o of ordonnances" (click)="selectedRx = o">
+          <div class="phh-rx-top">
+            <strong>Dr. {{ o.medecinNom }}</strong>
+            <span class="m-pill" [ngClass]="o.status === 'REVOKED' ? 'm-pill-red' : o.status === 'DISPENSED' ? 'm-pill-teal' : 'm-pill-green'">
+              {{ o.status || 'ACTIVE' }}
+            </span>
+          </div>
+          <div class="phh-meds">
+            <span class="m-pill m-pill-blue" *ngFor="let m of (o.medicaments || [])">{{ m }}</span>
+          </div>
+          <div class="phh-rx-meta">
+            <span>{{ o.posologie }}</span>
+            <span>{{ o.duree }} · {{ o.date }}</span>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- 2. WALLET-STYLE HEALTH PASSPORT -->
+      <ng-container *ngIf="section === 'passport' && passportData">
+        <div class="phh-wallet-pass">
+          <div class="phh-wp-head">
+            <div>
+              <span>SMARTHEALTHCARE WALLET</span>
+              <h4>{{ passportData.profile?.nom }}</h4>
+            </div>
+            <div class="phh-wp-blood">{{ passportData.profile?.groupeSanguin || '—' }}</div>
+          </div>
+
+          <div class="phh-wp-qr">
+            <app-qr-code [value]="passportVerifyUrl" [size]="156"></app-qr-code>
+            <strong>{{ passportData.passport?.passportCode }}</strong>
+            <span class="m-pill" [ngClass]="passportData.passport?.active ? 'm-pill-green' : 'm-pill-red'">
+              {{ passportData.passport?.active ? 'Passeport Actif' : 'Accès suspendu' }} · {{ passportData.passport?.scanCount || 0 }} scan(s)
+            </span>
+          </div>
+
+          <div class="phh-wp-actions">
+            <button type="button" (click)="rotatePassport()">Régénérer QR</button>
+            <button type="button" (click)="togglePassport()">{{ passportData.passport?.active ? 'Suspendre' : 'Réactiver' }}</button>
+          </div>
+        </div>
+
+        <div class="m-card phh-box">
+          <h4>Confidentialité &amp; Contact d'urgence</h4>
+          <label class="phh-toggle"><input type="checkbox" [(ngModel)]="ppForm.shareBloodGroup" /><span>Groupe sanguin ({{ passportData.profile?.groupeSanguin || '—' }})</span></label>
+          <label class="phh-toggle"><input type="checkbox" [(ngModel)]="ppForm.shareAllergies" /><span>Allergies déclarées</span></label>
+          <label class="phh-toggle"><input type="checkbox" [(ngModel)]="ppForm.shareConditions" /><span>Antécédents médicaux</span></label>
+          <label class="phh-toggle"><input type="checkbox" [(ngModel)]="ppForm.shareMedications" /><span>Traitements actuels</span></label>
+          <label class="phh-toggle"><input type="checkbox" [(ngModel)]="ppForm.shareEmergencyContact" /><span>Contact d'urgence visible</span></label>
+          <input type="text" class="m-input" [(ngModel)]="ppForm.emergencyContactName" placeholder="Nom du contact d'urgence" />
+          <input type="tel" class="m-input" [(ngModel)]="ppForm.emergencyContactPhone" placeholder="Téléphone d'urgence" />
+          <button type="button" class="m-btn m-btn-primary" style="width:100%" (click)="savePassport()">Enregistrer les préférences</button>
+        </div>
+      </ng-container>
+
+      <!-- 3. INTERACTIVE ANATOMICAL BODY MAP COPILOT -->
+      <ng-container *ngIf="section === 'copilot'">
+        <div class="m-card phh-box">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h4>Carte Corporelle Interactive</h4>
+            <div class="phh-view-seg">
+              <button type="button" [class.active]="bodyView === 'front'" (click)="bodyView = 'front'">Face</button>
+              <button type="button" [class.active]="bodyView === 'back'" (click)="bodyView = 'back'">Dos</button>
+            </div>
+          </div>
+
+          <div class="phh-body-stage">
+            <svg viewBox="0 0 220 340" class="phh-body-svg">
+              <!-- Stylized anatomical silhouette -->
+              <circle cx="110" cy="36" r="22" class="bsil" />
+              <path d="M84,64 Q110,56 136,64 L152,110 L142,190 L132,320 L114,320 L110,220 L106,320 L88,320 L78,190 L68,110 Z" class="bsil" />
+              <path d="M68,78 L42,165 L56,172 L78,110 Z" class="bsil" />
+              <path d="M152,78 L178,165 L164,172 L142,110 Z" class="bsil" />
+
+              <ng-container *ngIf="bodyView === 'front'">
+                <circle cx="110" cy="32" r="16" class="bzone" [class.active]="activeRegionId === 'head'" (click)="activeRegionId = 'head'" />
+                <ellipse cx="110" cy="60" rx="14" ry="9" class="bzone" [class.active]="activeRegionId === 'ent'" (click)="activeRegionId = 'ent'" />
+                <ellipse cx="110" cy="108" rx="28" ry="24" class="bzone" [class.active]="activeRegionId === 'chest'" (click)="activeRegionId = 'chest'" />
+                <ellipse cx="110" cy="158" rx="24" ry="22" class="bzone" [class.active]="activeRegionId === 'abdomen'" (click)="activeRegionId = 'abdomen'" />
+                <ellipse cx="110" cy="196" rx="18" ry="12" class="bzone" [class.active]="activeRegionId === 'urinary'" (click)="activeRegionId = 'urinary'" />
+                <circle cx="52" cy="146" r="12" class="bzone" [class.active]="activeRegionId === 'skin'" (click)="activeRegionId = 'skin'" />
+                <circle cx="168" cy="146" r="12" class="bzone" [class.active]="activeRegionId === 'general'" (click)="activeRegionId = 'general'" />
+              </ng-container>
+
+              <ng-container *ngIf="bodyView === 'back'">
+                <ellipse cx="110" cy="128" rx="25" ry="44" class="bzone" [class.active]="activeRegionId === 'musculoskeletal'" (click)="activeRegionId = 'musculoskeletal'" />
+                <ellipse cx="110" cy="240" rx="22" ry="30" class="bzone" [class.active]="activeRegionId === 'musculoskeletal'" (click)="activeRegionId = 'musculoskeletal'" />
+              </ng-container>
+            </svg>
+            <span class="phh-zone-hint">Zone active : <strong>{{ currentRegion?.label }}</strong></span>
+          </div>
+
+          <div class="m-hscroll">
+            <button type="button" class="phh-chip" *ngFor="let r of bodyRegions" [class.active]="activeRegionId === r.id" (click)="activeRegionId = r.id">
+              {{ r.label }}
+            </button>
+          </div>
+
+          <div class="phh-sym-list" *ngIf="currentRegion">
+            <div *ngFor="let s of currentRegion.symptoms" class="phh-sym-row" [class.selected]="selectedBodySymptoms.includes(s.id)">
+              <button type="button" class="phh-sym-toggle" (click)="toggleBodySymptom(s.id)">
+                <span>{{ s.label }}</span>
+                <app-icon [name]="selectedBodySymptoms.includes(s.id) ? 'check-circle' : 'plus'" [size]="16"></app-icon>
+              </button>
+              <div class="phh-sev-row" *ngIf="selectedBodySymptoms.includes(s.id)">
+                <button type="button" [class.active]="severityMap[s.id] === 'mild'" (click)="severityMap[s.id] = 'mild'">Léger</button>
+                <button type="button" [class.active]="severityMap[s.id] === 'moderate'" (click)="severityMap[s.id] = 'moderate'">Modéré</button>
+                <button type="button" [class.active]="severityMap[s.id] === 'severe'" (click)="severityMap[s.id] = 'severe'">Sévère</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:12px;font-weight:700">Durée :</span>
+            <select class="m-select" [(ngModel)]="bodyDuration">
+              <option value="< 24h">&lt; 24 heures</option>
+              <option value="2-3 jours">2-3 jours</option>
+              <option value="1 semaine">1 semaine</option>
+              <option value="> 1 semaine">&gt; 1 semaine</option>
+            </select>
+          </div>
+
+          <button type="button" class="m-btn m-btn-primary" style="width:100%" [disabled]="aiLoading || selectedBodySymptoms.length === 0" (click)="runCopilot()">
+            <app-icon name="brain-circuit" [size]="17"></app-icon>
+            <span>{{ aiLoading ? 'Analyse clinique IA...' : 'Lancer Analyse IA (' + selectedBodySymptoms.length + ')' }}</span>
+          </button>
+        </div>
+
+        <div class="m-card phh-box" *ngIf="copilotResult">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="m-pill" [ngClass]="copilotResult.triage?.level === 'EMERGENCY' ? 'm-pill-red' : copilotResult.triage?.level === 'PRIORITY_24H' ? 'm-pill-amber' : 'm-pill-green'">
+              {{ copilotResult.triage?.label || 'Orientation IA' }}
+            </span>
+            <strong>{{ copilotResult.confidence }}% confiance</strong>
+          </div>
+          <h4 style="margin:0">{{ copilotResult.diseaseFr || copilotResult.disease }}</h4>
+          <p style="margin:0;font-size:12.5px;color:var(--sh-text-muted)">Spécialité : <strong>{{ copilotResult.specialist }}</strong></p>
+          <ul *ngIf="copilotResult.precautions?.length" style="margin:4px 0;padding-left:18px;font-size:12.5px">
+            <li *ngFor="let p of copilotResult.precautions">{{ p }}</li>
+          </ul>
+          <button type="button" class="m-btn m-btn-teal" style="width:100%" (click)="onBookFromCopilot(copilotResult)">
+            <span>Réserver avec un {{ copilotResult.specialist }}</span>
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- 4. DIAGNOSTIC IA CHAT/TEXT -->
+      <ng-container *ngIf="section === 'diagnostic'">
+        <div class="m-card phh-box">
+          <h4>Assistant Pré-Diagnostic IA</h4>
+          <p style="margin:0;font-size:12.5px;color:var(--sh-text-muted)">Décrivez vos symptômes en langage naturel pour orienter la spécialité médicale.</p>
+          <textarea class="m-textarea" [(ngModel)]="diagInput" placeholder="Ex : fièvre élevée, toux sèche, fatigue depuis 2 jours..."></textarea>
+          <button type="button" class="m-btn m-btn-primary" style="width:100%" [disabled]="diagBusy || !diagInput.trim()" (click)="runTextDiagnosis()">
+            <app-icon name="sparkles" [size]="17"></app-icon>
+            <span>{{ diagBusy ? 'Analyse en cours...' : 'Analyser mes symptômes' }}</span>
+          </button>
+        </div>
+
+        <div class="m-card phh-box" *ngIf="diagResult">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>{{ diagResult.disease || 'Résultat IA' }}</strong>
+            <span class="m-pill m-pill-blue">{{ diagResult.confidence }}%</span>
+          </div>
+          <p style="margin:0;font-size:12.5px;color:var(--sh-text-muted)">{{ diagResult.disease_description || 'Orientation vers ' + (diagResult.specialist || 'Médecine Générale') }}</p>
+          <button type="button" class="m-btn m-btn-teal" style="width:100%" (click)="bookFromDiag(diagResult)">
+            <span>Prendre RDV ({{ diagResult.specialist || 'Médecin' }})</span>
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- 5. DOSSIER MEDICAL -->
+      <ng-container *ngIf="section === 'dossier'">
+        <div class="m-card phh-box" *ngIf="dossier">
+          <div class="phh-drow"><span>Groupe sanguin</span><strong>{{ dossier.groupeSanguin || '—' }}</strong></div>
+          <div class="phh-drow"><span>Allergies</span><strong>{{ dossier.allergies || 'Aucune renseignée' }}</strong></div>
+          <div class="phh-drow"><span>Antécédents</span><strong>{{ dossier.antecedents || 'Aucun' }}</strong></div>
+          <div class="phh-drow"><span>Traitement actuel</span><strong>{{ dossier.traitementActuel || 'Aucun' }}</strong></div>
+          <div class="phh-drow"><span>Dernière mise à jour</span><strong>{{ dossier.dateMiseAJour || '—' }}</strong></div>
+        </div>
+        <div class="m-card phh-empty" *ngIf="!dossier">Aucun dossier médical renseigné pour le moment par un médecin.</div>
+      </ng-container>
+
+      <!-- 6. PROFILE & PASSWORD -->
+      <ng-container *ngIf="section === 'profile'">
+        <div class="m-card phh-box">
+          <h4>Mes informations</h4>
+          <input type="text" class="m-input" [(ngModel)]="prof.nom" placeholder="Nom complet" />
+          <input type="tel" class="m-input" [(ngModel)]="prof.telephone" placeholder="Téléphone" />
+          <input type="text" class="m-input" [(ngModel)]="prof.adresse" placeholder="Adresse" />
+          <button type="button" class="m-btn m-btn-primary" style="width:100%" (click)="saveProfile()">Enregistrer le profil</button>
+        </div>
+
+        <div class="m-card phh-box">
+          <h4>Sécurité du compte</h4>
+          <input type="password" class="m-input" [(ngModel)]="pwForm.current" placeholder="Mot de passe actuel" />
+          <input type="password" class="m-input" [(ngModel)]="pwForm.next" placeholder="Nouveau mot de passe (min 6)" />
+          <button type="button" class="m-btn m-btn-outline" style="width:100%" (click)="changePassword()">Mettre à jour</button>
+        </div>
+
+        <button type="button" class="m-btn m-btn-danger" style="width:100%" (click)="logout()">
+          <app-icon name="log-out" [size]="17"></app-icon>
+          <span>Se déconnecter</span>
+        </button>
+      </ng-container>
+    </div>
+
+    <!-- RX QR DETAIL SHEET -->
+    <div class="m-sheet-backdrop" *ngIf="selectedRx" (click)="selectedRx = null">
+      <div class="m-sheet" (click)="$event.stopPropagation()">
+        <div class="m-sheet-handle"></div>
+        <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px">
+          <span class="m-pill m-pill-blue">SCEAU CRYPTOGRAPHIQUE HMAC-SHA256</span>
+          <app-qr-code [value]="getRxVerifyUrl(selectedRx)" [size]="156"></app-qr-code>
+          <strong style="font-family:monospace;font-size:15px">{{ selectedRx.verificationCode }}</strong>
+          <span class="m-pill m-pill-green">Dr. {{ selectedRx.medecinNom }} · {{ selectedRx.date }}</span>
+        </div>
+        <div style="margin:12px 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center">
+          <span class="m-pill m-pill-blue" *ngFor="let m of (selectedRx.medicaments || [])">{{ m }}</span>
+        </div>
+        <p style="font-size:12.5px;text-align:center;color:var(--sh-text-muted)">{{ selectedRx.posologie }} · {{ selectedRx.duree }}</p>
+        <button type="button" class="m-btn m-btn-primary" style="width:100%" (click)="openVerifyRx(selectedRx)">Ouvrir portail pharmacie</button>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .phh-wrap{display:flex;flex-direction:column;gap:12px}
+    .phh-wrap h2{margin:0;font-size:20px;font-weight:800}
+    .phh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .phh-tile{padding:15px;text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+    .phh-tile strong{font-size:14px}
+    .phh-tile span{font-size:11.5px;color:var(--sh-text-muted)}
+    .phh-ic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center}
+    .phh-ic.blue{background:var(--sh-primary-soft);color:var(--sh-primary)}
+    .phh-ic.teal{background:var(--sh-teal-soft);color:var(--sh-teal)}
+    .phh-ic.purple{background:var(--sh-purple-soft);color:var(--sh-purple)}
+    .phh-ic.amber{background:var(--sh-amber-soft);color:var(--sh-amber)}
+    .phh-ic.green{background:var(--sh-emerald-soft);color:var(--sh-emerald)}
+    .phh-ic.slate{background:#F1F5F9;color:#334155}
+    .phh-subhead{display:flex;align-items:center;gap:10px}
+    .phh-subhead h3{margin:0;font-size:18px;font-weight:800}
+    .phh-back{width:36px;height:36px;border-radius:11px;border:1px solid var(--sh-border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .phh-empty{padding:26px;text-align:center;color:var(--sh-text-muted)}
+    .phh-rx{padding:14px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+    .phh-rx-top{display:flex;justify-content:space-between;align-items:center}
+    .phh-meds{display:flex;flex-wrap:wrap;gap:6px}
+    .phh-rx-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sh-text-muted)}
+    .phh-wallet-pass{border-radius:24px;overflow:hidden;background:linear-gradient(145deg,#0F172A 0%,#155E75 55%,#0F62FE 100%);color:#fff;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 16px 32px rgba(15,23,42,.24)}
+    .phh-wp-head{display:flex;justify-content:space-between;align-items:center}
+    .phh-wp-head span{font-size:10px;font-weight:800;letter-spacing:.1em;color:#93C5FD}
+    .phh-wp-head h4{margin:2px 0 0;font-size:18px}
+    .phh-wp-blood{padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.18);font-weight:800}
+    .phh-wp-qr{background:#fff;color:#0F172A;border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+    .phh-wp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .phh-wp-actions button{min-height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+    .phh-box{padding:16px;display:flex;flex-direction:column;gap:10px}
+    .phh-box h4{margin:0;font-size:15px;font-weight:800}
+    .phh-toggle{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
+    .phh-view-seg{display:flex;background:#F1F5F9;border-radius:10px;padding:3px}
+    .phh-view-seg button{border:none;padding:4px 10px;border-radius:8px;font-size:11.5px;font-weight:700;background:transparent;cursor:pointer}
+    .phh-view-seg button.active{background:#fff;color:var(--sh-primary)}
+    .phh-body-stage{display:flex;flex-direction:column;align-items:center;padding:10px;border-radius:16px;background:radial-gradient(circle,#EFF6FF 0%,#F8FAFC 100%);border:1px solid #DBEAFE}
+    .phh-body-svg{width:170px;height:245px}
+    .bsil{fill:#CBD5E1;opacity:.55}
+    .bzone{fill:rgba(15,98,254,.24);stroke:#0F62FE;stroke-width:1.5;cursor:pointer;transition:all .18s ease}
+    .bzone.active{fill:rgba(0,166,166,.5);stroke:#0F766E;stroke-width:2.2}
+    .phh-zone-hint{font-size:12px;color:var(--sh-text-secondary)}
+    .phh-chip{border:1px solid var(--sh-border);background:#fff;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .phh-chip.active{background:var(--sh-primary);border-color:var(--sh-primary);color:#fff}
+    .phh-sym-list{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto}
+    .phh-sym-row{border-radius:12px;border:1px solid var(--sh-border);background:#F8FAFC;overflow:hidden}
+    .phh-sym-row.selected{background:var(--sh-primary-soft);border-color:var(--sh-primary)}
+    .phh-sym-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:none;background:transparent;font-size:13px;font-weight:700;color:inherit;text-align:left;cursor:pointer}
+    .phh-sev-row{display:flex;gap:6px;padding:0 12px 9px}
+    .phh-sev-row button{flex:1;min-height:26px;border-radius:8px;border:1px solid #BFDBFE;background:#fff;font-size:11px;font-weight:700;cursor:pointer}
+    .phh-sev-row button.active{background:var(--sh-primary);color:#fff;border-color:var(--sh-primary)}
+    .phh-drow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--sh-border);font-size:13px}
+    .phh-drow span{color:var(--sh-text-muted)}
+  `]
+})
+export class PatientHealthHubComponent implements OnInit, OnChanges {
+  @Input() userId = '';
+  @Input() requestedSection: string | null = null;
+  @Output() sectionHandled = new EventEmitter<void>();
+  @Output() bookRecommended = new EventEmitter<any>();
+
+  section: 'menu' | 'ordonnances' | 'passport' | 'copilot' | 'diagnostic' | 'dossier' | 'profile' = 'menu';
+  ordonnances: any[] = [];
+  selectedRx: any = null;
+  passportData: any = null;
+  ppForm: any = { shareBloodGroup: true, shareAllergies: true, shareConditions: true, shareMedications: true, shareEmergencyContact: true, emergencyContactName: '', emergencyContactPhone: '' };
+
+  bodyView: 'front' | 'back' = 'front';
+  bodyRegions: any[] = [
+    { id: 'chest', label: 'Thorax & Coeur', symptoms: [{ id: 'chest_pain', label: 'Douleur thoracique' }, { id: 'breathlessness', label: 'Essoufflement' }, { id: 'cough', label: 'Toux' }, { id: 'palpitations', label: 'Palpitations' }] },
+    { id: 'head', label: 'Tête & Neuro', symptoms: [{ id: 'headache', label: 'Céphalées / Maux de tête' }, { id: 'dizziness', label: 'Vertiges' }, { id: 'blurred_and_distorted_vision', label: 'Vision floue' }] },
+    { id: 'ent', label: 'ORL', symptoms: [{ id: 'throat_irritation', label: 'Mal de gorge' }, { id: 'runny_nose', label: 'Écoulement nasal' }, { id: 'congestion', label: 'Nez bouché' }] },
+    { id: 'abdomen', label: 'Abdomen', symptoms: [{ id: 'abdominal_pain', label: 'Douleur abdominale' }, { id: 'nausea', label: 'Nausées' }, { id: 'vomiting', label: 'Vomissements' }, { id: 'diarrhoea', label: 'Diarrhée' }] },
+    { id: 'urinary', label: 'Urinaire', symptoms: [{ id: 'burning_micturition', label: 'Brûlures mictionnelles' }, { id: 'dark_urine', label: 'Urines foncées' }] },
+    { id: 'musculoskeletal', label: 'Dos & Articulations', symptoms: [{ id: 'back_pain', label: 'Douleur dorsale' }, { id: 'neck_pain', label: 'Douleur cervicale' }, { id: 'joint_pain', label: 'Douleurs articulaires' }] },
+    { id: 'skin', label: 'Peau', symptoms: [{ id: 'skin_rash', label: 'Éruption cutanée' }, { id: 'itching', label: 'Démangeaisons' }] },
+    { id: 'general', label: 'Général', symptoms: [{ id: 'high_fever', label: 'Fièvre élevée' }, { id: 'fatigue', label: 'Fatigue intense' }, { id: 'chills', label: 'Frissons' }] }
+  ];
+  activeRegionId = 'chest';
+  selectedBodySymptoms: string[] = [];
+  severityMap: Record<string, 'mild' | 'moderate' | 'severe'> = {};
+  bodyDuration = '2-3 jours';
+  aiLoading = false;
+  copilotResult: any = null;
+
+  diagInput = '';
+  diagBusy = false;
+  diagResult: any = null;
+  dossier: any = null;
+  prof: any = { nom: '', telephone: '', adresse: '' };
+  pwForm = { current: '', next: '' };
+  doctors: any[] = [];
+  toast = '';
+
+  constructor(private http: HttpClient, private session: AuthSessionService, private router: Router, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    const u = this.session.current;
+    if (u) this.prof = { nom: u.nom, telephone: u.telephone || '', adresse: u.adresse || '' };
+    this.http.get<any[]>(`${environment.apiUrl}/api/medecins`).subscribe({
+      next: list => { this.doctors = (list || []).filter(d => (d.statut || '').toUpperCase() === 'ACTIF'); }
+    });
+    if (this.requestedSection) this.open(this.requestedSection as any);
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['requestedSection'] && this.requestedSection) {
+      this.open(this.requestedSection as any);
+      this.sectionHandled.emit();
+    }
+  }
+
+  get sectionTitle(): string {
+    const map: Record<string, string> = {
+      ordonnances: 'Mes Ordonnances QR', passport: 'Passeport Santé',
+      copilot: 'Carte Corporelle IA', diagnostic: 'Diagnostic IA',
+      dossier: 'Dossier Médical', profile: 'Mon Profil'
+    };
+    return map[this.section] || 'Santé';
+  }
+
+  open(sec: 'ordonnances' | 'passport' | 'copilot' | 'diagnostic' | 'dossier' | 'profile'): void {
+    this.section = sec;
+    if (sec === 'ordonnances') {
+      this.http.get<any[]>(`${environment.apiUrl}/api/prescriptions/patient/${this.userId}`).subscribe({
+        next: d => { this.ordonnances = (d || []).sort((a, b) => (b.date || '').localeCompare(a.date || '')); this.cdr.detectChanges(); }
+      });
+    } else if (sec === 'passport') {
+      this.loadPassport();
+    } else if (sec === 'copilot') {
+      this.http.get<any>(`${environment.aiUrl}/body-map-symptoms`).subscribe({
+        next: res => { if (res?.regions?.length) { this.bodyRegions = res.regions; this.cdr.detectChanges(); } },
+        error: () => {}
+      });
+    } else if (sec === 'dossier') {
+      this.http.get<any>(`${environment.apiUrl}/api/dossier-medical/patient/${this.userId}`).subscribe({
+        next: d => { this.dossier = d; this.cdr.detectChanges(); },
+        error: () => { this.dossier = null; }
+      });
+    }
+  }
+
+  loadPassport(): void {
+    this.http.get<any>(`${environment.apiUrl}/api/passport/patient/${this.userId}`).subscribe({
+      next: res => {
+        this.passportData = res;
+        const p = res?.passport || {};
+        this.ppForm = {
+          shareBloodGroup: p.shareBloodGroup !== false,
+          shareAllergies: p.shareAllergies !== false,
+          shareConditions: p.shareConditions !== false,
+          shareMedications: p.shareMedications !== false,
+          shareEmergencyContact: p.shareEmergencyContact !== false,
+          emergencyContactName: p.emergencyContactName || '',
+          emergencyContactPhone: p.emergencyContactPhone || ''
+        };
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  get passportVerifyUrl(): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return `${origin}/verify?id=${this.passportData?.passport?.passportCode || ''}`;
+  }
+
+  rotatePassport(): void {
+    this.http.post<any>(`${environment.apiUrl}/api/passport/patient/${this.userId}/rotate`, {}).subscribe({
+      next: res => { this.passportData = res; this.flash('Nouveau code QR Passeport généré.'); }
+    });
+  }
+
+  togglePassport(): void {
+    this.http.post<any>(`${environment.apiUrl}/api/passport/patient/${this.userId}/toggle-active`, {}).subscribe({
+      next: res => { this.passportData = res; this.flash('Visibilité du Passeport mise à jour.'); }
+    });
+  }
+
+  savePassport(): void {
+    this.http.put<any>(`${environment.apiUrl}/api/passport/patient/${this.userId}`, this.ppForm).subscribe({
+      next: res => { this.passportData = res; this.flash('Confidentialité enregistrée.'); }
+    });
+  }
+
+  get currentRegion(): any {
+    return this.bodyRegions.find(r => r.id === this.activeRegionId) || this.bodyRegions[0];
+  }
+
+  toggleBodySymptom(id: string): void {
+    if (this.selectedBodySymptoms.includes(id)) {
+      this.selectedBodySymptoms = this.selectedBodySymptoms.filter(x => x !== id);
+      delete this.severityMap[id];
+    } else {
+      this.selectedBodySymptoms = [...this.selectedBodySymptoms, id];
+      this.severityMap[id] = 'moderate';
+    }
+  }
+
+  runCopilot(): void {
+    this.aiLoading = true;
+    const body = {
+      symptoms: this.selectedBodySymptoms,
+      severityMap: this.severityMap,
+      duration: this.bodyDuration,
+      redFlags: {}
+    };
+    this.http.post<any>(`${environment.aiUrl}/copilot-analyze`, body).subscribe({
+      next: res => { this.aiLoading = false; this.copilotResult = res; this.cdr.detectChanges(); },
+      error: () => {
+        this.http.post<any>(`${environment.apiUrl}/api/ai/copilot-analyze`, body).subscribe({
+          next: res => { this.aiLoading = false; this.copilotResult = res; this.cdr.detectChanges(); },
+          error: () => { this.aiLoading = false; this.flash('Module IA indisponible.'); }
+        });
+      }
+    });
+  }
+
+  runTextDiagnosis(): void {
+    this.diagBusy = true;
+    this.http.post<any>(`${environment.aiUrl}/predict_fr`, { text: this.diagInput }).subscribe({
+      next: res => { this.diagBusy = false; this.diagResult = res; this.cdr.detectChanges(); },
+      error: () => {
+        this.http.post<any>(`${environment.apiUrl}/api/ai/predict`, { symptoms: [this.diagInput] }).subscribe({
+          next: res => { this.diagBusy = false; this.diagResult = res; this.cdr.detectChanges(); },
+          error: () => { this.diagBusy = false; this.flash('Service diagnostic IA indisponible.'); }
+        });
+      }
+    });
+  }
+
+  onBookFromCopilot(res: any): void {
+    const spec = (res.specialist || '').toLowerCase();
+    const doc = this.doctors.find(d => (d.specialite || '').toLowerCase().includes(spec)) || this.doctors[0];
+    this.bookRecommended.emit({
+      doctor: doc,
+      aiResult: {
+        aiDiagnosis: res.diseaseFr || res.disease,
+        aiConfidence: (res.confidence || 0) / 100,
+        symptomsReported: res.symptoms_received || this.selectedBodySymptoms,
+        aiTriageLevel: res.triage?.level
+      }
+    });
+  }
+
+  bookFromDiag(res: any): void {
+    const spec = (res.specialist || '').toLowerCase();
+    const doc = this.doctors.find(d => (d.specialite || '').toLowerCase().includes(spec)) || this.doctors[0];
+    this.bookRecommended.emit({
+      doctor: doc,
+      aiResult: {
+        aiDiagnosis: res.disease,
+        aiConfidence: (res.confidence || 0) / 100,
+        symptomsReported: res.detected_symptoms || [this.diagInput]
+      }
+    });
+  }
+
+  getRxVerifyUrl(rx: any): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return `${origin}/verify?rx=${rx.verificationCode || rx.id}`;
+  }
+
+  openVerifyRx(rx: any): void {
+    this.selectedRx = null;
+    this.router.navigate(['/verify'], { queryParams: { rx: rx.verificationCode } });
+  }
+
+  goVerify(): void {
+    this.router.navigate(['/verify']);
+  }
+
+  saveProfile(): void {
+    this.http.put<any>(`${environment.apiUrl}/api/patients/${this.userId}/profil`, this.prof).subscribe({
+      next: u => { this.session.updateStoredFields(u); this.flash('Profil mis à jour.'); },
+      error: err => this.flash(typeof err?.error === 'string' ? err.error : 'Erreur de mise à jour.')
+    });
+  }
+
+  changePassword(): void {
+    this.http.put(`${environment.apiUrl}/api/users/${this.userId}/change-password`, {
+      currentPassword: this.pwForm.current,
+      newPassword: this.pwForm.next
+    }, { responseType: 'text' }).subscribe({
+      next: () => { this.pwForm = { current: '', next: '' }; this.flash('Mot de passe modifié.'); },
+      error: err => this.flash(err?.error || 'Mot de passe actuel invalide.')
+    });
+  }
+
+  logout(): void {
+    this.session.logout();
+  }
+
+  private flash(msg: string): void {
+    this.toast = msg;
+    this.cdr.detectChanges();
+    setTimeout(() => { this.toast = ''; this.cdr.detectChanges(); }, 3400);
+  }
+}

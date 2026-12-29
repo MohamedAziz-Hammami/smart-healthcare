@@ -1,0 +1,388 @@
+<div class="dossier-wrap" *ngIf="!loading; else loadingTpl">
+  <!-- HERO HEADER -->
+  <div class="hc-card hero-premium">
+    <div class="hero-left">
+      <div class="avatar-premium">{{ getInitial(patientNom) }}</div>
+      <div>
+        <h1 class="hero-title">Dossier Médical</h1>
+        <p class="hero-sub">{{ patientNom }} · Suivi depuis {{ getYearsActive() || 'récemment' }}</p>
+        <div class="hero-tags" *ngIf="groupeSanguin">
+          <span class="hc-badge hc-badge-error">
+            <app-icon name="droplet" [size]="13"></app-icon>
+            Groupe {{ groupeSanguin }}
+          </span>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="hc-btn hc-btn-outline" (click)="printDossier()">
+      <app-icon name="printer" [size]="16"></app-icon>
+      <span>Imprimer le dossier</span>
+    </button>
+  </div>
+
+  <!-- SMART UPCOMING RDV BANNER -->
+  <div class="hc-card rdv-banner-premium" *ngIf="prochainRdv" [class.pulse-glow-anim]="pulseTimer" (click)="goToRdvFromHistorique(prochainRdv)">
+    <div class="rb-left">
+      <div class="rb-avatar">{{ getInitial(prochainRdv.medecinNom) }}</div>
+      <div>
+        <span class="hc-badge hc-badge-info">Prochain rendez-vous</span>
+        <div class="rb-doc-name">Dr. {{ prochainRdv.medecinNom }}</div>
+        <div class="rb-doc-spec">{{ prochainRdv.specialite }}</div>
+        <div class="rb-date">
+          <app-icon name="calendar" [size]="14"></app-icon>
+          <span>{{ formatDateLong(prochainRdv.date) }}</span>
+          <span *ngIf="prochainRdv.heure">à {{ prochainRdv.heure }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rb-right">
+      <div class="premium-digits-container">
+        <div class="d-box"><div class="d-val">{{ countdownDaysDisplay }}</div><div class="d-lbl">Jours</div></div>
+        <div class="d-colon">:</div>
+        <div class="d-box"><div class="d-val">{{ countdownHoursDisplay }}</div><div class="d-lbl">Heures</div></div>
+        <div class="d-colon">:</div>
+        <div class="d-box"><div class="d-val">{{ countdownMinutesDisplay }}</div><div class="d-lbl">Min</div></div>
+        <div class="d-colon">:</div>
+        <div class="d-box d-sec"><div class="d-val">{{ countdownSecondsDisplay }}</div><div class="d-lbl">Sec</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAST BANNER -->
+  <div class="hc-card rdv-banner-past" *ngIf="dernierRdv && !prochainRdv">
+    <div class="rb-left">
+      <div class="rb-avatar past">{{ getInitial(dernierRdv.medecinNom) }}</div>
+      <div>
+        <span class="hc-badge hc-badge-teal">Dernier rendez-vous</span>
+        <div class="rb-doc-name">Dr. {{ dernierRdv.medecinNom }} · <span class="rb-doc-spec">{{ dernierRdv.specialite }}</span></div>
+        <div class="rb-date">{{ formatDateLong(dernierRdv.date) }} <span *ngIf="dernierRdv.heure">à {{ dernierRdv.heure }}</span></div>
+      </div>
+    </div>
+    <div class="ago-display-pill">{{ agoDisplay }}</div>
+  </div>
+
+  <!-- MEDICAL PROFILE CARD -->
+  <div class="hc-card dossier-card">
+    <div class="dgc-header">
+      <div class="dgc-title-group">
+        <div class="dgc-icon"><app-icon name="folder-heart" [size]="20"></app-icon></div>
+        <div>
+          <h2>Profil Médical</h2>
+          <p>Ces informations sont partagées avec vos médecins consultés.</p>
+        </div>
+      </div>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="startEditDossier()" *ngIf="!editingDossier">
+        <app-icon name="edit" [size]="15"></app-icon>
+        <span>Modifier</span>
+      </button>
+    </div>
+
+    <div class="dgc-grid" *ngIf="!editingDossier">
+      <div class="dgc-item">
+        <div class="dgc-label"><app-icon name="alert-triangle" [size]="14"></app-icon> Allergies connues</div>
+        <div class="dgc-value" [class.empty]="!dossier?.allergies">{{ dossier?.allergies || 'Non renseigné' }}</div>
+      </div>
+      <div class="dgc-item">
+        <div class="dgc-label"><app-icon name="clipboard-list" [size]="14"></app-icon> Antécédents médicaux</div>
+        <div class="dgc-value" [class.empty]="!dossier?.antecedents">{{ dossier?.antecedents || 'Non renseigné' }}</div>
+      </div>
+      <div class="dgc-item">
+        <div class="dgc-label"><app-icon name="pill" [size]="14"></app-icon> Traitement actuel</div>
+        <div class="dgc-value" [class.empty]="!dossier?.traitementActuel">{{ dossier?.traitementActuel || 'Non renseigné' }}</div>
+      </div>
+    </div>
+
+    <div class="dgc-edit-mode" *ngIf="editingDossier">
+      <div class="hc-field">
+        <label>Allergies connues</label>
+        <input type="text" [(ngModel)]="dossierForm.allergies" placeholder="Ex : Pénicilline, Arachides..." class="hc-input" />
+      </div>
+      <div class="hc-field">
+        <label>Antécédents médicaux</label>
+        <input type="text" [(ngModel)]="dossierForm.antecedents" placeholder="Ex : Diabète type 2, Hypertension..." class="hc-input" />
+      </div>
+      <div class="hc-field">
+        <label>Traitement actuel</label>
+        <input type="text" [(ngModel)]="dossierForm.traitementActuel" placeholder="Ex : Metformine 500mg..." class="hc-input" />
+        <div class="smart-suggestion" *ngIf="lastPrescriptionSuggestion && !dossierForm.traitementActuel" (click)="applySuggestion()">
+          <app-icon name="info" [size]="15"></app-icon>
+          <span>Dernière ordonnance : <strong>{{ lastPrescriptionSuggestion }}</strong></span>
+          <span class="sugg-action">+ Ajouter</span>
+        </div>
+      </div>
+      <div class="edit-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="cancelEditDossier()" [disabled]="savingDossier">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="saveDossier()" [disabled]="savingDossier">
+          <app-icon name="save" [size]="15"></app-icon>
+          <span>{{ savingDossier ? 'Enregistrement...' : 'Enregistrer les modifications' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-premium-row">
+    <div class="hc-card sp-card">
+      <div class="sp-icon-wrap blue"><app-icon name="calendar" [size]="20"></app-icon></div>
+      <div>
+        <div class="sp-val">{{ stats.total }}</div>
+        <div class="sp-lbl">Total RDV</div>
+      </div>
+    </div>
+    <div class="hc-card sp-card">
+      <div class="sp-icon-wrap green"><app-icon name="calendar-check" [size]="20"></app-icon></div>
+      <div>
+        <div class="sp-val">{{ stats.confirmes }}</div>
+        <div class="sp-lbl">Confirmés</div>
+      </div>
+    </div>
+    <div class="hc-card sp-card">
+      <div class="sp-icon-wrap red"><app-icon name="calendar-x" [size]="20"></app-icon></div>
+      <div>
+        <div class="sp-val">{{ stats.annules }}</div>
+        <div class="sp-lbl">Annulés</div>
+      </div>
+    </div>
+    <div class="hc-card sp-card">
+      <div class="sp-icon-wrap teal"><app-icon name="stethoscope" [size]="20"></app-icon></div>
+      <div>
+        <div class="sp-val">{{ stats.medecinsDifferents }}</div>
+        <div class="sp-lbl">Médecins</div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="rdvs.length === 0" class="hc-card empty-state">
+    <div class="empty-illus"><app-medical-illustration variant="empty"></app-medical-illustration></div>
+    <h3>Aucun historique médical</h3>
+    <p>Vos consultations apparaîtront ici après vos premiers rendez-vous.</p>
+  </div>
+
+  <ng-container *ngIf="rdvs.length > 0">
+    <!-- METRICS -->
+    <div class="metrics-grid">
+      <div class="hc-card metric-card">
+        <div class="mc-head">
+          <h4><app-icon name="bar-chart" [size]="16"></app-icon> Activité (6 derniers mois)</h4>
+          <span>Consultations confirmées</span>
+        </div>
+        <div class="bar-chart-row" *ngIf="getRdvsByMonth().length > 0; else noData1">
+          <div class="bar-col" *ngFor="let m of getRdvsByMonth()">
+            <div class="bar-count">{{ m.count }}</div>
+            <div class="bar-track">
+              <div class="bar-fill" [style.height.%]="m.count > 0 ? (m.count * 25 > 100 ? 100 : m.count * 25) : 6" [class.active]="m.count > 0"></div>
+            </div>
+            <div class="bar-label">{{ m.label.split(' ')[0] }}</div>
+          </div>
+        </div>
+        <ng-template #noData1>
+          <div class="no-data-msg">Pas de données disponibles</div>
+        </ng-template>
+      </div>
+
+      <div class="hc-card metric-card">
+        <div class="mc-head">
+          <h4><app-icon name="stethoscope" [size]="16"></app-icon> Spécialités consultées</h4>
+          <span>Consultations confirmées</span>
+        </div>
+        <div class="spec-list-glass" *ngIf="specialitesSummary.length > 0; else noData2">
+          <div class="sl-item" *ngFor="let s of specialitesSummary; let i = index">
+            <div class="sl-top">
+              <span class="sl-dot" [style.background]="getSpecialiteColor(i)"></span>
+              <span class="sl-name">{{ s.name }}</span>
+              <span class="sl-count">{{ s.count }}x</span>
+            </div>
+            <div class="sl-track">
+              <div class="sl-fill" [style.width]="s.percent + '%'" [style.background]="getSpecialiteColor(i)"></div>
+            </div>
+          </div>
+        </div>
+        <ng-template #noData2>
+          <div class="no-data-msg">Aucune consultation enregistrée</div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs-row">
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'past'" (click)="activeTab = 'past'">
+        <app-icon name="check-circle" [size]="16"></app-icon>
+        <span>Consultations passées</span>
+        <span class="tab-badge" *ngIf="pastConfirmedRdvs.length > 0">{{ pastConfirmedRdvs.length }}</span>
+      </button>
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'cancelled'" (click)="activeTab = 'cancelled'">
+        <app-icon name="x-circle" [size]="16"></app-icon>
+        <span>Rendez-vous annulés</span>
+        <span class="tab-badge" *ngIf="cancelledRdvs.length > 0">{{ cancelledRdvs.length }}</span>
+      </button>
+    </div>
+
+    <!-- PAST CONFIRMED -->
+    <div class="hist-section" *ngIf="activeTab === 'past'">
+      <div *ngIf="pastConfirmedRdvs.length === 0" class="hc-card empty-state">
+        <app-icon name="clock" [size]="28"></app-icon>
+        <h3>Aucune consultation passée</h3>
+      </div>
+      <div class="rdv-list" *ngIf="pastConfirmedRdvs.length > 0">
+        <div class="hc-card hc-card-hover rdv-card" *ngFor="let rdv of pastConfirmedRdvs" (click)="openRdv(rdv)">
+          <div class="rdv-date-block past-green">
+            <div class="rdv-day">{{ getDay(rdv.date) }}</div>
+            <div class="rdv-month">{{ getMonth(rdv.date) }}</div>
+          </div>
+
+          <div class="rdv-info">
+            <h4>Dr. {{ rdv.medecinNom }}</h4>
+            <p class="rdv-specialty">{{ rdv.specialite }}</p>
+            <div class="rdv-meta">
+              <span><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+              <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+            </div>
+            <div class="rdv-motif" *ngIf="rdv.motif"><app-icon name="message-square" [size]="13"></app-icon> {{ rdv.motif }}</div>
+          </div>
+
+          <div class="rdv-right" (click)="$event.stopPropagation()">
+            <span class="hc-badge hc-badge-success">Confirmé</span>
+            <ng-container *ngIf="rdv._rated">
+              <button type="button" class="hc-btn hc-btn-outline btn-xs" (click)="openRateModal(rdv, true)">
+                <app-icon name="edit" [size]="12"></app-icon>
+                <span>Modifier l'avis</span>
+              </button>
+            </ng-container>
+            <ng-container *ngIf="!rdv._rated">
+              <button type="button" class="hc-btn hc-btn-primary btn-xs" (click)="openRateModal(rdv)">
+                <app-icon name="star" [size]="12"></app-icon>
+                <span>Évaluer</span>
+              </button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANCELLED -->
+    <div class="hist-section" *ngIf="activeTab === 'cancelled'">
+      <div *ngIf="cancelledRdvs.length === 0" class="hc-card empty-state">
+        <app-icon name="calendar-x" [size]="28"></app-icon>
+        <h3>Aucun rendez-vous annulé</h3>
+      </div>
+      <div class="rdv-list" *ngIf="cancelledRdvs.length > 0">
+        <div class="hc-card rdv-card rdv-past" *ngFor="let rdv of cancelledRdvs" (click)="openRdv(rdv)">
+          <div class="rdv-date-block cancelled">
+            <div class="rdv-day">{{ getDay(rdv.date) }}</div>
+            <div class="rdv-month">{{ getMonth(rdv.date) }}</div>
+          </div>
+          <div class="rdv-info">
+            <h4>Dr. {{ rdv.medecinNom }}</h4>
+            <p class="rdv-specialty">{{ rdv.specialite }}</p>
+            <div class="rdv-meta">
+              <span *ngIf="rdv.heure"><app-icon name="clock" [size]="13"></app-icon> {{ rdv.heure }}</span>
+              <span *ngIf="rdv.lieu"><app-icon name="map-pin" [size]="13"></app-icon> {{ rdv.lieu }}</span>
+            </div>
+          </div>
+          <div class="rdv-right">
+            <span class="hc-badge hc-badge-error">Annulé</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+<ng-template #loadingTpl>
+  <div class="loading-stack">
+    <div class="hc-skeleton" style="height: 110px; width: 100%; border-radius: 16px;"></div>
+    <div class="hc-skeleton" style="height: 180px; width: 100%; border-radius: 16px;"></div>
+  </div>
+</ng-template>
+
+<!-- MODAL RDV DETAIL -->
+<div class="modal-overlay" *ngIf="selectedRdv" (click)="closeRdv()">
+  <div class="modal-box-sm" (click)="$event.stopPropagation()">
+    <div class="hm-header">
+      <div class="hm-header-left">
+        <div class="hm-icon-bg"><app-icon name="calendar" [size]="18"></app-icon></div>
+        <div>
+          <div class="hm-title">Détail du rendez-vous</div>
+          <div class="hm-date">{{ formatDateLong(selectedRdv.date) }}</div>
+        </div>
+      </div>
+      <button type="button" class="hm-close-btn" (click)="closeRdv()"><app-icon name="x" [size]="16"></app-icon></button>
+    </div>
+
+    <div class="hm-body">
+      <div class="hm-grid">
+        <div class="hm-item"><div class="hm-label">Médecin</div><div class="hm-value">Dr. {{ selectedRdv.medecinNom }}</div></div>
+        <div class="hm-item"><div class="hm-label">Spécialité</div><div class="hm-value">{{ selectedRdv.specialite }}</div></div>
+        <div class="hm-item"><div class="hm-label">Date</div><div class="hm-value">{{ formatDateLong(selectedRdv.date) }}</div></div>
+        <div class="hm-item"><div class="hm-label">Heure</div><div class="hm-value">{{ selectedRdv.heure || '—' }}</div></div>
+      </div>
+      <div class="hm-full-item" *ngIf="selectedRdv.lieu"><div class="hm-label">Lieu</div><div class="hm-value">{{ selectedRdv.lieu }}</div></div>
+      <div class="hm-full-item" *ngIf="selectedRdv.motif"><div class="hm-label">Motif</div><div class="hm-value">{{ selectedRdv.motif }}</div></div>
+      <div class="hm-full-item">
+        <div class="hm-label">Statut</div>
+        <span class="hc-badge" [ngClass]="{
+          'hc-badge-success': selectedRdv.statut === 'CONFIRME',
+          'hc-badge-warning': selectedRdv.statut === 'EN_ATTENTE',
+          'hc-badge-error': selectedRdv.statut === 'ANNULE'
+        }">
+          {{ selectedRdv.statut === 'CONFIRME' ? 'Confirmé' : selectedRdv.statut === 'EN_ATTENTE' ? 'En attente' : 'Annulé' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="hm-footer">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="closeRdv()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- RATING MODAL -->
+<div class="modal-overlay" *ngIf="showRateModal" (click)="closeRateModal()">
+  <div class="modal-box-sm" (click)="$event.stopPropagation()">
+    <div class="rating-success" *ngIf="ratingSubmitted">
+      <div class="rating-success-icon-wrap"><app-icon name="check-circle" [size]="34"></app-icon></div>
+      <div class="rating-success-title">Merci pour votre confiance</div>
+      <div class="rating-success-sub">Votre avis aide d'autres patients à choisir leur praticien.</div>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="closeRateModal()">Fermer</button>
+    </div>
+
+    <div class="rating-form" *ngIf="!ratingSubmitted">
+      <div class="hm-header">
+        <div>
+          <div class="hm-title">Dr. {{ selectedRdvForRating?.medecinNom }}</div>
+          <div class="hm-date">{{ selectedRdvForRating?.specialite }} · {{ selectedRdvForRating?.date | date:'dd MMM yyyy' }}</div>
+        </div>
+        <button type="button" class="hm-close-btn" (click)="closeRateModal()"><app-icon name="x" [size]="16"></app-icon></button>
+      </div>
+
+      <div class="rating-stars-section">
+        <div class="rating-stars-label" *ngIf="ratingStars === 0">Quelle a été votre expérience ?</div>
+        <div class="rating-stars-label-active" *ngIf="ratingStars > 0">{{ getRatingLabel(ratingStars) }}</div>
+        <div class="rating-stars-row">
+          <button type="button" *ngFor="let s of [1,2,3,4,5]" [class]="getStarClass(s)" (click)="setRatingStar(s)" (mouseenter)="setRatingHover(s)" (mouseleave)="clearRatingHover()">
+            <app-icon name="star" [size]="24"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="hc-field">
+        <label>Votre avis (optionnel)</label>
+        <textarea class="hc-textarea" [(ngModel)]="ratingComment" placeholder="Partagez votre expérience..." rows="3"></textarea>
+      </div>
+
+      <label class="rating-anon-label">
+        <input type="checkbox" [(ngModel)]="ratingAnonymous">
+        <span>Publier mon avis de façon anonyme</span>
+      </label>
+
+      <div class="hm-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closeRateModal()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" [disabled]="ratingStars === 0 || ratingSubmitting" (click)="submitRating(ratingAnonymous)">
+          <app-icon name="send" [size]="15"></app-icon>
+          <span>{{ ratingSubmitting ? 'Envoi...' : 'Envoyer mon avis' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

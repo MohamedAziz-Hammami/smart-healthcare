@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: smarthealthcare-ai
+    runtime: docker
+    rootDir: smart-healthcare-ai-modul
+    plan: free
+    envVars:
+      - key: PORT
+        value: 5000
+
+  - type: web
+    name: smarthealthcare-backend
+    runtime: docker
+    rootDir: smart-healthcare-backend
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: 8081
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_FLASK_URL
+        fromService:
+          type: web
+          name: smarthealthcare-ai
+          property: url

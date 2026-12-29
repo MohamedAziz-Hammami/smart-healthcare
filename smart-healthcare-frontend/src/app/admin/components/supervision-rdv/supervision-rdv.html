@@ -1,0 +1,166 @@
+<div class="sup-page">
+  <!-- Header -->
+  <div class="hc-card sup-header">
+    <div>
+      <div class="sup-title-row">
+        <span class="sup-title-icon"><app-icon name="calendar" [size]="20"></app-icon></span>
+        <h2>Supervision des Rendez-vous</h2>
+      </div>
+      <p class="sup-subtitle">Statistiques globales des rendez-vous médicaux — Période {{ currentYear }}</p>
+    </div>
+    <button type="button" class="hc-btn hc-btn-outline" (click)="loadRdv()" [disabled]="loading">
+      <app-icon name="refresh" [size]="15"></app-icon>
+      <span>{{ loading ? 'Chargement...' : 'Actualiser les données' }}</span>
+    </button>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="hc-card sup-filter-bar">
+    <div class="sup-pills">
+      <button type="button" class="sup-pill" [class.active]="filterRange === 'year'" (click)="setFilterRange('year')">Cette année</button>
+      <button type="button" class="sup-pill" [class.active]="filterRange === 'month'" (click)="setFilterRange('month')">Ce mois</button>
+      <button type="button" class="sup-pill" [class.active]="filterRange === 'week'" (click)="setFilterRange('week')">Cette semaine</button>
+      <button type="button" class="sup-pill" [class.active]="filterRange === 'today'" (click)="setFilterRange('today')">Aujourd'hui</button>
+      <button type="button" class="sup-pill" [class.active]="filterRange === 'all'" (click)="setFilterRange('all')">Tout</button>
+      <button type="button" class="sup-pill" [class.active]="filterRange === 'custom'" (click)="setFilterRange('custom')">Personnalisé</button>
+    </div>
+
+    <div class="sup-custom-picker" *ngIf="filterRange === 'custom'">
+      <select class="hc-select sup-select" [(ngModel)]="customYear" (change)="applyFilters()">
+        <option value="">Année</option>
+        <option *ngFor="let y of yearsList" [value]="y">{{ y }}</option>
+      </select>
+      <select class="hc-select sup-select" [(ngModel)]="customMonth" (change)="applyFilters()">
+        <option value="">Tous les mois</option>
+        <option *ngFor="let m of monthsList" [value]="m.val">{{ m.lbl }}</option>
+      </select>
+      <select class="hc-select sup-select" [(ngModel)]="customDay" (change)="applyFilters()">
+        <option value="">Tous les jours</option>
+        <option *ngFor="let d of daysList" [value]="d">{{ d }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="sup-kpi-grid">
+    <div class="hc-card sup-kpi-card">
+      <div class="sup-kpi-head">
+        <span class="sup-kpi-lbl">Total RDV</span>
+        <span class="sup-kpi-ic ic-blue"><app-icon name="calendar" [size]="17"></app-icon></span>
+      </div>
+      <div class="sup-kpi-val">{{ totalRdv }}</div>
+      <div class="sup-kpi-hint">Volume de la période</div>
+    </div>
+
+    <div class="hc-card sup-kpi-card">
+      <div class="sup-kpi-head">
+        <span class="sup-kpi-lbl">RDV ce mois</span>
+        <span class="sup-kpi-ic ic-teal"><app-icon name="clock" [size]="17"></app-icon></span>
+      </div>
+      <div class="sup-kpi-val">{{ totalMonth }}</div>
+      <div class="sup-kpi-hint">Dans la période filtrée</div>
+    </div>
+
+    <div class="hc-card sup-kpi-card">
+      <div class="sup-kpi-head">
+        <span class="sup-kpi-lbl">Confirmés</span>
+        <span class="sup-kpi-ic ic-success"><app-icon name="check-circle" [size]="17"></app-icon></span>
+      </div>
+      <div class="sup-kpi-val val-success">{{ totalConfirmed }}</div>
+      <div class="sup-kpi-hint">Taux : {{ totalRdv > 0 ? (totalConfirmed * 100 / totalRdv | number:'1.0-0') : 0 }}%</div>
+    </div>
+
+    <div class="hc-card sup-kpi-card">
+      <div class="sup-kpi-head">
+        <span class="sup-kpi-lbl">En attente</span>
+        <span class="sup-kpi-ic ic-warn"><app-icon name="calendar-clock" [size]="17"></app-icon></span>
+      </div>
+      <div class="sup-kpi-val val-warn">{{ totalPending }}</div>
+      <div class="sup-kpi-hint">À traiter</div>
+    </div>
+
+    <div class="hc-card sup-kpi-card">
+      <div class="sup-kpi-head">
+        <span class="sup-kpi-lbl">Annulés</span>
+        <span class="sup-kpi-ic ic-error"><app-icon name="x-circle" [size]="17"></app-icon></span>
+      </div>
+      <div class="sup-kpi-val val-error">{{ totalCancelled }}</div>
+      <div class="sup-kpi-hint">Taux : {{ totalRdv > 0 ? (totalCancelled * 100 / totalRdv | number:'1.0-0') : 0 }}%</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="sup-charts-grid">
+    <div class="hc-card sup-chart-card">
+      <div class="sup-card-head">
+        <h3>Répartition par spécialité</h3>
+        <span class="hc-badge hc-badge-teal">{{ specialtiesData.length }} spécialités</span>
+      </div>
+
+      <div class="sup-donut-box">
+        <div class="sup-canvas-wrap">
+          <canvas id="specialtyDonutChart"></canvas>
+          <div class="sup-donut-center">
+            <span class="sup-donut-total">{{ totalRdv }}</span>
+            <span class="sup-donut-sub">TOTAL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sup-spec-list">
+        <div class="sup-spec-item" *ngFor="let spec of specialtiesData">
+          <span class="sup-spec-dot" [style.background]="spec.color"></span>
+          <span class="sup-spec-name">{{ spec.name }}</span>
+          <span class="sup-spec-count">{{ spec.count }}</span>
+          <div class="sup-spec-track">
+            <div class="sup-spec-fill" [style.width.%]="spec.percent" [style.background]="spec.color"></div>
+          </div>
+        </div>
+
+        <div *ngIf="specialtiesData.length === 0" class="sup-empty-note">
+          Aucune donnée de spécialité disponible pour cette période.
+        </div>
+      </div>
+    </div>
+
+    <div class="hc-card sup-chart-card">
+      <div class="sup-card-head">
+        <h3>Évolution des RDV — {{ currentYear }}</h3>
+        <span class="hc-badge hc-badge-info">Pic : {{ peakMonthText }}</span>
+      </div>
+      <div class="sup-line-wrap">
+        <canvas id="evolutionLineChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Highlights Row -->
+  <div class="sup-info-grid">
+    <div class="hc-card sup-info-card">
+      <div class="sup-info-top">
+        <span class="sup-kpi-ic ic-blue"><app-icon name="award" [size]="16"></app-icon></span>
+        <span>Spécialité dominante</span>
+      </div>
+      <div class="sup-info-main">{{ specialtiesData.length > 0 ? specialtiesData[0].name : 'Aucune' }}</div>
+      <div class="sup-info-sub">{{ specialtiesData.length > 0 ? specialtiesData[0].count + ' rendez-vous enregistrés' : '—' }}</div>
+    </div>
+
+    <div class="hc-card sup-info-card">
+      <div class="sup-info-top">
+        <span class="sup-kpi-ic ic-teal"><app-icon name="trending-up" [size]="16"></app-icon></span>
+        <span>Mois le plus actif</span>
+      </div>
+      <div class="sup-info-main">{{ peakMonthText }}</div>
+      <div class="sup-info-sub">Période avec le plus de consultations</div>
+    </div>
+
+    <div class="hc-card sup-info-card">
+      <div class="sup-info-top">
+        <span class="sup-kpi-ic ic-success"><app-icon name="clock" [size]="16"></app-icon></span>
+        <span>Dernière actualisation</span>
+      </div>
+      <div class="sup-info-main">{{ lastUpdate }}</div>
+      <div class="sup-info-sub">Synchronisation API admin</div>
+    </div>
+  </div>
+</div>

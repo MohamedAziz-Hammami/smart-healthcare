@@ -1,0 +1,298 @@
+﻿<div class="sp-page">
+  <div class="hc-card sp-header">
+    <div class="sp-title-row">
+      <span class="sp-title-ic"><app-icon name="stethoscope" [size]="20"></app-icon></span>
+      <div>
+        <h2>Gestion des spécialités médicales</h2>
+        <p>
+          <strong>{{ specialties.length }}</strong> spécialité{{ specialties.length !== 1 ? 's' : '' }} enregistrée{{ specialties.length !== 1 ? 's' : '' }} dans le système
+        </p>
+      </div>
+    </div>
+    <button type="button" class="hc-btn hc-btn-primary" (click)="openAdd()">
+      <app-icon name="plus" [size]="16"></app-icon>
+      <span>Nouvelle spécialité</span>
+    </button>
+  </div>
+
+  <div class="hc-card sp-toolbar">
+    <div class="sp-search-wrap">
+      <app-icon name="search" [size]="16"></app-icon>
+      <input class="sp-search-input" type="text" [(ngModel)]="searchTerm"
+             (input)="onSearch()" placeholder="Rechercher une spécialité..." />
+      @if (searchTerm) {
+        <button type="button" class="sp-clear-btn" (click)="searchTerm=''; onSearch()" aria-label="Effacer">
+          <app-icon name="x" [size]="14"></app-icon>
+        </button>
+      }
+    </div>
+    <span class="hc-badge hc-badge-info">{{ filtered.length }} / {{ specialties.length }}</span>
+  </div>
+
+  @if (loading) {
+    <div class="hc-card sp-state">
+      <div class="sp-spinner"></div>
+      <p>Chargement des spécialités...</p>
+    </div>
+  } @else if (filtered.length === 0) {
+    <div class="hc-card sp-state">
+      <span class="sp-empty-ic"><app-icon name="stethoscope" [size]="28"></app-icon></span>
+      @if (searchTerm) {
+        <h3>Aucun résultat pour « {{ searchTerm }} »</h3>
+        <p>Essayez un autre terme de recherche.</p>
+      } @else {
+        <h3>Aucune spécialité configurée</h3>
+        <p>Ajoutez la première spécialité médicale à votre plateforme.</p>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="openAdd()">
+          <app-icon name="plus" [size]="15"></app-icon>
+          <span>Ajouter une spécialité</span>
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="sp-list">
+      @for (spec of filtered; track spec.id) {
+        <div class="hc-card hc-card-hover sp-row"
+             [class.active]="!!selectedDetail && selectedDetail.spec.id === spec.id"
+             (click)="openDetail(spec)">
+          <div class="sp-icon-wrap" [ngClass]="getSpecColorClass(spec.name)">
+            <span class="sp-svg" [innerHTML]="getSpecSvg(spec.name)"></span>
+          </div>
+
+          <div class="sp-info">
+            @if (editingId === spec.id) {
+              <input class="hc-input sp-inline-input"
+                     [(ngModel)]="editingName"
+                     (keyup.enter)="saveEdit(spec)"
+                     (keyup.escape)="cancelEdit()"
+                     (click)="$event.stopPropagation()"
+                     autofocus />
+            } @else {
+              <span class="sp-name">{{ spec.name }}</span>
+              <span class="sp-lbl">Spécialité médicale</span>
+            }
+          </div>
+
+          <div class="sp-stat">
+            <strong>{{ spec.doctorCount ?? '—' }}</strong>
+            <span>médecin{{ (spec.doctorCount ?? 0) !== 1 ? 's' : '' }}</span>
+          </div>
+
+          <div class="sp-actions" (click)="$event.stopPropagation()">
+            @if (editingId === spec.id) {
+              <button type="button" class="sp-act-btn act-ok" (click)="saveEdit(spec)" [disabled]="editLoading" title="Enregistrer">
+                <app-icon name="check" [size]="15"></app-icon>
+              </button>
+              <button type="button" class="sp-act-btn" (click)="cancelEdit()" title="Annuler">
+                <app-icon name="x" [size]="15"></app-icon>
+              </button>
+            } @else {
+              <button type="button" class="sp-act-btn" (click)="startEdit(spec, $event)" title="Renommer">
+                <app-icon name="edit" [size]="15"></app-icon>
+              </button>
+              <button type="button" class="sp-act-btn act-del" (click)="remove(spec, $event)" title="Supprimer">
+                <app-icon name="trash" [size]="15"></app-icon>
+              </button>
+            }
+          </div>
+
+          <app-icon name="chevron-right" [size]="16" class="sp-chevron"></app-icon>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Detail Modal -->
+@if (selectedDetail) {
+  <div class="sp-modal-overlay" (click)="closeDetail()">
+    <div class="sp-detail-modal" (click)="$event.stopPropagation()">
+      <div class="sp-detail-head">
+        <div class="sp-icon-wrap" [ngClass]="getSpecColorClass(selectedDetail.spec.name)">
+          <span class="sp-svg" [innerHTML]="getSpecSvg(selectedDetail.spec.name)"></span>
+        </div>
+        <div class="sp-detail-title">
+          <h3>{{ selectedDetail.spec.name }}</h3>
+          <p>Spécialité médicale</p>
+        </div>
+        <div class="sp-detail-actions">
+          @if (editingId === selectedDetail.spec.id) {
+            <button type="button" class="sp-act-btn act-ok" (click)="saveEdit(selectedDetail.spec)" [disabled]="editLoading" title="Enregistrer">
+              <app-icon name="check" [size]="15"></app-icon>
+            </button>
+            <button type="button" class="sp-act-btn" (click)="cancelEdit()" title="Annuler">
+              <app-icon name="x" [size]="15"></app-icon>
+            </button>
+          } @else {
+            <button type="button" class="sp-act-btn" (click)="startEditFromDetail(selectedDetail.spec, $event)" title="Renommer">
+              <app-icon name="edit" [size]="15"></app-icon>
+            </button>
+            <button type="button" class="sp-act-btn act-del" (click)="removeFromDetail(selectedDetail.spec, $event)" title="Supprimer">
+              <app-icon name="trash" [size]="15"></app-icon>
+            </button>
+          }
+          <button type="button" class="sp-act-btn" (click)="closeDetail()" title="Fermer">
+            <app-icon name="x" [size]="15"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      @if (editingId === selectedDetail.spec.id) {
+        <div class="sp-detail-edit">
+          <input class="hc-input" [(ngModel)]="editingName"
+                 (keyup.enter)="saveEdit(selectedDetail.spec)"
+                 (keyup.escape)="cancelEdit()"
+                 autofocus />
+        </div>
+      }
+
+      @if (selectedDetail.loading) {
+        <div class="sp-state sp-state-compact">
+          <div class="sp-spinner"></div>
+          <p>Chargement des données...</p>
+        </div>
+      } @else {
+        <div class="sp-detail-kpis">
+          <div class="sp-dkpi">
+            <span class="sp-dkpi-ic ic-teal"><app-icon name="users" [size]="18"></app-icon></span>
+            <div>
+              <strong>{{ selectedDetail.doctors.length }}</strong>
+              <span>Médecins</span>
+            </div>
+          </div>
+          <div class="sp-dkpi">
+            <span class="sp-dkpi-ic ic-blue"><app-icon name="calendar" [size]="18"></app-icon></span>
+            <div>
+              <strong>{{ selectedDetail.rdvThisMonth }}</strong>
+              <span>RDV ce mois</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sp-doc-section">
+          <div class="sp-doc-head">
+            <app-icon name="stethoscope" [size]="14"></app-icon>
+            <span>Médecins rattachés</span>
+          </div>
+
+          @if (selectedDetail.doctors.length === 0) {
+            <div class="sp-empty-docs">
+              <app-icon name="users" [size]="24"></app-icon>
+              <p>Aucun médecin rattaché à cette spécialité</p>
+            </div>
+          } @else {
+            <ul class="sp-doc-list">
+              @for (doc of selectedDetail.doctors; track doc.id) {
+                <li class="sp-doc-row">
+                  <div class="sp-doc-av">{{ doc.nom.charAt(0).toUpperCase() }}</div>
+                  <div class="sp-doc-info">
+                    <strong>{{ doc.nom }}</strong>
+                    <span>{{ doc.email }}</span>
+                  </div>
+                  <span class="hc-badge" [ngClass]="doc.statut === 'ACTIF' ? 'hc-badge-success' : 'hc-badge-error'">
+                    {{ doc.statut === 'ACTIF' ? 'Actif' : 'Inactif' }}
+                  </span>
+                  <button type="button" class="hc-btn hc-btn-outline sp-view-btn" (click)="viewDoctorProfile.emit(doc.id)">
+                    <app-icon name="eye" [size]="14"></app-icon>
+                    <span>Profil</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Add Modal -->
+@if (showAddModal) {
+  <div class="sp-modal-overlay" (click)="closeAdd()">
+    <div class="sp-modal-box" (click)="$event.stopPropagation()">
+      <div class="sp-modal-head">
+        <div class="sp-modal-head-left">
+          <span class="sp-dkpi-ic ic-blue"><app-icon name="plus" [size]="18"></app-icon></span>
+          <h3>Nouvelle spécialité</h3>
+        </div>
+        <button type="button" class="sp-act-btn" (click)="closeAdd()"><app-icon name="x" [size]="15"></app-icon></button>
+      </div>
+      <div class="sp-modal-body">
+        <label class="sp-field-lbl">Nom de la spécialité</label>
+        <input type="text" class="hc-input" [(ngModel)]="newSpecName"
+               placeholder="Ex: Cardiologie, Neurologie..."
+               (keydown.enter)="addSpecialite()" autofocus />
+        @if (addError) { <p class="sp-error">{{ addError }}</p> }
+      </div>
+      <div class="sp-modal-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closeAdd()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="addSpecialite()" [disabled]="saving">
+          {{ saving ? 'Ajout...' : 'Ajouter' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Confirm Modal -->
+@if (showConfirmModal) {
+  <div class="sp-modal-overlay" (click)="cancelDelete()">
+    <div class="sp-modal-box" (click)="$event.stopPropagation()">
+      <div class="sp-modal-head">
+        <div class="sp-modal-head-left">
+          <span class="sp-dkpi-ic ic-err"><app-icon name="alert-triangle" [size]="18"></app-icon></span>
+          <h3>Supprimer la spécialité</h3>
+        </div>
+        <button type="button" class="sp-act-btn" (click)="cancelDelete()"><app-icon name="x" [size]="15"></app-icon></button>
+      </div>
+
+      <div class="sp-modal-body">
+        <p class="sp-confirm-name">« {{ confirmSpecName }} »</p>
+
+        @if (loadingDoctors) {
+          <div class="sp-state sp-state-compact">
+            <div class="sp-spinner"></div>
+            <p>Vérification des médecins associés...</p>
+          </div>
+        } @else if (confirmDoctors.length > 0) {
+          <div class="sp-warn-box">
+            <app-icon name="alert-triangle" [size]="16"></app-icon>
+            <span><strong>{{ confirmDoctors.length }} médecin{{ confirmDoctors.length !== 1 ? 's' : '' }}</strong> seront affectés</span>
+          </div>
+          <ul class="sp-doc-list">
+            @for (doc of confirmDoctors; track doc.id) {
+              <li class="sp-doc-row">
+                <div class="sp-doc-av">{{ doc.nom.charAt(0).toUpperCase() }}</div>
+                <div class="sp-doc-info">
+                  <strong>{{ doc.nom }}</strong>
+                  <span>{{ doc.email }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="sp-safe-box">
+            <app-icon name="check-circle" [size]="16"></app-icon>
+            <span>Aucun médecin rattaché — suppression sécurisée</span>
+          </div>
+        }
+      </div>
+
+      <div class="sp-modal-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="cancelDelete()">Annuler</button>
+        @if (!loadingDoctors && confirmDoctors.length > 0) {
+          <button type="button" class="hc-btn hc-btn-outline" (click)="confirmDelete(false)" [disabled]="deleting">
+            Spécialité uniquement
+          </button>
+          <button type="button" class="hc-btn hc-btn-danger" (click)="confirmDelete(true)" [disabled]="deleting">
+            {{ deleting ? 'Suppression...' : 'Tout supprimer' }}
+          </button>
+        } @else if (!loadingDoctors) {
+          <button type="button" class="hc-btn hc-btn-danger" (click)="confirmDelete(false)" [disabled]="deleting">
+            {{ deleting ? 'Suppression...' : 'Confirmer' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

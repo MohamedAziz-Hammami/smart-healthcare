@@ -1,0 +1,301 @@
+<div class="pl-container">
+
+  <!-- HEADER -->
+  <header class="pl-header hc-card">
+    <div>
+      <span class="pl-eyebrow">Gestion du cabinet</span>
+      <h2>Planning &amp; Disponibilités</h2>
+      <p>Définissez votre modèle hebdomadaire ou ajustez vos créneaux jour par jour</p>
+    </div>
+
+    <div class="pl-legend">
+      <span class="pl-leg-item"><span class="pl-dot available"></span> Disponible</span>
+      <span class="pl-leg-item"><span class="pl-dot empty"></span> Non défini</span>
+      <span class="pl-leg-item"><span class="pl-dot today"></span> Aujourd'hui</span>
+    </div>
+  </header>
+
+  <!-- WEEKLY TEMPLATE COLLAPSIBLE CARD -->
+  <section class="hc-card pl-template-card">
+    <div class="pl-tpl-head" (click)="toggleTemplate()">
+      <div class="pl-tpl-title">
+        <div class="pl-tpl-ic">
+          <app-icon name="sliders" [size]="18"></app-icon>
+        </div>
+        <div>
+          <h3>Modèle hebdomadaire</h3>
+          <p>Horaires types applicables sur plusieurs semaines ou mois</p>
+        </div>
+      </div>
+
+      <div class="pl-tpl-right">
+        <div class="pl-mini-tags">
+          <span class="hc-badge hc-badge-info">
+            <app-icon name="clock" [size]="12"></app-icon>
+            {{ sysConfig.heureOuverture }} – {{ sysConfig.heureFermeture }}
+          </span>
+          <span class="hc-badge hc-badge-teal">
+            <app-icon name="activity" [size]="12"></app-icon>
+            {{ slotDurationLabel }}
+          </span>
+          <span class="hc-badge hc-badge-warning">
+            Annulation {{ cancellationLabel }}
+          </span>
+        </div>
+        <button type="button" class="pl-collapse-btn" [attr.aria-expanded]="templateOpen">
+          <app-icon [name]="templateOpen ? 'chevron-down' : 'chevron-right'" [size]="18"></app-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="pl-tpl-body" *ngIf="templateOpen">
+      <div class="pl-tpl-rows">
+        <div class="pl-tpl-row" *ngFor="let day of weekTemplate" [class.is-inactive]="!day.active">
+
+          <div class="pl-inactive-row" *ngIf="!day.active">
+            <span class="pl-day-lbl">{{ day.label }}</span>
+            <span class="pl-closed-pill">
+              <app-icon name="lock" [size]="13"></app-icon>
+              Jour non travaillé (Configuration admin)
+            </span>
+            <button type="button" class="hc-btn hc-btn-outline pl-unlock-btn"
+                    (click)="goToDemandes('DEROGATION_HORAIRE', day.key, $event)">
+              <app-icon name="unlock" [size]="14"></app-icon>
+              <span>Demander déblocage</span>
+            </button>
+          </div>
+
+          <ng-container *ngIf="day.active">
+            <span class="pl-day-lbl">{{ day.label }}</span>
+            <div class="pl-active-controls">
+              <div class="pl-time-group">
+                <span class="pl-time-lbl">De</span>
+                <div class="pl-sel-wrap">
+                  <select class="hc-select pl-time-sel" [(ngModel)]="day.from" (ngModelChange)="onDayFromChange(day)">
+                    <option *ngFor="let t of timeOptions" [value]="t">{{ t }}</option>
+                  </select>
+
+                  <div class="pl-suggestion-pop hc-card" *ngIf="showSuggestion && day.key === 'lundi'" (click)="$event.stopPropagation()">
+                    <div class="pl-sug-head">
+                      <span class="pl-sug-title">
+                        <app-icon name="sparkles" [size]="15"></app-icon>
+                        Suggestion rapide
+                      </span>
+                      <button type="button" class="pl-sug-close" (click)="dismissSuggestion()">
+                        <app-icon name="x" [size]="14"></app-icon>
+                      </button>
+                    </div>
+                    <p>Appliquer <strong>{{ suggestionDay?.from }} – {{ suggestionDay?.to }}</strong> à tous les jours de semaine (Lun–Ven) ?</p>
+                    <div class="pl-sug-actions">
+                      <button type="button" class="hc-btn hc-btn-primary pl-sm-btn" (click)="applySuggestionToWeekdays()">Appliquer</button>
+                      <button type="button" class="hc-btn hc-btn-ghost pl-sm-btn" (click)="dismissSuggestion()">Ignorer</button>
+                    </div>
+                  </div>
+                </div>
+
+                <span class="pl-time-lbl">à</span>
+                <select class="hc-select pl-time-sel" [(ngModel)]="day.to" (ngModelChange)="onDayToChange(day)" [disabled]="day.from === 'Fermé'">
+                  <option *ngFor="let t of timeOptionsTo(day.from)" [value]="t">{{ t }}</option>
+                </select>
+              </div>
+
+              <button type="button" *ngIf="day.key === 'lundi'" class="hc-btn hc-btn-outline pl-sm-btn"
+                      (click)="goToDemandes('CHANGEMENT_HORAIRE', day.key, $event)"
+                      title="Demander des horaires en dehors des limites">
+                <app-icon name="clock" [size]="14"></app-icon>
+                <span>Autre horaire</span>
+              </button>
+            </div>
+          </ng-container>
+
+        </div>
+      </div>
+
+      <!-- Apply Panel -->
+      <div class="pl-apply-panel">
+        <div class="pl-apply-tabs">
+          <button type="button" class="pl-apply-tab" [class.active]="applyMode === 'weeks'" (click)="applyMode = 'weeks'">Semaines</button>
+          <button type="button" class="pl-apply-tab" [class.active]="applyMode === 'months'" (click)="applyMode = 'months'">Mois</button>
+          <button type="button" class="pl-apply-tab" [class.active]="applyMode === 'years'" (click)="applyMode = 'years'">Années</button>
+          <button type="button" class="pl-apply-tab" [class.active]="applyMode === 'range'" (click)="applyMode = 'range'">Plage</button>
+        </div>
+
+        <div class="pl-apply-controls">
+          <div class="pl-apply-opt" *ngIf="applyMode === 'weeks'">
+            <span>Nombre de semaines :</span>
+            <div class="pl-stepper">
+              <button type="button" (click)="applyWeeks = max(1, applyWeeks - 1)">−</button>
+              <span>{{ applyWeeks }}</span>
+              <button type="button" (click)="applyWeeks = applyWeeks + 1">+</button>
+            </div>
+            <span class="pl-range-lbl">{{ computedRangeLabel }}</span>
+          </div>
+
+          <div class="pl-apply-opt" *ngIf="applyMode === 'months'">
+            <span>Nombre de mois :</span>
+            <div class="pl-stepper">
+              <button type="button" (click)="applyMonths = max(1, applyMonths - 1)">−</button>
+              <span>{{ applyMonths }}</span>
+              <button type="button" (click)="applyMonths = applyMonths + 1">+</button>
+            </div>
+            <span class="pl-range-lbl">{{ computedRangeLabel }}</span>
+          </div>
+
+          <div class="pl-apply-opt" *ngIf="applyMode === 'years'">
+            <span>Nombre d'années :</span>
+            <div class="pl-stepper">
+              <button type="button" (click)="applyYears = max(1, applyYears - 1)">−</button>
+              <span>{{ applyYears }}</span>
+              <button type="button" (click)="applyYears = applyYears + 1">+</button>
+            </div>
+            <span class="pl-range-lbl">{{ computedRangeLabel }}</span>
+          </div>
+
+          <div class="pl-apply-opt" *ngIf="applyMode === 'range'">
+            <span>Du</span>
+            <input type="date" class="hc-input pl-date-inp" [(ngModel)]="rangeFrom" />
+            <span>au</span>
+            <input type="date" class="hc-input pl-date-inp" [(ngModel)]="rangeTo" />
+          </div>
+
+          <button type="button" class="hc-btn hc-btn-primary" (click)="applyTemplate()">
+            <app-icon name="check" [size]="15"></app-icon>
+            <span>Appliquer le modèle</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pl-tpl-foot">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="saveTemplate()">
+          <app-icon name="save" [size]="15"></app-icon>
+          <span>Sauvegarder le modèle</span>
+        </button>
+
+        <div class="pl-rules">
+          <span class="pl-rule-chip">Annulation min. {{ cancellationLabel }}</span>
+          <span class="pl-rule-chip">Délai réserv. {{ bookingDelayLabel }}</span>
+          <span class="pl-rule-chip">Max {{ maxPerPatientLabel }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APPROVED EXCEPTIONS BANNER -->
+  <div class="pl-exception-banner" *ngIf="approvedExceptions.length > 0">
+    <div class="pl-ex-ic"><app-icon name="unlock" [size]="18"></app-icon></div>
+    <div>
+      <strong>{{ approvedExceptions.length }} dérogation(s) horaire approuvée(s)</strong>
+      <p>Ces journées sont débloquées et configurables directement dans votre calendrier ci-dessous.</p>
+    </div>
+  </div>
+
+  <!-- MONTHLY CALENDAR -->
+  <section class="hc-card pl-calendar-card">
+    <div class="pl-cal-nav">
+      <button type="button" class="pl-nav-btn" (click)="prevMonth()" aria-label="Mois précédent">
+        <app-icon name="chevron-left" [size]="18"></app-icon>
+      </button>
+      <h3>{{ monthLabel }}</h3>
+      <button type="button" class="pl-nav-btn" (click)="nextMonth()" aria-label="Mois suivant">
+        <app-icon name="chevron-right" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="pl-cal-grid">
+      <div class="pl-cal-weekday" *ngFor="let d of ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']">{{ d }}</div>
+
+      <div *ngFor="let day of calendarDays"
+           class="pl-cal-day"
+           [class.is-empty]="day.empty"
+           [class.is-past]="day.isPast && !day.empty"
+           [class.is-today]="day.isToday"
+           [class.is-available]="day.hasSlots && !day.isPast && day.dayIsActive"
+           [class.is-closed]="!day.empty && !day.dayIsActive"
+           [class.is-clickable]="!day.isPast && !day.empty && day.dayIsActive"
+           (click)="openSlotModal(day)">
+        <div class="pl-day-top" *ngIf="!day.empty">
+          <span class="pl-day-num">{{ day.day }}</span>
+          <app-icon *ngIf="day.exception" name="unlock" [size]="13" class="pl-ex-badge" title="Jour débloqué par dérogation"></app-icon>
+        </div>
+        <span *ngIf="day.hasSlots && !day.isPast && day.dayIsActive" class="pl-slot-pill">
+          {{ day.creneaux.length }} créneaux
+        </span>
+        <span *ngIf="!day.empty && !day.dayIsActive" class="pl-closed-txt">Fermé</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- UPCOMING DISPONIBILITES -->
+  <section class="hc-card pl-upcoming-card" *ngIf="disponibilites.length > 0">
+    <div class="pl-up-head">
+      <app-icon name="clipboard-list" [size]="18"></app-icon>
+      <h3>Disponibilités enregistrées</h3>
+    </div>
+
+    <div class="pl-dispo-list">
+      <div class="pl-dispo-row" *ngFor="let d of disponibilites.slice(0, 10)">
+        <div class="pl-dispo-date">
+          <app-icon name="calendar" [size]="14"></app-icon>
+          <span>{{ d.date }}</span>
+        </div>
+        <div class="pl-dispo-slots">
+          <span class="pl-chip" *ngFor="let c of d.creneaux">{{ c }}</span>
+        </div>
+        <button type="button" class="pl-del-btn" (click)="clearDay({dateStr: d.date})" title="Supprimer cette journée">
+          <app-icon name="trash" [size]="15"></app-icon>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- SLOT PICKER MODAL -->
+<div class="pl-modal-backdrop" *ngIf="showSlotModal" (click)="showSlotModal = false">
+  <div class="pl-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="pl-modal-head">
+      <div>
+        <span class="pl-eyebrow">Configuration des horaires</span>
+        <h3>Créneaux du {{ selectedDay?.dateStr }}</h3>
+      </div>
+      <button type="button" class="pl-close-btn" (click)="showSlotModal = false">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="pl-modal-meta">
+      <span class="hc-badge hc-badge-info">
+        <app-icon name="clock" [size]="13"></app-icon>
+        {{ slotDurationLabel }} par créneau
+      </span>
+      <span class="pl-drag-tip">Cliquez ou faites glisser pour sélectionner plusieurs créneaux</span>
+    </div>
+
+    <div class="pl-slots-grid" (mouseleave)="onDragEnd()" (mouseup)="onDragEnd()">
+      <div *ngFor="let slot of allSlots"
+           class="pl-slot-tile"
+           [class.selected]="isSlotSelected(slot)"
+           [class.disabled]="isSlotDisabled(slot)"
+           (mousedown)="onSlotMouseDown(slot, $event)"
+           (mouseenter)="onSlotMouseEnter(slot)"
+           (mouseup)="onDragEnd()"
+           (click)="$event.preventDefault()">
+        {{ slot }}
+      </div>
+    </div>
+
+    <div class="pl-modal-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="showSlotModal = false">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="saveSlots()">
+        <app-icon name="save" [size]="15"></app-icon>
+        <span>Enregistrer ({{ selectedSlots.length }} créneaux)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" *ngIf="toast" [class.toast-success]="toast.type === 'success'" [class.toast-error]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="17"></app-icon>
+  <span>{{ toast.message }}</span>
+</div>

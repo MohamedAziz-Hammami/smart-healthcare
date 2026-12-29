@@ -1,0 +1,256 @@
+<div class="profile-container">
+  <div *ngIf="toast" class="toast" [class.toast-success]="toast.type==='success'" [class.toast-error]="toast.type==='error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="16"></app-icon>
+    <span>{{ toast.message }}</span>
+  </div>
+
+  <!-- HERO BANNER -->
+  <div class="hc-card hero-banner">
+    <div class="hero-content">
+      <div class="hero-avatar">{{ getInitials() }}</div>
+      <div class="hero-text">
+        <h1 class="hero-name">{{ profil.nom || 'Patient' }}</h1>
+        <div class="hero-badges">
+          <span class="hc-badge hc-badge-info">{{ profil.role || 'PATIENT' }}</span>
+          <span class="hc-badge hc-badge-success">{{ profil.statut || 'ACTIF' }}</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="hc-btn hc-btn-primary" *ngIf="!editMode" (click)="startEdit()">
+          <app-icon name="edit" [size]="15"></app-icon>
+          <span>Modifier le profil</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-primary" *ngIf="editMode" (click)="requestSave()">
+          <app-icon name="save" [size]="15"></app-icon>
+          <span>Enregistrer</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-outline" *ngIf="editMode" (click)="cancelEdit()">
+          <span>Annuler</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BENTO GRID -->
+  <div class="bento-grid">
+    <!-- Personal Info -->
+    <div class="hc-card bento-card">
+      <div class="bento-header">
+        <div class="bento-icon-wrapper"><app-icon name="user" [size]="18"></app-icon></div>
+        <h3>Informations Personnelles</h3>
+      </div>
+
+      <div class="bento-body" *ngIf="!editMode">
+        <div class="info-block"><span class="info-label">Nom complet</span><span class="info-value">{{ profil.nom || '—' }}</span></div>
+        <div class="info-block"><span class="info-label">Email</span><span class="info-value">{{ profil.email || '—' }}</span></div>
+        <div class="info-block"><span class="info-label">Téléphone</span><span class="info-value">{{ profil.telephone || '—' }}</span></div>
+        <div class="info-block"><span class="info-label">Date de naissance</span><span class="info-value">{{ profil.dateNaissance || '—' }}</span></div>
+        <div class="info-block"><span class="info-label">Sexe biologique</span><span class="info-value">{{ profil.sexe || '—' }}</span></div>
+      </div>
+
+      <div class="bento-body edit-body" *ngIf="editMode">
+        <div class="hc-field">
+          <label>Nom complet</label>
+          <div class="hc-input-icon" (click)="isNameLocked() ? showNameLockedModal = true : null">
+            <input class="hc-input with-suffix" [(ngModel)]="editData.nom" [disabled]="isNameLocked()" [placeholder]="isNameLocked() ? 'Modification verrouillée' : 'Votre nom complet'" />
+            <span class="field-suffix-icon" *ngIf="isNameLocked()"><app-icon name="lock" [size]="15"></app-icon></span>
+          </div>
+          <div class="field-helper" *ngIf="!canEditName() && (profil.nameChangeCount || 0) < 3">
+            Modifié le {{ getLastChangeDate() }}. Disponible le {{ getNextChangeDate() }}.
+          </div>
+          <div class="field-helper locked" *ngIf="(profil.nameChangeCount || 0) >= 3">
+            Identité verrouillée définitivement (3/3).
+          </div>
+        </div>
+
+        <div class="hc-field">
+          <label>Téléphone</label>
+          <input class="hc-input" [(ngModel)]="editData.telephone" placeholder="Téléphone" />
+        </div>
+
+        <div class="hc-field">
+          <label>Date de naissance</label>
+          <div class="hc-input-icon">
+            <input class="hc-input with-suffix" type="date" [(ngModel)]="editData.dateNaissance" [disabled]="isFieldLocked('dateNaissance')" />
+            <span class="field-suffix-icon" *ngIf="isFieldLocked('dateNaissance')"><app-icon name="lock" [size]="15"></app-icon></span>
+          </div>
+        </div>
+
+        <div class="hc-field">
+          <label>Sexe biologique</label>
+          <select class="hc-select" [(ngModel)]="editData.sexe" [disabled]="isFieldLocked('sexe')">
+            <option value="">-- Sélectionner --</option>
+            <option value="Homme">Homme</option>
+            <option value="Femme">Femme</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medical Info -->
+    <div class="hc-card bento-card">
+      <div class="bento-header">
+        <div class="bento-icon-wrapper teal"><app-icon name="heart-pulse" [size]="18"></app-icon></div>
+        <h3>Données Médicales</h3>
+      </div>
+
+      <div class="bento-body" *ngIf="!editMode">
+        <div class="medical-grid">
+          <div class="medical-block">
+            <span class="medical-label">Groupe Sanguin</span>
+            <span class="medical-value blood-type">{{ profil.groupeSanguin || 'Non spécifié' }}</span>
+          </div>
+          <div class="medical-block">
+            <span class="medical-label">Adresse Domicilière</span>
+            <span class="medical-value">{{ profil.adresse || '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-body edit-body" *ngIf="editMode">
+        <div class="hc-field">
+          <label>Adresse Domicilière</label>
+          <input class="hc-input" [(ngModel)]="editData.adresse" placeholder="Adresse complète" />
+        </div>
+        <div class="hc-field">
+          <label>Groupe sanguin</label>
+          <select class="hc-select" [(ngModel)]="editData.groupeSanguin" [disabled]="isFieldLocked('groupeSanguin')">
+            <option value="">-- Sélectionner --</option>
+            <option value="A+">A+</option><option value="A-">A-</option>
+            <option value="B+">B+</option><option value="B-">B-</option>
+            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+            <option value="O+">O+</option><option value="O-">O-</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Identity Status -->
+    <div class="hc-card bento-card span-2" *ngIf="!editMode">
+      <div class="bento-header">
+        <div class="bento-icon-wrapper"><app-icon name="shield-check" [size]="18"></app-icon></div>
+        <h3>Statut d'Identité &amp; Sécurité</h3>
+      </div>
+      <div class="identity-status-row">
+        <div class="id-slots">
+          <div class="id-slot" *ngFor="let i of [1,2,3]; let idx = index" [class.used]="idx < (profil.nameChangeCount || 0)">
+            <app-icon *ngIf="idx < (profil.nameChangeCount || 0)" name="check" [size]="13"></app-icon>
+            <span *ngIf="idx >= (profil.nameChangeCount || 0)">{{ idx + 1 }}</span>
+          </div>
+          <span class="id-slots-label">{{ profil.nameChangeCount || 0 }}/3 modifications d'identité utilisées</span>
+        </div>
+
+        <span class="hc-badge" [ngClass]="{
+          'hc-badge-success': canEditName(),
+          'hc-badge-warning': !canEditName() && (profil.nameChangeCount || 0) < 3,
+          'hc-badge-error': (profil.nameChangeCount || 0) >= 3
+        }">
+          {{ canEditName() ? 'Modification disponible' : (profil.nameChangeCount || 0) < 3 ? 'Délai de sécurité (90j)' : 'Identité verrouillée' }}
+        </span>
+      </div>
+
+      <div class="security-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="openPasswordModal()">
+          <app-icon name="key" [size]="15"></app-icon>
+          <span>Modifier le mot de passe</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-danger" (click)="openDeleteModal()">
+          <app-icon name="trash" [size]="15"></app-icon>
+          <span>Supprimer le compte</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NAME CHANGE CONFIRM -->
+  <div class="modal-overlay" *ngIf="showNameConfirmModal" (click)="cancelNameChange()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="ncm-icon-wrap"><app-icon name="shield-check" [size]="24"></app-icon></div>
+      <h3>Changement d'identité</h3>
+      <p>Confirmation requise avant de modifier votre nom officiel.</p>
+      <div class="ncm-name-change">
+        <div><span>Actuelle :</span> <strong>{{ profil.nom }}</strong></div>
+        <app-icon name="arrow-right" [size]="16"></app-icon>
+        <div><span>Nouvelle :</span> <strong>{{ pendingEditData?.nom }}</strong></div>
+      </div>
+      <div class="ncm-warning">
+        <app-icon name="alert-triangle" [size]="16"></app-icon>
+        <span>Un délai de <strong>3 mois</strong> s'appliquera après cette modification ({{ getRemainingChanges() - 1 }} restante(s)).</span>
+      </div>
+      <div class="ncm-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="cancelNameChange()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="confirmNameChange()">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERAL SAVE CONFIRM -->
+  <div class="modal-overlay" *ngIf="showGeneralConfirmModal" (click)="cancelGeneralSave()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="ncm-icon-wrap"><app-icon name="save" [size]="24"></app-icon></div>
+      <h3>Enregistrer les modifications</h3>
+      <p>Voulez-vous enregistrer ces modifications dans votre profil médical ?</p>
+      <div class="ncm-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="cancelGeneralSave()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="confirmGeneralSave()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NAME LOCKED -->
+  <div class="modal-overlay" *ngIf="showNameLockedModal" (click)="closeNameLockedModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="ncm-icon-wrap warn"><app-icon name="lock" [size]="24"></app-icon></div>
+      <h3>Identité Sécurisée</h3>
+      <ng-container *ngIf="(profil.nameChangeCount || 0) < 3">
+        <div class="nlm-days">{{ getDaysUntilNextChange() }} jours restants</div>
+        <p>Un délai de 90 jours est requis entre chaque modification. Prochaine disponibilité : <strong>{{ getNextChangeDate() }}</strong>.</p>
+      </ng-container>
+      <ng-container *ngIf="(profil.nameChangeCount || 0) >= 3">
+        <p>Vous avez utilisé vos 3 modifications autorisées. Votre identité est verrouillée pour garantir la conformité médicale.</p>
+      </ng-container>
+      <div class="ncm-actions">
+        <button type="button" class="hc-btn hc-btn-primary" (click)="closeNameLockedModal()">Compris</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PASSWORD -->
+  <div class="modal-overlay" *ngIf="showPasswordModal" (click)="closePasswordModal()">
+    <div class="modal-box left" (click)="$event.stopPropagation()">
+      <h3>Changer le mot de passe</h3>
+      <div class="hc-field">
+        <label>Mot de passe actuel</label>
+        <input class="hc-input" [type]="showCurrentPassword ? 'text' : 'password'" [(ngModel)]="passwordData.currentPassword" placeholder="Mot de passe actuel" />
+      </div>
+      <div class="hc-field">
+        <label>Nouveau mot de passe</label>
+        <input class="hc-input" [type]="showNewPassword ? 'text' : 'password'" [(ngModel)]="passwordData.newPassword" placeholder="Nouveau mot de passe" />
+      </div>
+      <div class="hc-field">
+        <label>Confirmer le nouveau mot de passe</label>
+        <input class="hc-input" [type]="showConfirmPassword ? 'text' : 'password'" [(ngModel)]="passwordData.confirmPassword" placeholder="Confirmer" />
+      </div>
+      <div class="ncm-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closePasswordModal()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="savePassword()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DELETE -->
+  <div class="modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+    <div class="modal-box left" (click)="$event.stopPropagation()">
+      <h3 class="danger-title">Supprimer le compte</h3>
+      <p>Cette action est irréversible. Toutes vos données seront définitivement supprimées.</p>
+      <div class="hc-field">
+        <label>Confirmez avec votre mot de passe</label>
+        <input class="hc-input" [type]="showDeletePassword ? 'text' : 'password'" [(ngModel)]="deletePassword" placeholder="Mot de passe" />
+      </div>
+      <div class="ncm-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closeDeleteModal()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-danger" (click)="confirmDelete()">Supprimer définitivement</button>
+      </div>
+    </div>
+  </div>
+</div>

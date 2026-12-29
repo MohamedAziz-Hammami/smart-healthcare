@@ -1,0 +1,213 @@
+<div class="landing-page">
+  <!-- Top Navigation -->
+  <header class="landing-nav">
+    <div class="landing-container nav-inner">
+      <a class="brand-link" routerLink="/">
+        <span class="brand-mark">
+          <app-icon name="heart-pulse" [size]="20" [strokeWidth]="2"></app-icon>
+        </span>
+        <span class="brand-wordmark">
+          <span class="brand-title">Smart<strong>Healthcare</strong></span>
+          <span class="brand-sub">Digital Health Platform</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" [class.open]="mobileMenuOpen">
+        <a href="#features" (click)="mobileMenuOpen = false">Fonctionnalités</a>
+        <a href="#portals" (click)="mobileMenuOpen = false">Portails</a>
+        <a href="#security" (click)="mobileMenuOpen = false">Architecture & IA</a>
+        <a routerLink="/verify" (click)="mobileMenuOpen = false">Vérifier QR</a>
+      </nav>
+
+      <div class="nav-actions">
+        <ng-container *ngIf="!isLoggedIn; else loggedNav">
+          <button type="button" class="hc-btn hc-btn-ghost" (click)="goToAuth('login')">
+            Se connecter
+          </button>
+          <button type="button" class="hc-btn hc-btn-primary" (click)="goToAuth('signup')">
+            Créer un compte
+            <app-icon name="arrow-right" [size]="16"></app-icon>
+          </button>
+        </ng-container>
+        <ng-template #loggedNav>
+          <button type="button" class="hc-btn hc-btn-primary" (click)="goToDashboard()">
+            <app-icon name="layout-dashboard" [size]="16"></app-icon>
+            Mon espace{{ userName ? ' — ' + userName : '' }}
+          </button>
+        </ng-template>
+        <button type="button" class="mobile-toggle" (click)="mobileMenuOpen = !mobileMenuOpen" aria-label="Menu">
+          <app-icon [name]="mobileMenuOpen ? 'x' : 'menu'" [size]="20"></app-icon>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="landing-container hero-grid">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <app-icon name="shield-check" [size]="15"></app-icon>
+          <span>Plateforme de santé connectée &amp; pré-diagnostic IA</span>
+        </div>
+
+        <h1 class="hero-title">
+          La médecine digitale <span class="text-gradient">claire, fiable et coordonnée</span>.
+        </h1>
+
+        <p class="hero-description">
+          SmartHealthcare réunit patients, médecins et administration clinique dans un environnement unifié :
+          prise de rendez-vous en temps réel, dossiers médicaux structurés, ordonnances PDF et orientation intelligente par IA.
+        </p>
+
+        <div class="hero-cta">
+          <button type="button" class="hc-btn hc-btn-primary btn-lg" (click)="isLoggedIn ? goToDashboard() : goToAuth('signup')">
+            <app-icon [name]="isLoggedIn ? 'layout-dashboard' : 'user-plus'" [size]="18"></app-icon>
+            {{ isLoggedIn ? 'Accéder à mon tableau de bord' : 'Commencer gratuitement' }}
+          </button>
+          <button type="button" class="hc-btn hc-btn-outline btn-lg" (click)="goToAuth('login')">
+            <app-icon name="log-in" [size]="18"></app-icon>
+            Espace membre
+          </button>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric-item">
+            <span class="metric-value">16+</span>
+            <span class="metric-label">Spécialités médicales</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-value">41</span>
+            <span class="metric-label">Pathologies analysées par IA</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-value">100%</span>
+            <span class="metric-label">Praticiens vérifiés</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-card-frame">
+          <app-medical-illustration variant="hero"></app-medical-illustration>
+          <div class="hero-floating-pill">
+            <span class="pill-dot"></span>
+            <div>
+              <strong>Moteur IA actif</strong>
+              <span>132 symptômes analysés en temps réel</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Grid -->
+  <section id="features" class="features-section">
+    <div class="landing-container">
+      <div class="section-head">
+        <span class="section-tag">Capacités cliniques</span>
+        <h2>Conçu pour la précision médicale et la simplicité d’usage</h2>
+        <p>Chaque module est pensé pour fluidifier le parcours de soins, de la première évaluation jusqu’au suivi de prescription.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card hc-card hc-card-hover" *ngFor="let feat of features">
+          <div class="feature-icon" [class.icon-teal]="feat.tone === 'teal'">
+            <app-icon [name]="feat.icon" [size]="22"></app-icon>
+          </div>
+          <h3>{{ feat.title }}</h3>
+          <p>{{ feat.description }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Role Portals -->
+  <section id="portals" class="portals-section">
+    <div class="landing-container">
+      <div class="section-head">
+        <span class="section-tag">Écosystème unifié</span>
+        <h2>Trois portails dédiés, un seul dossier de confiance</h2>
+        <p>Une interface adaptée à chaque rôle pour garantir confidentialité, réactivité et clarté opérationnelle.</p>
+      </div>
+
+      <div class="portals-grid">
+        <div class="portal-card hc-card hc-card-hover" *ngFor="let portal of portals">
+          <div class="portal-header">
+            <div class="portal-icon">
+              <app-icon [name]="portal.icon" [size]="22"></app-icon>
+            </div>
+            <div>
+              <h3>{{ portal.role }}</h3>
+              <p class="portal-sub">{{ portal.subtitle }}</p>
+            </div>
+          </div>
+          <ul class="portal-list">
+            <li *ngFor="let point of portal.points">
+              <app-icon name="check-circle" [size]="16" class="check-icon"></app-icon>
+              <span>{{ point }}</span>
+            </li>
+          </ul>
+          <button type="button" class="hc-btn hc-btn-outline portal-btn" (click)="goToAuth($any(portal.tab))">
+            <span>{{ portal.cta }}</span>
+            <app-icon name="chevron-right" [size]="16"></app-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security & AI Banner -->
+  <section id="security" class="trust-section">
+    <div class="landing-container">
+      <div class="trust-banner">
+        <div class="trust-content">
+          <span class="trust-badge">
+            <app-icon name="lock" [size]="14"></app-icon>
+            Sécurité &amp; Contrôle d’accès JWT
+          </span>
+          <h2>Un environnement médical sécurisé et transparent</h2>
+          <p>
+            Authentification chiffrée BCrypt, séparation stricte des rôles Patient, Médecin et Administrateur,
+            et vérification des justificatifs médicaux avant activation des praticiens.
+          </p>
+        </div>
+        <div class="trust-actions">
+          <button type="button" class="hc-btn hc-btn-secondary btn-lg" (click)="goToAuth('signup')">
+            Créer un compte
+            <app-icon name="arrow-right" [size]="16"></app-icon>
+          </button>
+          <button type="button" class="hc-btn trust-ghost-btn btn-lg" (click)="goToAuth('login')">
+            Se connecter
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <div class="landing-container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark small">
+          <app-icon name="heart-pulse" [size]="16" [strokeWidth]="2"></app-icon>
+        </span>
+        <div>
+          <strong>SmartHealthcare</strong>
+          <span>Plateforme de gestion médicale intelligente</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="#features">Fonctionnalités</a>
+        <a href="#portals">Portails</a>
+        <a routerLink="/login">Connexion</a>
+      </div>
+      <div class="footer-copy">
+        © 2026 SmartHealthcare. Tous droits réservés.
+      </div>
+    </div>
+  </footer>
+</div>

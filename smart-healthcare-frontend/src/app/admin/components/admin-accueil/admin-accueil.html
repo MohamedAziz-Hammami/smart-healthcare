@@ -1,0 +1,290 @@
+<div class="adm-home">
+  <!-- Welcome Hero Banner -->
+  <section class="hc-card adm-hero">
+    <div class="adm-hero-body">
+      <div class="adm-hero-pills">
+        <span class="adm-live-pill">
+          <span class="adm-live-dot"></span>
+          Plateforme opérationnelle
+        </span>
+        <span class="adm-refresh-pill">
+          <app-icon name="clock" [size]="13"></app-icon>
+          Actualisé à {{ lastRefresh | date:'HH:mm' }}
+        </span>
+      </div>
+      <h2>Supervision générale de la plateforme</h2>
+      <p>Pilotez les validations médecins, la charge par spécialité et les indicateurs de rendez-vous en temps réel.</p>
+      <div class="adm-quick-actions">
+        <button type="button" class="hc-btn hc-btn-primary" (click)="goTo('pending')">
+          <app-icon name="user-check" [size]="16"></app-icon>
+          <span>Demandes médecins</span>
+          <span class="adm-btn-count" *ngIf="(stats?.pendingMedecins ?? 0) > 0">{{ stats?.pendingMedecins }}</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-outline" (click)="goTo('supervision-rdv')">
+          <app-icon name="calendar" [size]="16"></app-icon>
+          <span>Supervision RDV</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-outline" (click)="goTo('rapports')">
+          <app-icon name="download" [size]="16"></app-icon>
+          <span>Rapports PDF</span>
+        </button>
+      </div>
+    </div>
+    <div class="adm-hero-summary">
+      <div class="adm-summary-ring">
+        <span class="adm-ring-val">{{ confirmRate }}%</span>
+        <span class="adm-ring-lbl">Confirmés</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Row 1: Primary Platform KPIs -->
+  <section class="adm-kpi-grid">
+    <div class="hc-card hc-card-hover adm-kpi-card adm-clickable" (click)="goTo('users')">
+      <div class="adm-kpi-top">
+        <span class="adm-kpi-label">Total utilisateurs</span>
+        <span class="adm-kpi-icon ic-blue"><app-icon name="users" [size]="18"></app-icon></span>
+      </div>
+      <div class="adm-kpi-value">{{ stats?.totalUsers ?? 0 }}</div>
+      <div class="adm-kpi-foot">Tous comptes confondus</div>
+    </div>
+
+    <div class="hc-card hc-card-hover adm-kpi-card">
+      <div class="adm-kpi-top">
+        <span class="adm-kpi-label">Patients</span>
+        <span class="adm-kpi-icon ic-teal"><app-icon name="heart-pulse" [size]="18"></app-icon></span>
+      </div>
+      <div class="adm-kpi-value">{{ stats?.totalPatients ?? 0 }}</div>
+      <div class="adm-kpi-foot">Comptes patients actifs</div>
+    </div>
+
+    <div class="hc-card hc-card-hover adm-kpi-card adm-clickable" (click)="goTo('users')">
+      <div class="adm-kpi-top">
+        <span class="adm-kpi-label">Médecins validés</span>
+        <span class="adm-kpi-icon ic-success"><app-icon name="stethoscope" [size]="18"></app-icon></span>
+      </div>
+      <div class="adm-kpi-value">{{ stats?.totalMedecins ?? 0 }}</div>
+      <div class="adm-kpi-foot">Praticiens en exercice</div>
+    </div>
+
+    <div class="hc-card hc-card-hover adm-kpi-card adm-clickable"
+         [class.adm-kpi-alert]="(stats?.pendingMedecins ?? 0) > 0"
+         (click)="goTo('pending')">
+      <div class="adm-kpi-top">
+        <span class="adm-kpi-label">Demandes en attente</span>
+        <span class="adm-kpi-icon" [ngClass]="(stats?.pendingMedecins ?? 0) > 0 ? 'ic-warn' : 'ic-success'">
+          <app-icon [name]="(stats?.pendingMedecins ?? 0) > 0 ? 'clock' : 'check-circle'" [size]="18"></app-icon>
+        </span>
+      </div>
+      <div class="adm-kpi-value" [class.val-warn]="(stats?.pendingMedecins ?? 0) > 0">{{ stats?.pendingMedecins ?? 0 }}</div>
+      <div class="adm-kpi-foot">
+        {{ (stats?.pendingMedecins ?? 0) > 0 ? 'Cliquer pour valider' : 'Toutes les demandes traitées' }}
+      </div>
+    </div>
+  </section>
+
+  <!-- Row 2: Appointments Strip -->
+  <section class="adm-kpi-grid">
+    <div class="hc-card adm-mini-kpi">
+      <span class="adm-kpi-icon ic-blue"><app-icon name="calendar" [size]="17"></app-icon></span>
+      <div>
+        <div class="adm-mini-val">{{ stats?.totalRdv ?? 0 }}</div>
+        <div class="adm-mini-lbl">Total RDV</div>
+      </div>
+    </div>
+
+    <div class="hc-card adm-mini-kpi">
+      <span class="adm-kpi-icon ic-teal"><app-icon name="calendar-clock" [size]="17"></app-icon></span>
+      <div>
+        <div class="adm-mini-val">{{ stats?.rdvToday ?? 0 }}</div>
+        <div class="adm-mini-lbl">RDV aujourd'hui</div>
+      </div>
+    </div>
+
+    <div class="hc-card adm-mini-kpi">
+      <span class="adm-kpi-icon ic-success"><app-icon name="calendar-check" [size]="17"></app-icon></span>
+      <div>
+        <div class="adm-mini-val val-success">{{ stats?.rdvConfirmes ?? 0 }}</div>
+        <div class="adm-mini-lbl">Confirmés</div>
+      </div>
+    </div>
+
+    <div class="hc-card adm-mini-kpi">
+      <span class="adm-kpi-icon ic-warn"><app-icon name="clock" [size]="17"></app-icon></span>
+      <div>
+        <div class="adm-mini-val val-warn">{{ stats?.rdvEnAttente ?? 0 }}</div>
+        <div class="adm-mini-lbl">En attente</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Row 3: Interactive Charts -->
+  <section class="adm-grid-2">
+    <div class="hc-card adm-panel">
+      <div class="adm-panel-head">
+        <div>
+          <h3>RDV par spécialité</h3>
+          <p>Répartition des consultations par pôle médical</p>
+        </div>
+        <button type="button" class="hc-btn hc-btn-ghost adm-link-btn" (click)="goTo('specialites')">
+          <span>Gérer</span>
+          <app-icon name="chevron-right" [size]="14"></app-icon>
+        </button>
+      </div>
+
+      <div *ngIf="(rdvBySpecialite || []).length === 0" class="adm-empty">
+        <app-icon name="bar-chart" [size]="24"></app-icon>
+        <p>Aucune donnée par spécialité disponible</p>
+      </div>
+
+      <div class="adm-chart-box" *ngIf="(rdvBySpecialite || []).length > 0">
+        <canvas #specBarCanvas></canvas>
+      </div>
+    </div>
+
+    <div class="hc-card adm-panel">
+      <div class="adm-panel-head">
+        <div>
+          <h3>Statut des rendez-vous</h3>
+          <p>Proportion des confirmations et demandes en cours</p>
+        </div>
+        <span class="hc-badge hc-badge-info">{{ stats?.totalRdv ?? 0 }} RDV</span>
+      </div>
+
+      <div *ngIf="(stats?.totalRdv ?? 0) === 0" class="adm-empty">
+        <app-icon name="calendar" [size]="24"></app-icon>
+        <p>Aucun rendez-vous enregistré</p>
+      </div>
+
+      <div class="adm-donut-layout" *ngIf="(stats?.totalRdv ?? 0) > 0">
+        <div class="adm-donut-wrap">
+          <canvas #rdvStatusCanvas></canvas>
+          <div class="adm-donut-center">
+            <strong>{{ stats?.totalRdv ?? 0 }}</strong>
+            <span>TOTAL</span>
+          </div>
+        </div>
+        <div class="adm-donut-legend">
+          <div class="adm-legend-item">
+            <span class="adm-dot dot-success"></span>
+            <span class="adm-leg-lbl">Confirmés</span>
+            <strong>{{ stats?.rdvConfirmes ?? 0 }}</strong>
+          </div>
+          <div class="adm-legend-item">
+            <span class="adm-dot dot-warn"></span>
+            <span class="adm-leg-lbl">En attente</span>
+            <strong>{{ stats?.rdvEnAttente ?? 0 }}</strong>
+          </div>
+          <div class="adm-legend-item">
+            <span class="adm-dot dot-muted"></span>
+            <span class="adm-leg-lbl">Autres / Annulés</span>
+            <strong>{{ otherRdvCount }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Row 4: Top Medecins & Recent Activity -->
+  <section class="adm-grid-2">
+    <div class="hc-card adm-panel">
+      <div class="adm-panel-head">
+        <div>
+          <h3>Praticiens les plus actifs</h3>
+          <p>Classement par volume de patients et consultations</p>
+        </div>
+        <button type="button" class="hc-btn hc-btn-ghost adm-link-btn" (click)="goTo('users')">
+          <span>Annuaire</span>
+          <app-icon name="chevron-right" [size]="14"></app-icon>
+        </button>
+      </div>
+
+      <div *ngIf="(topMedecins || []).length === 0" class="adm-empty">
+        <app-icon name="award" [size]="24"></app-icon>
+        <p>Aucun classement disponible</p>
+      </div>
+
+      <div class="adm-top-list" *ngIf="(topMedecins || []).length > 0">
+        <div class="adm-top-item" *ngFor="let doc of topMedecins; let i = index">
+          <div class="adm-rank" [class.rank-1]="i === 0" [class.rank-2]="i === 1" [class.rank-3]="i === 2">
+            {{ i + 1 }}
+          </div>
+          <div class="adm-item-avatar">{{ getInitials(doc.nom) }}</div>
+          <div class="adm-item-info">
+            <strong>Dr. {{ doc.nom }}</strong>
+            <span>{{ doc.specialite || 'Médecin' }}</span>
+          </div>
+          <div class="adm-top-metrics">
+            <span class="hc-badge hc-badge-teal">{{ doc.totalPatients }} patients</span>
+            <span class="hc-badge hc-badge-info">{{ doc.totalRdv }} RDV</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hc-card adm-panel">
+      <div class="adm-panel-head">
+        <div>
+          <h3>Activité récente</h3>
+          <p>Derniers utilisateurs inscrits ou mis à jour</p>
+        </div>
+        <button type="button" class="hc-btn hc-btn-ghost adm-link-btn" (click)="goTo('users')">
+          <span>Voir tout</span>
+          <app-icon name="chevron-right" [size]="14"></app-icon>
+        </button>
+      </div>
+
+      <div *ngIf="(recentActivity || []).length === 0" class="adm-empty">
+        <app-icon name="activity" [size]="24"></app-icon>
+        <p>Aucune activité récente</p>
+      </div>
+
+      <div class="adm-act-list" *ngIf="(recentActivity || []).length > 0">
+        <div class="adm-act-item" *ngFor="let a of recentActivity">
+          <div class="adm-item-avatar av-soft">{{ getInitials(a.nom) }}</div>
+          <div class="adm-item-info">
+            <strong>{{ a.nom }}</strong>
+            <span>{{ a.email }}</span>
+          </div>
+          <div class="adm-act-badges">
+            <span class="hc-badge" [ngClass]="getRoleBadgeClass(a.role)">
+              <app-icon [name]="getRoleIcon(a.role)" [size]="12"></app-icon>
+              {{ a.role }}
+            </span>
+            <span class="hc-badge" [ngClass]="getStatutBadgeClass(a.statut)">
+              <app-icon [name]="getStatutIcon(a.statut)" [size]="12"></app-icon>
+              {{ a.statut }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Urgent Pending Requests Alert Card -->
+  <section class="hc-card adm-urgent-card" *ngIf="(pendingDoctors || []).length > 0">
+    <div class="adm-panel-head">
+      <div class="adm-urgent-title">
+        <span class="adm-kpi-icon ic-warn"><app-icon name="user-plus" [size]="18"></app-icon></span>
+        <div>
+          <h3>Inscriptions médecins en attente</h3>
+          <p>{{ pendingDoctors.length }} dossier(s) nécessitent votre validation</p>
+        </div>
+      </div>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="goTo('pending')">
+        <span>Traiter ({{ pendingDoctors.length }})</span>
+        <app-icon name="arrow-right" [size]="15"></app-icon>
+      </button>
+    </div>
+
+    <div class="adm-pending-preview">
+      <div class="adm-pending-chip" *ngFor="let d of pendingDoctors.slice(0, 3)">
+        <div class="adm-item-avatar">{{ getInitials(d.nom) }}</div>
+        <div class="adm-item-info">
+          <strong>Dr. {{ d.nom }}</strong>
+          <span>{{ d.specialite }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

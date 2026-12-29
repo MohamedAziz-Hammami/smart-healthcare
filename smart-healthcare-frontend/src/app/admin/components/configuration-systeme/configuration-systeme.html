@@ -1,0 +1,228 @@
+<div class="cfg-page">
+  <div class="hc-card cfg-header">
+    <div class="cfg-title-row">
+      <span class="cfg-title-ic"><app-icon name="settings" [size]="20"></app-icon></span>
+      <div>
+        <h2>Configuration système</h2>
+        <p>Paramètres généraux de fonctionnement et politiques de rendez-vous</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cfg-grid">
+    <!-- Section 1: Rules & Limits -->
+    <div class="hc-card cfg-card">
+      <div class="cfg-card-head">
+        <span class="cfg-card-ic ic-blue"><app-icon name="calendar" [size]="17"></app-icon></span>
+        <h3>Règles des rendez-vous &amp; limites</h3>
+      </div>
+
+      <div class="cfg-group">
+        <div class="cfg-label-row">
+          <label>Délai d'annulation minimum</label>
+          <span class="hc-badge hc-badge-info">{{ config.delaiAnnulation }}h</span>
+        </div>
+        <input type="range" [(ngModel)]="config.delaiAnnulation" min="1" max="72" class="cfg-range">
+        <div class="cfg-pills">
+          <button type="button" (click)="setDelaiAnnulation(12)" [class.active]="config.delaiAnnulation === 12">12h</button>
+          <button type="button" (click)="setDelaiAnnulation(24)" [class.active]="config.delaiAnnulation === 24">24h</button>
+          <button type="button" (click)="setDelaiAnnulation(48)" [class.active]="config.delaiAnnulation === 48">48h</button>
+        </div>
+        <p class="cfg-hint">Délai limite avant lequel un patient peut annuler son rendez-vous.</p>
+      </div>
+
+      <div class="cfg-group">
+        <div class="cfg-label-row">
+          <label>Délai avant réservation</label>
+          <span class="hc-badge hc-badge-info">{{ config.delaiAvantPriseRdv }}h</span>
+        </div>
+        <input type="range" [(ngModel)]="config.delaiAvantPriseRdv" min="0" max="72" step="2" class="cfg-range">
+        <div class="cfg-pills">
+          <button type="button" (click)="setDelaiPrise(0)" [class.active]="config.delaiAvantPriseRdv === 0">Immédiat</button>
+          <button type="button" (click)="setDelaiPrise(2)" [class.active]="config.delaiAvantPriseRdv === 2">2h</button>
+          <button type="button" (click)="setDelaiPrise(12)" [class.active]="config.delaiAvantPriseRdv === 12">12h</button>
+          <button type="button" (click)="setDelaiPrise(24)" [class.active]="config.delaiAvantPriseRdv === 24">24h</button>
+        </div>
+        <p class="cfg-hint">Empêche les réservations à la toute dernière minute.</p>
+      </div>
+
+      <div class="cfg-divider"></div>
+
+      <div class="cfg-group">
+        <div class="cfg-label-row">
+          <label>Limite de RDV actifs par patient</label>
+          <span class="hc-badge hc-badge-teal">{{ config.maxRdvActifsPatient }} RDV</span>
+        </div>
+        <div class="cfg-pills">
+          <button type="button" (click)="setActifs(1)" [class.active]="config.maxRdvActifsPatient === 1">1 RDV</button>
+          <button type="button" (click)="setActifs(2)" [class.active]="config.maxRdvActifsPatient === 2">2 RDV</button>
+          <button type="button" (click)="setActifs(3)" [class.active]="config.maxRdvActifsPatient === 3">3 RDV</button>
+          <button type="button" (click)="setActifs(5)" [class.active]="config.maxRdvActifsPatient === 5">5 RDV</button>
+        </div>
+        <p class="cfg-hint">Politique anti-abus limitant le nombre de rendez-vous simultanés par patient.</p>
+      </div>
+    </div>
+
+    <!-- Section 2: Hours & Slots -->
+    <div class="hc-card cfg-card">
+      <div class="cfg-card-head">
+        <span class="cfg-card-ic ic-teal"><app-icon name="clock" [size]="17"></app-icon></span>
+        <h3>Horaires de la clinique</h3>
+      </div>
+
+      <div class="cfg-time-row">
+        <div class="cfg-group">
+          <label class="cfg-lbl">Heure d'ouverture</label>
+          <input type="time" [(ngModel)]="config.heureOuverture" class="hc-input">
+        </div>
+        <div class="cfg-group">
+          <label class="cfg-lbl">Heure de fermeture</label>
+          <input type="time" [(ngModel)]="config.heureFermeture" class="hc-input">
+        </div>
+      </div>
+
+      <div class="cfg-error-banner" *ngIf="!isTimeValid()">
+        <app-icon name="alert-triangle" [size]="15"></app-icon>
+        <span>L'heure de fermeture doit être après l'heure d'ouverture.</span>
+      </div>
+
+      <div class="cfg-group">
+        <label class="cfg-lbl">Jours actifs</label>
+        <div class="cfg-days-grid">
+          <label class="cfg-day-chip" *ngFor="let day of days" [class.checked]="config.joursActifs[day.key]">
+            <input type="checkbox" [(ngModel)]="config.joursActifs[day.key]">
+            <span>{{ day.label }}</span>
+          </label>
+        </div>
+        <p class="cfg-hint">Les médecins ne pourront configurer des disponibilités qu'entre ces horaires et jours.</p>
+      </div>
+
+      <div class="cfg-divider"></div>
+
+      <div class="cfg-group">
+        <div class="cfg-label-row">
+          <label>Durée standard des créneaux</label>
+          <span class="hc-badge hc-badge-info">{{ config.dureeCreneau }} min</span>
+        </div>
+        <div class="cfg-pills">
+          <button type="button" *ngFor="let duration of durations"
+                  [class.active]="config.dureeCreneau === duration"
+                  (click)="config.dureeCreneau = duration">
+            {{ duration }} min
+          </button>
+        </div>
+        <p class="cfg-hint">Affecte le découpage des créneaux lors de la prise de rendez-vous.</p>
+      </div>
+    </div>
+
+    <!-- Section 3: Absence Sanctions -->
+    <div class="hc-card cfg-card">
+      <div class="cfg-card-head">
+        <span class="cfg-card-ic ic-error"><app-icon name="shield-alert" [size]="17"></app-icon></span>
+        <h3>Sanctions d'absence</h3>
+      </div>
+
+      <div class="cfg-group">
+        <div class="cfg-label-row">
+          <label>Tolérance d'absences</label>
+          <span class="hc-badge hc-badge-error">{{ config.sanctionsAbsence || 3 }} absences</span>
+        </div>
+        <div class="cfg-pills">
+          <button type="button" (click)="config.sanctionsAbsence = 1" [class.active]="config.sanctionsAbsence === 1">1</button>
+          <button type="button" (click)="config.sanctionsAbsence = 2" [class.active]="config.sanctionsAbsence === 2">2</button>
+          <button type="button" (click)="config.sanctionsAbsence = 3" [class.active]="config.sanctionsAbsence === 3">3</button>
+          <button type="button" (click)="config.sanctionsAbsence = 5" [class.active]="config.sanctionsAbsence === 5">5</button>
+        </div>
+        <p class="cfg-hint">Nombre d'absences non justifiées avant suspension temporaire du compte.</p>
+      </div>
+
+      <div class="cfg-group">
+        <div class="cfg-label-row">
+          <label>Durée de la sanction</label>
+          <span class="hc-badge hc-badge-warning">{{ config.dureeBlocageAbsence || 6 }} mois</span>
+        </div>
+        <div class="cfg-pills">
+          <button type="button" (click)="config.dureeBlocageAbsence = 1" [class.active]="config.dureeBlocageAbsence === 1">1 mois</button>
+          <button type="button" (click)="config.dureeBlocageAbsence = 3" [class.active]="config.dureeBlocageAbsence === 3">3 mois</button>
+          <button type="button" (click)="config.dureeBlocageAbsence = 6" [class.active]="config.dureeBlocageAbsence === 6">6 mois</button>
+          <button type="button" (click)="config.dureeBlocageAbsence = 12" [class.active]="config.dureeBlocageAbsence === 12">12 mois</button>
+        </div>
+        <p class="cfg-hint">Période pendant laquelle le patient ne pourra plus réserver de rendez-vous.</p>
+      </div>
+    </div>
+
+    <!-- Section 4: Maintenance Mode -->
+    <div class="hc-card cfg-card" [class.cfg-maint-active]="config.modeMaintenance">
+      <div class="cfg-card-head">
+        <span class="cfg-card-ic ic-warn"><app-icon name="sliders" [size]="17"></app-icon></span>
+        <h3>Mode maintenance</h3>
+      </div>
+
+      <div class="cfg-group">
+        <label class="cfg-switch-row">
+          <input type="checkbox" class="cfg-switch-input" [(ngModel)]="config.modeMaintenance">
+          <span class="cfg-switch-track"></span>
+          <span class="cfg-switch-lbl">Activer le mode maintenance</span>
+        </label>
+      </div>
+
+      <div class="cfg-group" *ngIf="config.modeMaintenance">
+        <div class="cfg-maint-banner">
+          <app-icon name="alert-triangle" [size]="16"></app-icon>
+          <span>Les patients et médecins verront ce message à la connexion et ne pourront pas accéder à la plateforme.</span>
+        </div>
+        <label class="cfg-lbl">Message affiché aux utilisateurs</label>
+        <textarea [(ngModel)]="config.messageMaintenance" class="hc-textarea" rows="3"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="cfg-actions-bar">
+    <button type="button" class="hc-btn hc-btn-outline" (click)="resetConfig()">
+      <app-icon name="refresh" [size]="15"></app-icon>
+      <span>Réinitialiser par défaut</span>
+    </button>
+    <button type="button" class="hc-btn hc-btn-primary" (click)="saveConfig()" [disabled]="!isTimeValid() || isSaving">
+      <app-icon name="save" [size]="15"></app-icon>
+      <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer la configuration' }}</span>
+    </button>
+  </div>
+
+  <div class="hc-card cfg-rgpd">
+    <span class="cfg-card-ic ic-teal"><app-icon name="shield-check" [size]="17"></app-icon></span>
+    <span>Ces paramètres sont stockés globalement. Aucune donnée personnelle n'est concernée.</span>
+  </div>
+
+  <div class="toast" *ngIf="toast"
+       [class.toast-success]="toast.type === 'success'"
+       [class.toast-error]="toast.type === 'error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="17"></app-icon>
+    <span>{{ toast.message }}</span>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="cfg-modal-overlay" *ngIf="confirmModal" (click)="closeConfirmModal()">
+    <div class="cfg-confirm-modal" (click)="$event.stopPropagation()">
+      <div class="cfg-confirm-ic">
+        <app-icon [name]="confirmModal.icon" [size]="22"></app-icon>
+      </div>
+      <h3>{{ confirmModal.title }}</h3>
+      <p>{{ confirmModal.message }}</p>
+
+      <div class="cfg-changes-list" *ngIf="confirmModal.details && confirmModal.details.length > 0">
+        <h4>Modifications détectées :</h4>
+        <ul>
+          <li *ngFor="let detail of confirmModal.details">
+            <app-icon name="chevron-right" [size]="14"></app-icon>
+            <span>{{ detail }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="cfg-modal-actions">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closeConfirmModal()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="confirmModal.onConfirm()">Confirmer</button>
+      </div>
+    </div>
+  </div>
+</div>

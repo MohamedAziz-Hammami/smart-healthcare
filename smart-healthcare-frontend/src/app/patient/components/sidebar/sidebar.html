@@ -1,0 +1,44 @@
+<aside class="hc-sidebar" [class.open]="isOpen">
+  <div class="hc-sidebar-portal-card">
+    <div class="hc-sidebar-portal-icon">
+      <app-icon name="stethoscope" [size]="18"></app-icon>
+    </div>
+    <div>
+      <div class="hc-sidebar-portal-title">Portail Patient</div>
+      <div class="hc-sidebar-portal-sub">Suivi &amp; consultations</div>
+    </div>
+  </div>
+
+  <div class="hc-sidebar-label">Navigation</div>
+
+  <div class="hc-nav-item"
+       *ngFor="let item of menuItems"
+       [class.active]="activeSection === item.id"
+       (click)="selectSection(item.id)">
+    <app-icon [name]="item.icon" [size]="18"></app-icon>
+    <span>{{ item.label }}</span>
+    <span class="hc-nav-badge" *ngIf="item.id === 'messagerie' && unreadChatCount > 0">
+      {{ unreadChatCount > 99 ? '99+' : unreadChatCount }}
+    </span>
+  </div>
+
+  <div class="hc-sidebar-spacer"></div>
+  <div class="hc-sidebar-divider"></div>
+  <div class="hc-sidebar-label">Compte</div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'profile'" (click)="selectSection('profile')">
+    <app-icon name="settings" [size]="18"></app-icon>
+    <span>Mon Profil</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'notifications'" (click)="selectSection('notifications')">
+    <app-icon name="bell" [size]="18"></app-icon>
+    <span>Notifications</span>
+    <span class="hc-nav-badge" *ngIf="unreadCount > 0">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+  </div>
+
+  <div class="hc-nav-item logout" (click)="selectSection('logout')">
+    <app-icon name="log-out" [size]="18"></app-icon>
+    <span>Déconnexion</span>
+  </div>
+</aside>

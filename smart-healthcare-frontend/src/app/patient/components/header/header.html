@@ -1,0 +1,75 @@
+<header class="hc-topbar">
+  <div class="hc-topbar-left">
+    <button type="button" class="hc-menu-toggle" (click)="showDropdown = false; toggleSidebar.emit()" aria-label="Ouvrir le menu">
+      <app-icon name="menu" [size]="20"></app-icon>
+    </button>
+    <div class="hc-topbar-brand">
+      <div class="hc-topbar-mark">
+        <app-icon name="heart-pulse" [size]="19" [strokeWidth]="2"></app-icon>
+      </div>
+      <div class="hc-topbar-title">
+        <h1>SmartHealthcare</h1>
+        <span class="hc-topbar-role-pill">Espace Patient</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hc-topbar-right">
+    <div class="hc-notif-wrap">
+      <button type="button" class="hc-icon-btn" (click)="toggleDropdown()" aria-label="Notifications">
+        <app-icon name="bell" [size]="18"></app-icon>
+        <span class="hc-notif-count" *ngIf="unreadCount > 0">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+      </button>
+
+      <div class="hc-notif-dropdown" *ngIf="showDropdown">
+        <div class="hc-notif-drop-head">
+          <h3>
+            <app-icon name="bell" [size]="15"></app-icon>
+            <span>Notifications</span>
+          </h3>
+          <div class="hc-notif-drop-actions">
+            <span class="hc-drop-action" (click)="markAllAsRead()" *ngIf="unreadCount > 0">
+              <app-icon name="check" [size]="13"></app-icon>
+              Tout lire
+            </span>
+            <span class="hc-drop-action" (click)="onNotifClick()">
+              Voir tout
+              <app-icon name="chevron-right" [size]="13"></app-icon>
+            </span>
+          </div>
+        </div>
+
+        <div class="hc-notif-drop-list">
+          <div *ngIf="notifications.length === 0" class="hc-notif-drop-empty">
+            Aucune notification
+          </div>
+          <div class="hc-notif-drop-item"
+               *ngFor="let notif of notifications"
+               [class.unread]="!notif.lu"
+               (click)="onNotifClick()">
+            <div class="hc-notif-drop-ic">
+              <app-icon [name]="getTypeIcon(notif.type)" [size]="16"></app-icon>
+            </div>
+            <div class="hc-notif-drop-body">
+              <div class="hc-notif-drop-title">{{ notif.titre }}</div>
+              <div class="hc-notif-drop-msg">{{ notif.message }}</div>
+              <div class="hc-notif-drop-time">{{ formatDate(notif.dateEnvoi) }}</div>
+            </div>
+            <div class="nc-unread-dot" *ngIf="!notif.lu"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hc-user-chip" (click)="onProfileClick()">
+      <div class="hc-user-avatar">{{ getInitials() }}</div>
+      <div class="hc-user-meta">
+        <span class="hc-user-name">{{ userName }}</span>
+        <span class="hc-user-role">Patient</span>
+      </div>
+      <app-icon name="chevron-right" [size]="14"></app-icon>
+    </div>
+  </div>
+</header>
+
+<div class="hc-drop-overlay" *ngIf="showDropdown" (click)="showDropdown = false"></div>

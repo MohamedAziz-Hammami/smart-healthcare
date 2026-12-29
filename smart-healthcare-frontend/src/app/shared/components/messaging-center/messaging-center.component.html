@@ -1,0 +1,382 @@
+<div class="mc-shell" [class.mobile-thread-open]="mobileThreadOpen">
+  <!-- LEFT PANE: Conversations & Available Doctors/Patients -->
+  <aside class="mc-sidebar">
+    <div class="mc-sidebar-head">
+      <div class="mc-title-row">
+        <div>
+          <span class="mc-eyebrow">ESPACE SÉCURISÉ</span>
+          <h2>Messagerie</h2>
+        </div>
+        <span class="mc-ws-pill" [class.online]="wsConnected">
+          <span class="mc-ws-dot"></span>
+          <span>{{ wsConnected ? 'Temps réel' : 'Connexion...' }}</span>
+        </span>
+      </div>
+
+      <div class="mc-mode-tabs">
+        <button type="button"
+                class="mc-tab"
+                [class.active]="leftTab === 'conversations'"
+                (click)="leftTab = 'conversations'">
+          <app-icon name="message-square" [size]="14"></app-icon>
+          <span>Discussions</span>
+          <span class="mc-tab-badge" *ngIf="totalUnread > 0">{{ totalUnread }}</span>
+        </button>
+
+        <button type="button"
+                class="mc-tab"
+                [class.active]="leftTab === 'directory'"
+                (click)="leftTab = 'directory'">
+          <app-icon [name]="role === 'PATIENT' ? 'stethoscope' : 'users'" [size]="14"></app-icon>
+          <span>{{ role === 'PATIENT' ? 'Médecins' : 'Patients' }}</span>
+        </button>
+      </div>
+
+      <div class="mc-search-box">
+        <app-icon name="search" [size]="15"></app-icon>
+        <input type="text"
+               [(ngModel)]="searchQuery"
+               [placeholder]="role === 'PATIENT' ? 'Rechercher un médecin ou spécialité...' : 'Rechercher un patient...'" />
+        <button type="button" class="mc-clear-x" *ngIf="searchQuery" (click)="searchQuery = ''" aria-label="Effacer">
+          <app-icon name="x" [size]="13"></app-icon>
+        </button>
+      </div>
+
+      <select *ngIf="leftTab === 'directory' && role === 'PATIENT' && availableSpecialties.length > 0"
+              class="hc-select mc-spec-select"
+              [(ngModel)]="selectedSpecialty">
+        <option value="">Toutes les spécialités</option>
+        <option *ngFor="let spec of availableSpecialties" [value]="spec">{{ spec }}</option>
+      </select>
+    </div>
+
+    <!-- Conversations List -->
+    <div class="mc-list" *ngIf="leftTab === 'conversations'">
+      <div class="mc-list-empty" *ngIf="!loadingConversations && filteredConversations.length === 0">
+        <app-icon name="message-square" [size]="26"></app-icon>
+        <p>Aucune discussion active.</p>
+        <button type="button" class="hc-btn hc-btn-primary mc-start-btn" (click)="leftTab = 'directory'">
+          <app-icon name="plus" [size]="14"></app-icon>
+          <span>{{ role === 'PATIENT' ? 'Voir les médecins disponibles' : 'Contacter un patient' }}</span>
+        </button>
+      </div>
+
+      <button type="button"
+              class="mc-conv-item"
+              *ngFor="let conv of filteredConversations"
+              [class.active]="selectedConversation?.id === conv.id"
+              (click)="selectConversation(conv)">
+        <div class="mc-avatar">{{ getInitials(getPartnerName(conv)) }}</div>
+        <div class="mc-conv-body">
+          <div class="mc-conv-top">
+            <strong>{{ getPartnerName(conv) }}</strong>
+            <span class="mc-conv-time">{{ formatListDate(conv.lastMessageAt) }}</span>
+          </div>
+          <div class="mc-conv-sub">{{ getPartnerSubtitle(conv) }}</div>
+          <div class="mc-conv-bottom">
+            <span class="mc-conv-preview">{{ conv.lastMessagePreview || 'Conversation démarrée' }}</span>
+            <span class="mc-unread-badge" *ngIf="getUnreadForMe(conv) > 0">
+              {{ getUnreadForMe(conv) }}
+            </span>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Directory (Available Doctors / Patients) -->
+    <div class="mc-list" *ngIf="leftTab === 'directory'">
+      <div class="mc-list-empty" *ngIf="filteredDirectory.length === 0">
+        <app-icon name="search" [size]="24"></app-icon>
+        <p>Aucun profil trouvé.</p>
+      </div>
+
+      <div class="mc-dir-item" *ngFor="let u of filteredDirectory">
+        <div class="mc-avatar alt">{{ getInitials(u.nom) }}</div>
+        <div class="mc-dir-body">
+          <strong>{{ role === 'PATIENT' ? 'Dr. ' + u.nom : u.nom }}</strong>
+          <span>{{ role === 'PATIENT' ? (u.specialite || 'Médecine Générale') : (u.telephone || 'Patient vérifié') }}</span>
+        </div>
+        <button type="button" class="mc-chat-cta" (click)="openConversationWith(u.id)">
+          <app-icon name="message-square" [size]="14"></app-icon>
+          <span>Discuter</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT PANE: Active Thread -->
+  <section class="mc-thread">
+    <div class="mc-banner mc-banner-err" *ngIf="errorBanner">
+      <app-icon name="alert-triangle" [size]="16"></app-icon>
+      <span>{{ errorBanner }}</span>
+      <button type="button" (click)="errorBanner = ''"><app-icon name="x" [size]="14"></app-icon></button>
+    </div>
+
+    <div class="mc-banner mc-banner-ok" *ngIf="infoBanner">
+      <app-icon name="shield-check" [size]="16"></app-icon>
+      <span>{{ infoBanner }}</span>
+      <button type="button" (click)="infoBanner = ''"><app-icon name="x" [size]="14"></app-icon></button>
+    </div>
+
+    <!-- No Conversation Selected -->
+    <div class="mc-empty-thread" *ngIf="!selectedConversation">
+      <div class="mc-empty-icon">
+        <app-icon name="message-square" [size]="34"></app-icon>
+      </div>
+      <h3>Messagerie Clinique Sécurisée</h3>
+      <p>
+        {{ role === 'PATIENT'
+          ? 'Échangez directement avec les médecins disponibles, partagez vos bilans (images ou PDF) et retrouvez tout votre historique.'
+          : 'Communiquez avec vos patients en temps réel, recevez leurs examens PDF/images et conservez un historique médical complet.' }}
+      </p>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="leftTab = 'directory'">
+        <app-icon [name]="role === 'PATIENT' ? 'stethoscope' : 'users'" [size]="16"></app-icon>
+        <span>{{ role === 'PATIENT' ? 'Parcourir les médecins disponibles' : 'Démarrer une conversation' }}</span>
+      </button>
+    </div>
+
+    <!-- Active Conversation View -->
+    <ng-container *ngIf="selectedConversation">
+      <header class="mc-thread-header">
+        <div class="mc-th-left">
+          <button type="button" class="mc-back-mobile" (click)="mobileThreadOpen = false" aria-label="Retour">
+            <app-icon name="arrow-left" [size]="16"></app-icon>
+          </button>
+          <div class="mc-avatar lg">{{ getInitials(getPartnerName(selectedConversation)) }}</div>
+          <div>
+            <h3>{{ getPartnerName(selectedConversation) }}</h3>
+            <div class="mc-th-meta">
+              <span>{{ getPartnerSubtitle(selectedConversation) }}</span>
+              <span class="mc-sep">·</span>
+              <span class="mc-sec-note">
+                <app-icon name="lock" [size]="12"></app-icon>
+                <span>Historique conservé</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mc-th-actions">
+          <button type="button"
+                  class="mc-call-btn audio"
+                  title="Appel audio sécurisé"
+                  (click)="startCall('AUDIO')">
+            <app-icon name="phone" [size]="15"></app-icon>
+            <span>Audio</span>
+          </button>
+
+          <button type="button"
+                  class="mc-call-btn video"
+                  title="Téléconsultation vidéo en direct"
+                  (click)="startCall('VIDEO')">
+            <app-icon name="video" [size]="15"></app-icon>
+            <span>Appel vidéo</span>
+          </button>
+
+          <button type="button"
+                  class="mc-report-btn"
+                  title="Signaler un manque de respect avec capture envoyée à l'administrateur"
+                  (click)="openReportModal()">
+            <app-icon name="flag" [size]="15"></app-icon>
+            <span>Signaler</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Viewport -->
+      <div class="mc-messages-viewport" #messagesViewport>
+        <div class="mc-thread-loading" *ngIf="loadingMessages">
+          <div class="hc-skeleton" style="height: 54px; width: 65%; border-radius: 14px;"></div>
+          <div class="hc-skeleton" style="height: 54px; width: 55%; border-radius: 14px; align-self: flex-end;"></div>
+        </div>
+
+        <div class="mc-thread-welcome" *ngIf="!loadingMessages && messages.length === 0">
+          <app-icon name="shield-check" [size]="20"></app-icon>
+          <span>Début de votre conversation sécurisée avec {{ getPartnerName(selectedConversation) }}.</span>
+        </div>
+
+        <div class="mc-msg-row"
+             *ngFor="let msg of messages"
+             [class.mine]="msg.senderId === userId"
+             [class.call-row]="msg.messageType === 'CALL'">
+          <!-- Structured Call History Card -->
+          <div class="mc-call-card" *ngIf="msg.messageType === 'CALL'"
+               [class.missed]="msg.callStatus === 'MISSED' || msg.callStatus === 'DECLINED' || msg.callStatus === 'CANCELLED'">
+            <div class="mc-call-ic">
+              <app-icon [name]="msg.callStatus === 'COMPLETED' ? (msg.callMode === 'AUDIO' ? 'phone' : 'video') : 'phone-off'" [size]="16"></app-icon>
+            </div>
+            <div class="mc-call-info">
+              <strong>{{ msg.content }}</strong>
+              <span>{{ formatTime(msg.createdAt) }}</span>
+            </div>
+            <button type="button" class="mc-recall-btn" (click)="startCall(msg.callMode === 'AUDIO' ? 'AUDIO' : 'VIDEO')">
+              Rappeler
+            </button>
+          </div>
+
+          <div class="mc-bubble" *ngIf="msg.messageType !== 'CALL'">
+            <!-- Image Attachment -->
+            <div class="mc-att-image-wrap" *ngIf="msg.attachmentId && msg.attachmentType === 'IMAGE'">
+              <ng-container *ngIf="getSafeImageUrl(msg.attachmentId) as imgUrl; else loadingImgTpl">
+                <img [src]="imgUrl" [alt]="msg.attachmentName || 'Image'" (click)="openImageLightbox(msg)" />
+              </ng-container>
+              <ng-template #loadingImgTpl>
+                <div class="mc-img-placeholder">
+                  <app-icon name="image" [size]="20"></app-icon>
+                  <span>Chargement de l'image...</span>
+                </div>
+              </ng-template>
+              <button type="button" class="mc-img-dl" (click)="openOrDownloadAttachment(msg, true)" title="Télécharger">
+                <app-icon name="download" [size]="13"></app-icon>
+              </button>
+            </div>
+
+            <!-- PDF Attachment -->
+            <div class="mc-att-pdf" *ngIf="msg.attachmentId && msg.attachmentType === 'PDF'">
+              <div class="mc-pdf-badge">PDF</div>
+              <div class="mc-pdf-info">
+                <strong>{{ msg.attachmentName || 'Document.pdf' }}</strong>
+                <span>{{ formatSize(msg.attachmentSize) }}</span>
+              </div>
+              <div class="mc-pdf-actions">
+                <button type="button" (click)="openOrDownloadAttachment(msg, false)" title="Ouvrir le PDF">
+                  <app-icon name="eye" [size]="14"></app-icon>
+                </button>
+                <button type="button" (click)="openOrDownloadAttachment(msg, true)" title="Télécharger le PDF">
+                  <app-icon name="download" [size]="14"></app-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- Message Text -->
+            <p class="mc-msg-text" *ngIf="msg.content">{{ msg.content }}</p>
+
+            <div class="mc-msg-meta">
+              <span>{{ formatTime(msg.createdAt) }}</span>
+              <app-icon *ngIf="msg.senderId === userId"
+                        [name]="msg.read ? 'check-check' : 'check'"
+                        [size]="13"
+                        [class.read-tick]="msg.read"></app-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Attachment Preview -->
+      <div class="mc-pending-bar" *ngIf="pendingAttachment || uploading">
+        <div class="mc-pending-chip" *ngIf="uploading">
+          <app-icon name="upload" [size]="14"></app-icon>
+          <span>Téléversement sécurisé en cours...</span>
+        </div>
+        <div class="mc-pending-chip ready" *ngIf="!uploading && pendingAttachment">
+          <app-icon [name]="pendingAttachment.type === 'IMAGE' ? 'image' : 'file-text'" [size]="14"></app-icon>
+          <span>{{ pendingAttachment.name }} ({{ formatSize(pendingAttachment.size) }})</span>
+          <button type="button" (click)="clearPendingAttachment()" aria-label="Retirer">
+            <app-icon name="x" [size]="13"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Composer -->
+      <form class="mc-composer" (ngSubmit)="send()">
+        <input #imgInput type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" (change)="onFileSelected($event, 'IMAGE')" />
+        <input #pdfInput type="file" hidden accept="application/pdf,.pdf" (change)="onFileSelected($event, 'PDF')" />
+
+        <div class="mc-attach-tools">
+          <button type="button"
+                  class="mc-tool-btn"
+                  title="Joindre une image (PNG, JPG, WEBP)"
+                  [disabled]="uploading"
+                  (click)="imgInput.click()">
+            <app-icon name="image" [size]="18"></app-icon>
+          </button>
+          <button type="button"
+                  class="mc-tool-btn"
+                  title="Joindre un document PDF"
+                  [disabled]="uploading"
+                  (click)="pdfInput.click()">
+            <app-icon name="paperclip" [size]="18"></app-icon>
+            <span class="mc-pdf-tag">PDF</span>
+          </button>
+        </div>
+
+        <textarea class="mc-input"
+                  name="draftText"
+                  rows="1"
+                  [(ngModel)]="draftText"
+                  (keydown)="onKeyDownComposer($event)"
+                  placeholder="Écrivez votre message médical..."></textarea>
+
+        <button type="submit"
+                class="mc-send-btn"
+                [disabled]="sending || uploading || (!draftText.trim() && !pendingAttachment)">
+          <app-icon name="send" [size]="16"></app-icon>
+          <span>Envoyer</span>
+        </button>
+      </form>
+    </ng-container>
+  </section>
+</div>
+
+<!-- Lightbox Image Preview Modal -->
+<div class="mc-modal-overlay" *ngIf="lightboxImageUrl" (click)="lightboxImageUrl = null">
+  <div class="mc-lightbox" (click)="$event.stopPropagation()">
+    <div class="mc-lb-head">
+      <strong>{{ lightboxTitle }}</strong>
+      <button type="button" (click)="lightboxImageUrl = null"><app-icon name="x" [size]="16"></app-icon></button>
+    </div>
+    <img [src]="lightboxImageUrl" [alt]="lightboxTitle" />
+  </div>
+</div>
+
+<!-- Report Disrespect Modal -->
+<div class="mc-modal-overlay" *ngIf="showReportModal" (click)="showReportModal = false">
+  <div class="mc-report-modal" (click)="$event.stopPropagation()">
+    <div class="mc-rm-head">
+      <div class="mc-rm-icon">
+        <app-icon name="flag" [size]="20"></app-icon>
+      </div>
+      <div>
+        <h3>Signaler ce comportement à l'administration</h3>
+        <p>Concernant : <strong>{{ getPartnerName(selectedConversation) }}</strong></p>
+      </div>
+      <button type="button" class="mc-rm-close" (click)="showReportModal = false">
+        <app-icon name="x" [size]="16"></app-icon>
+      </button>
+    </div>
+
+    <div class="mc-rm-body">
+      <div class="mc-rm-alert">
+        <app-icon name="shield-alert" [size]="16"></app-icon>
+        <span>
+          Une <strong>capture intégrale horodatée</strong> de cette conversation ({{ messages.length }} message(s)) sera jointe automatiquement pour examen et éventuel bannissement par l'administrateur.
+        </span>
+      </div>
+
+      <label class="mc-rm-lbl">Motif du signalement</label>
+      <div class="mc-reason-grid">
+        <button type="button"
+                class="mc-reason-chip"
+                *ngFor="let r of reportReasons"
+                [class.selected]="selectedReportReason === r"
+                (click)="selectedReportReason = r">
+          {{ r }}
+        </button>
+      </div>
+
+      <label class="mc-rm-lbl">Précisions complémentaires (optionnel)</label>
+      <textarea class="mc-rm-textarea"
+                rows="3"
+                [(ngModel)]="reportDetails"
+                placeholder="Décrivez brièvement les propos inappropriés ou le manque de respect..."></textarea>
+    </div>
+
+    <div class="mc-rm-footer">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="showReportModal = false">Annuler</button>
+      <button type="button" class="mc-rm-submit" [disabled]="reporting" (click)="submitReport()">
+        <app-icon name="flag" [size]="15"></app-icon>
+        <span>{{ reporting ? 'Transmission...' : 'Envoyer le signalement + capture' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

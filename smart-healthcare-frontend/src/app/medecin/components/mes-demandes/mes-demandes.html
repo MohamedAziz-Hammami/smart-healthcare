@@ -1,0 +1,438 @@
+<div class="md-wrapper">
+
+  <!-- HEADER -->
+  <header class="md-header hc-card">
+    <div>
+      <span class="md-eyebrow">Administration clinique</span>
+      <h2>Mes demandes administratives</h2>
+      <p>Soumettez vos congés, ajustements horaires et dérogations à la direction</p>
+    </div>
+
+    <div class="md-stats">
+      <div class="md-stat warn">
+        <span class="md-stat-val">{{ pendingCount }}</span>
+        <span class="md-stat-lbl">En attente</span>
+      </div>
+      <div class="md-stat ok">
+        <span class="md-stat-val">{{ approvedCount }}</span>
+        <span class="md-stat-lbl">Approuvées</span>
+      </div>
+      <div class="md-stat err">
+        <span class="md-stat-val">{{ refusedCount }}</span>
+        <span class="md-stat-lbl">Refusées</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- FILTER BAR & ACTIONS -->
+  <div class="md-actions-bar">
+    <div class="md-tabs">
+      <button type="button" class="md-tab" [class.active]="filterStatus === ''" (click)="filterStatus = ''; applyFilter()">
+        <span>Toutes</span>
+        <span class="md-tab-count">{{ requests.length }}</span>
+      </button>
+      <button type="button" class="md-tab" [class.active]="filterStatus === 'EN_ATTENTE'" (click)="filterStatus = 'EN_ATTENTE'; applyFilter()">
+        <app-icon name="clock" [size]="15"></app-icon>
+        <span>En attente</span>
+        <span class="md-tab-count warn" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+      </button>
+      <button type="button" class="md-tab" [class.active]="filterStatus === 'APPROUVE'" (click)="filterStatus = 'APPROUVE'; applyFilter()">
+        <app-icon name="check-circle" [size]="15"></app-icon>
+        <span>Approuvées</span>
+        <span class="md-tab-count ok" *ngIf="approvedCount > 0">{{ approvedCount }}</span>
+      </button>
+      <button type="button" class="md-tab" [class.active]="filterStatus === 'REFUSE'" (click)="filterStatus = 'REFUSE'; applyFilter()">
+        <app-icon name="x-circle" [size]="15"></app-icon>
+        <span>Refusées</span>
+        <span class="md-tab-count err" *ngIf="refusedCount > 0">{{ refusedCount }}</span>
+      </button>
+    </div>
+
+    <button type="button" class="hc-btn hc-btn-primary" (click)="openForm()">
+      <app-icon name="plus" [size]="16"></app-icon>
+      <span>Nouvelle demande</span>
+    </button>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div *ngIf="filteredRequests.length === 0" class="md-empty hc-card">
+    <div class="md-empty-ic">
+      <app-icon name="inbox" [size]="26"></app-icon>
+    </div>
+    <h3>Aucune demande trouvée</h3>
+    <p>Cliquez sur <strong>Nouvelle demande</strong> pour soumettre une requête à l'administration.</p>
+  </div>
+
+  <!-- REQUEST LIST -->
+  <div class="md-list" *ngIf="filteredRequests.length > 0">
+    <div class="md-card hc-card hc-card-hover"
+         *ngFor="let req of filteredRequests"
+         [class.is-pending]="req.status === 'EN_ATTENTE'"
+         [class.is-approved]="req.status === 'APPROUVE'"
+         [class.is-refused]="req.status === 'REFUSE'"
+         (click)="openDetailsModal(req)">
+      <div class="md-date-box">
+        <span class="md-day">{{ getDateParts(req.dateCreation).day }}</span>
+        <span class="md-month">{{ getDateParts(req.dateCreation).month }}</span>
+      </div>
+
+      <div class="md-card-body">
+        <span class="hc-badge" [ngClass]="getStatusClass(req.status)">
+          <app-icon [name]="req.status === 'EN_ATTENTE' ? 'clock' : req.status === 'APPROUVE' ? 'check-circle' : 'x-circle'" [size]="12"></app-icon>
+          <span>{{ getStatusLabel(req.status) }}</span>
+        </span>
+        <h4>
+          <app-icon [name]="getTypeIcon(req.type)" [size]="16"></app-icon>
+          <span>{{ formatType(req.type) }}</span>
+        </h4>
+        <div class="md-meta">
+          <app-icon name="clock" [size]="13"></app-icon>
+          <span>{{ formatShortDetail(req) }}</span>
+        </div>
+        <p class="md-msg">{{ getRequestMessage(req) }}</p>
+      </div>
+
+      <div class="md-card-right">
+        <span class="md-detail-link">
+          <span>Détails</span>
+          <app-icon name="chevron-right" [size]="15"></app-icon>
+        </span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NEW REQUEST MODAL -->
+<div class="md-modal-backdrop" *ngIf="showForm" (click)="showForm = false">
+  <div class="md-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="md-modal-head">
+      <div>
+        <span class="md-eyebrow">Nouvelle requête</span>
+        <h3>Demande administrative</h3>
+      </div>
+      <button type="button" class="md-close-btn" (click)="showForm = false">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="md-field">
+      <label>Type de demande</label>
+      <div class="md-type-grid">
+        <button type="button" class="md-type-btn" [class.active]="requestType === 'CONGE'" (click)="requestType = 'CONGE'; onTypeChange()">
+          <app-icon name="calendar-x" [size]="16"></app-icon>
+          <span>Congé / Absence</span>
+        </button>
+        <button type="button" class="md-type-btn" [class.active]="requestType === 'DEROGATION_HORAIRE'" (click)="requestType = 'DEROGATION_HORAIRE'; onTypeChange()">
+          <app-icon name="unlock" [size]="16"></app-icon>
+          <span>Exception de jour</span>
+        </button>
+        <button type="button" class="md-type-btn" [class.active]="requestType === 'CHANGEMENT_HORAIRE'" (click)="requestType = 'CHANGEMENT_HORAIRE'; onTypeChange()">
+          <app-icon name="clock" [size]="16"></app-icon>
+          <span>Changer horaires</span>
+        </button>
+        <button type="button" class="md-type-btn" [class.active]="requestType === 'DUREE_CRENEAU'" (click)="requestType = 'DUREE_CRENEAU'; onTypeChange()">
+          <app-icon name="sliders" [size]="16"></app-icon>
+          <span>Durée de créneau</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CONGE -->
+    <div *ngIf="requestType === 'CONGE'" class="md-form-body">
+      <div class="md-row-2">
+        <div class="md-field">
+          <label>Date de début</label>
+          <input type="date" [(ngModel)]="formData.dateDebut" class="hc-input">
+        </div>
+        <div class="md-field">
+          <label>Date de fin</label>
+          <input type="date" [(ngModel)]="formData.dateFin" class="hc-input">
+        </div>
+      </div>
+      <div class="md-field">
+        <label>Motif (facultatif)</label>
+        <textarea [(ngModel)]="formData.motif" class="hc-textarea" rows="3" placeholder="Ex: Congés annuels, formation médicale..."></textarea>
+      </div>
+      <div class="md-hint warn">
+        <app-icon name="alert-triangle" [size]="16"></app-icon>
+        <span>Si approuvé, vos rendez-vous durant cette période seront annulés et les patients notifiés.</span>
+      </div>
+    </div>
+
+    <!-- DEROGATION_HORAIRE -->
+    <div *ngIf="requestType === 'DEROGATION_HORAIRE'" class="md-form-body">
+      <div class="md-field">
+        <label>Jour à débloquer</label>
+        <div class="md-dropdown-wrap">
+          <div class="md-dropdown-trigger" [class.open]="dropdownOpen" (click)="toggleDropdown($event)">
+            <span>{{ getSelectedDayLabel() || 'Sélectionnez un jour' }}</span>
+            <app-icon name="chevron-down" [size]="15"></app-icon>
+          </div>
+          <div class="md-dropdown-menu hc-card" *ngIf="dropdownOpen">
+            <div class="md-dropdown-opt"
+                 *ngFor="let j of joursSemaine"
+                 [class.disabled]="isDayDisabled(j)"
+                 [class.selected]="formData.jour === j.key"
+                 (click)="selectDay(j, $event)">
+              <span>{{ j.label }}</span>
+              <span class="md-opt-hint" *ngIf="j.active">(Déjà travaillé)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md-field" *ngIf="formData.jour">
+        <label>Durée d'application</label>
+        <div class="md-apply-tabs">
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'cette_semaine'" (click)="onApplyModeChange('cette_semaine')">Cette semaine</button>
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'semaines'" (click)="onApplyModeChange('semaines')">Semaines</button>
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'mois'" (click)="onApplyModeChange('mois')">Mois</button>
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'plage'" (click)="onApplyModeChange('plage')">Plage</button>
+        </div>
+
+        <div class="md-apply-controls">
+          <div class="md-counter" *ngIf="formData.applyMode === 'semaines'">
+            <button type="button" (click)="onApplyValueChange(formData.applyWeeks - 1, 'weeks')">−</button>
+            <input type="number" [(ngModel)]="formData.applyWeeks" (ngModelChange)="calculateDates()" min="1">
+            <button type="button" (click)="onApplyValueChange(formData.applyWeeks + 1, 'weeks')">+</button>
+          </div>
+          <div class="md-counter" *ngIf="formData.applyMode === 'mois'">
+            <button type="button" (click)="onApplyValueChange(formData.applyMonths - 1, 'months')">−</button>
+            <input type="number" [(ngModel)]="formData.applyMonths" (ngModelChange)="calculateDates()" min="1">
+            <button type="button" (click)="onApplyValueChange(formData.applyMonths + 1, 'months')">+</button>
+          </div>
+          <input *ngIf="formData.applyMode === 'plage'" type="date" class="hc-input" style="max-width:200px;"
+                 [(ngModel)]="formData.applyEndDate" (ngModelChange)="calculateDates()" [min]="formData.applyStartDate">
+          <span class="md-apply-preview" *ngIf="formData.applyStartDate && formData.applyEndDate">
+            <app-icon name="calendar" [size]="14"></app-icon>
+            <strong>{{ formData.applyStartDate }}</strong> au <strong>{{ formData.applyEndDate }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="md-row-2">
+        <div class="md-field">
+          <label>Heure d'ouverture</label>
+          <div class="md-dropdown-wrap">
+            <div class="md-dropdown-trigger" [class.open]="openHourDropdownOpen" (click)="toggleOpenHourDropdown($event)">
+              <span>{{ formData.heureDebut || 'Sélectionnez une heure' }}</span>
+              <app-icon name="chevron-down" [size]="15"></app-icon>
+            </div>
+            <div class="md-dropdown-menu hc-card" *ngIf="openHourDropdownOpen">
+              <div class="md-dropdown-opt" *ngFor="let t of getOpeningOptionsForMode()"
+                   [class.selected]="formData.heureDebut === t" (click)="selectOpenHour(t, $event)">{{ t }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="md-field">
+          <label>Heure de fermeture</label>
+          <div class="md-dropdown-wrap">
+            <div class="md-dropdown-trigger" [class.open]="closeHourDropdownOpen" [class.disabled]="!formData.heureDebut"
+                 (click)="formData.heureDebut && toggleCloseHourDropdown($event)">
+              <span>{{ formData.heureFin || 'Sélectionnez une heure' }}</span>
+              <app-icon name="chevron-down" [size]="15"></app-icon>
+            </div>
+            <div class="md-dropdown-menu hc-card" *ngIf="closeHourDropdownOpen">
+              <div class="md-dropdown-opt" *ngFor="let t of getClosingOptionsForMode()"
+                   [class.selected]="formData.heureFin === t" (click)="selectCloseHour(t, $event)">{{ t }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md-field">
+        <label>Motif (facultatif)</label>
+        <textarea [(ngModel)]="formData.motif" class="hc-textarea" rows="3" placeholder="Ex: Garde exceptionnelle, rattrapage..."></textarea>
+      </div>
+      <div class="md-hint info">
+        <app-icon name="unlock" [size]="16"></app-icon>
+        <span>Si approuvé, ce jour sera ouvert dans votre planning sur la période choisie.</span>
+      </div>
+    </div>
+
+    <!-- CHANGEMENT_HORAIRE -->
+    <div *ngIf="requestType === 'CHANGEMENT_HORAIRE'" class="md-form-body">
+      <div class="md-field">
+        <label>Durée d'application</label>
+        <div class="md-apply-tabs">
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'cette_semaine'" (click)="onApplyModeChange('cette_semaine')">Cette semaine</button>
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'semaines'" (click)="onApplyModeChange('semaines')">Semaines</button>
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'mois'" (click)="onApplyModeChange('mois')">Mois</button>
+          <button type="button" class="md-apply-tab" [class.active]="formData.applyMode === 'plage'" (click)="onApplyModeChange('plage')">Plage</button>
+        </div>
+
+        <div class="md-apply-controls">
+          <div class="md-counter" *ngIf="formData.applyMode === 'semaines'">
+            <button type="button" (click)="onApplyValueChange(formData.applyWeeks - 1, 'weeks')">−</button>
+            <input type="number" [(ngModel)]="formData.applyWeeks" (ngModelChange)="calculateDates()" min="1">
+            <button type="button" (click)="onApplyValueChange(formData.applyWeeks + 1, 'weeks')">+</button>
+          </div>
+          <div class="md-counter" *ngIf="formData.applyMode === 'mois'">
+            <button type="button" (click)="onApplyValueChange(formData.applyMonths - 1, 'months')">−</button>
+            <input type="number" [(ngModel)]="formData.applyMonths" (ngModelChange)="calculateDates()" min="1">
+            <button type="button" (click)="onApplyValueChange(formData.applyMonths + 1, 'months')">+</button>
+          </div>
+          <input *ngIf="formData.applyMode === 'plage'" type="date" class="hc-input" style="max-width:200px;"
+                 [(ngModel)]="formData.applyEndDate" (ngModelChange)="calculateDates()" [min]="formData.applyStartDate">
+          <span class="md-apply-preview" *ngIf="formData.applyStartDate && formData.applyEndDate">
+            <app-icon name="calendar" [size]="14"></app-icon>
+            <strong>{{ formData.applyStartDate }}</strong> au <strong>{{ formData.applyEndDate }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="md-row-2">
+        <div class="md-field">
+          <label>Heure d'ouverture</label>
+          <div class="md-dropdown-wrap">
+            <div class="md-dropdown-trigger" [class.open]="openHourDropdownOpen" (click)="toggleOpenHourDropdown($event)">
+              <span>{{ formData.heureDebut || 'Sélectionnez une heure' }}</span>
+              <app-icon name="chevron-down" [size]="15"></app-icon>
+            </div>
+            <div class="md-dropdown-menu hc-card" *ngIf="openHourDropdownOpen">
+              <div class="md-dropdown-opt" *ngFor="let t of getOpeningOptionsForMode()"
+                   [class.selected]="formData.heureDebut === t" (click)="selectOpenHour(t, $event)">{{ t }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="md-field">
+          <label>Heure de fermeture</label>
+          <div class="md-dropdown-wrap">
+            <div class="md-dropdown-trigger" [class.open]="closeHourDropdownOpen" [class.disabled]="!formData.heureDebut"
+                 (click)="formData.heureDebut && toggleCloseHourDropdown($event)">
+              <span>{{ formData.heureFin || 'Sélectionnez une heure' }}</span>
+              <app-icon name="chevron-down" [size]="15"></app-icon>
+            </div>
+            <div class="md-dropdown-menu hc-card" *ngIf="closeHourDropdownOpen">
+              <div class="md-dropdown-opt" *ngFor="let t of getClosingOptionsForMode()"
+                   [class.selected]="formData.heureFin === t" (click)="selectCloseHour(t, $event)">{{ t }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md-field">
+        <label>Motif (facultatif)</label>
+        <textarea [(ngModel)]="formData.motif" class="hc-textarea" rows="3" placeholder="Ex: Garde exceptionnelle, extension horaire..."></textarea>
+      </div>
+      <div class="md-hint info">
+        <app-icon name="clock" [size]="16"></app-icon>
+        <span>Si approuvé, vos heures de travail seront ajustées selon la récurrence demandée.</span>
+      </div>
+    </div>
+
+    <!-- DUREE_CRENEAU -->
+    <div *ngIf="requestType === 'DUREE_CRENEAU'" class="md-form-body">
+      <div class="md-field">
+        <label>Durée de consultation souhaitée</label>
+        <div class="md-dur-grid">
+          <button type="button" *ngFor="let d of durations" class="md-dur-btn"
+                  [class.active]="formData.nouvelleDuree === d" (click)="formData.nouvelleDuree = d">
+            {{ d }} min
+          </button>
+        </div>
+      </div>
+      <div class="md-field">
+        <label>Motif (facultatif)</label>
+        <textarea [(ngModel)]="formData.motif" class="hc-textarea" rows="3" placeholder="Ex: Consultations spécialisées plus longues..."></textarea>
+      </div>
+      <div class="md-hint info">
+        <app-icon name="sliders" [size]="16"></app-icon>
+        <span>Si approuvé, votre durée personnalisée remplacera le paramètre global de la clinique.</span>
+      </div>
+    </div>
+
+    <div class="md-modal-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="showForm = false">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-primary" [disabled]="isSaving || !isFormValid()" (click)="submitRequest()">
+        <app-icon name="send" [size]="15"></app-icon>
+        <span>{{ isSaving ? 'Envoi en cours...' : 'Envoyer la demande' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAILS MODAL -->
+<div class="md-modal-backdrop" *ngIf="selectedRequest" (click)="selectedRequest = null">
+  <div class="md-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="md-modal-head">
+      <div>
+        <span class="md-eyebrow">Ma demande administrative</span>
+        <h3>{{ formatType(selectedRequest.type) }}</h3>
+      </div>
+      <button type="button" class="md-close-btn" (click)="selectedRequest = null">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="md-detail-meta">
+      <span class="hc-badge" [ngClass]="getStatusClass(selectedRequest.status)">
+        {{ getStatusLabel(selectedRequest.status) }}
+      </span>
+      <span class="md-meta">
+        <app-icon name="calendar" [size]="14"></app-icon>
+        {{ formatDateLong(selectedRequest.dateCreation) }}
+      </span>
+    </div>
+
+    <div class="md-detail-sections">
+      <ng-container *ngIf="selectedRequest.type === 'CONGE' && selectedRequest.details">
+        <div class="md-detail-box">
+          <h4>Période de congé</h4>
+          <div class="md-range-grid">
+            <div>
+              <span>Début</span>
+              <strong>{{ formatDateLong(selectedRequest.details.dateDebut) }}</strong>
+            </div>
+            <div>
+              <span>Fin</span>
+              <strong>{{ formatDateLong(selectedRequest.details.dateFin) }}</strong>
+            </div>
+          </div>
+          <div class="hc-badge hc-badge-info" style="margin-top:10px;">
+            Durée totale : {{ computeDuration(selectedRequest.details.dateDebut, selectedRequest.details.dateFin) }}
+          </div>
+        </div>
+        <div class="md-detail-box" *ngIf="selectedRequest.details.motif">
+          <h4>Motif</h4>
+          <p>{{ selectedRequest.details.motif }}</p>
+        </div>
+      </ng-container>
+
+      <div class="md-detail-box" *ngIf="selectedRequest.type !== 'CONGE'">
+        <h4>Détails de la demande</h4>
+        <p>{{ formatDetails(selectedRequest) }}</p>
+      </div>
+
+      <div class="md-range-grid">
+        <div class="md-detail-box">
+          <span>Soumise le</span>
+          <strong>{{ formatDateLong(selectedRequest.dateCreation) }}</strong>
+        </div>
+        <div class="md-detail-box" *ngIf="selectedRequest.dateTraitement">
+          <span>Traitée le</span>
+          <strong>{{ formatDateLong(selectedRequest.dateTraitement) }}</strong>
+        </div>
+      </div>
+
+      <div class="md-detail-box" *ngIf="selectedRequest.commentaireAdmin">
+        <h4>Réponse de l'administration</h4>
+        <p>{{ selectedRequest.commentaireAdmin }}</p>
+      </div>
+    </div>
+
+    <div class="md-modal-actions" *ngIf="selectedRequest.status === 'EN_ATTENTE'">
+      <button type="button" class="hc-btn hc-btn-danger" (click)="cancelRequest(selectedRequest); selectedRequest = null">
+        <app-icon name="trash" [size]="15"></app-icon>
+        <span>Annuler la demande</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" *ngIf="toast" [class.toast-success]="toast.type === 'success'" [class.toast-error]="toast.type === 'error'">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="17"></app-icon>
+  <span>{{ toast.message }}</span>
+</div>

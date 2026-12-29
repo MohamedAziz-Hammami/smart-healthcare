@@ -1,0 +1,253 @@
+<div class="dm-overlay" *ngIf="isVisible && doctor" (click)="onOverlayClick($event)">
+  <div class="dm-panel">
+    <!-- HEADER -->
+    <div class="dm-header">
+      <button type="button" class="dm-close-btn" (click)="close()" aria-label="Fermer">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+
+      <div class="dm-header-content">
+        <div class="dm-avatar-core" [ngClass]="getSpecClass(doctor.specialite)">
+          <span class="dm-avatar-svg" [innerHTML]="getSpecIcon(doctor.specialite)"></span>
+        </div>
+
+        <div class="dm-header-info">
+          <div class="dm-spec-row">
+            <span class="dm-spec-pill">{{ doctor.specialite || 'Médecine Générale' }}</span>
+            <span class="dm-rank-pill" *ngIf="doctor.rank">Classé #{{ doctor.rank }}</span>
+          </div>
+          <h2 class="dm-name">Dr. {{ doctor.nom }}</h2>
+          <div class="dm-meta-simple">
+            <span class="dms-item">
+              <app-icon name="briefcase" [size]="14"></app-icon>
+              <span>{{ doctor.anneesExperience || 0 }} ans d'expérience</span>
+            </span>
+            <span class="dms-dot">·</span>
+            <span class="dms-item">
+              <app-icon name="user-check" [size]="14"></app-icon>
+              <span>Membre depuis {{ getMemberYear(doctor.dateInscription) }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="dm-body">
+      <div class="dm-contact-row">
+        <div class="contact-item">
+          <div class="ci-icon"><app-icon name="mail" [size]="16"></app-icon></div>
+          <div class="ci-text">
+            <span class="ci-lbl">Courriel</span>
+            <span class="ci-val" [title]="doctor.email">{{ doctor.email || 'Non renseigné' }}</span>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon"><app-icon name="phone" [size]="16"></app-icon></div>
+          <div class="ci-text">
+            <span class="ci-lbl">Ligne directe</span>
+            <span class="ci-val">{{ doctor.telephone || 'Non renseigné' }}</span>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="ci-icon"><app-icon name="map-pin" [size]="16"></app-icon></div>
+          <div class="ci-text">
+            <span class="ci-lbl">Cabinet médical</span>
+            <span class="ci-val" [title]="doctor.adresseCabinet">{{ doctor.adresseCabinet || 'Non renseigné' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="dm-tabs-container">
+        <button type="button" class="dm-tab" [class.active]="activeTab === 'dispo'" (click)="activeTab = 'dispo'">
+          <app-icon name="calendar" [size]="15"></app-icon>
+          <span>Disponibilités</span>
+        </button>
+        <button type="button" class="dm-tab" [class.active]="activeTab === 'avis'" (click)="activeTab = 'avis'">
+          <app-icon name="star" [size]="15"></app-icon>
+          <span>Avis Patients</span>
+          <span class="dm-tab-badge" *ngIf="doctor.nombreAvis > 0">{{ doctor.nombreAvis }}</span>
+        </button>
+      </div>
+
+      <!-- DISPONIBILITES -->
+      <div class="dm-avail-section" *ngIf="activeTab === 'dispo'">
+        <div class="dm-loading-panel" *ngIf="disposLoading">
+          <div class="hc-skeleton" style="height: 76px; width: 100%;"></div>
+          <div class="hc-skeleton" style="height: 76px; width: 100%;"></div>
+        </div>
+
+        <div class="dm-timeline-container" *ngIf="!disposLoading && upcomingDispos.length > 0">
+          <div class="dm-day-card" *ngFor="let dispo of upcomingDispos">
+            <div class="dm-day-badge">
+              <span class="dm-db-day">{{ formatDispoDate(dispo.date).split(' ')[0] }}</span>
+              <span class="dm-db-num">{{ formatDispoDate(dispo.date).split(' ')[1] }}</span>
+              <span class="dm-db-month">{{ formatDispoDate(dispo.date).split(' ')[2] }}</span>
+            </div>
+
+            <div class="dm-day-content">
+              <div class="dm-day-header">
+                <span class="dm-day-title">Créneaux disponibles</span>
+                <div class="dm-day-status">
+                  <span class="dm-duration-tag" *ngIf="sysConfig">
+                    <app-icon name="clock" [size]="12"></app-icon>
+                    {{ sysConfig.dureeCreneau }} min
+                  </span>
+                  <span class="hc-badge hc-badge-success">Ouvert</span>
+                </div>
+              </div>
+
+              <div class="dm-slots-grid">
+                <button type="button" class="dm-slot-pill" *ngFor="let c of dispo.creneaux.slice(0,6)" (click)="onSlotClick(dispo.date, c)">
+                  {{ c }}
+                </button>
+                <button type="button" class="dm-slot-pill dm-slot-more" *ngIf="dispo.creneaux.length > 6" (click)="onSeeAll(dispo.date)">
+                  Voir tout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dm-empty-state" *ngIf="!disposLoading && upcomingDispos.length === 0">
+          <app-icon name="calendar-x" [size]="28"></app-icon>
+          <h3>Aucun créneau libre</h3>
+          <p>Le Dr. {{ doctor?.nom }} n'a pas de disponibilités affichées pour les prochains jours.</p>
+        </div>
+      </div>
+
+      <!-- RATINGS -->
+      <div class="dm-section" *ngIf="activeTab === 'avis'">
+        <div class="dm-rating-summary-card" *ngIf="!ratingsLoading && doctorRatings.length > 0">
+          <div class="dm-rsc-left">
+            <div class="dm-rsc-big-val">{{ doctor.ratingMoyen | number:'1.1-1' }}</div>
+            <div class="dm-rsc-stars">
+              <app-icon name="star" [size]="14" *ngFor="let s of [1,2,3,4,5]" [class.filled]="s <= doctor.ratingMoyen"></app-icon>
+            </div>
+            <div class="dm-rsc-total">{{ doctor.nombreAvis }} avis</div>
+          </div>
+
+          <div class="dm-rsc-right">
+            <div class="dm-rsc-bar-row" *ngFor="let d of getRatingDistribution()">
+              <span class="dm-rsc-bar-label">{{ d.stars }} <app-icon name="star" [size]="11"></app-icon></span>
+              <div class="dm-rsc-bar-bg">
+                <div class="dm-rsc-bar-fill" [style.width.%]="d.percent"></div>
+              </div>
+              <span class="dm-rsc-bar-percent">{{ d.percent }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dm-loading-panel" *ngIf="ratingsLoading">
+          <div class="hc-skeleton" style="height: 84px; width: 100%;"></div>
+        </div>
+
+        <div class="dm-empty-state" *ngIf="!ratingsLoading && doctorRatings.length === 0">
+          <app-icon name="star" [size]="28"></app-icon>
+          <h3>Aucun avis pour le moment</h3>
+          <p>Prenez rendez-vous et soyez le premier à partager votre expérience.</p>
+        </div>
+
+        <div class="dm-ratings-list" *ngIf="!ratingsLoading && doctorRatings.length > 0">
+          <div class="dm-review-card" *ngFor="let rating of doctorRatings" [class.my-review]="rating.patientId === patientId">
+            <div class="dm-rc-header">
+              <div class="dm-rc-user">
+                <div class="dm-rc-avatar">{{ getDisplayInitial(rating) }}</div>
+                <div>
+                  <div class="dm-rc-name">
+                    {{ getDisplayName(rating) }}
+                    <span class="hc-badge hc-badge-info" *ngIf="rating.patientId === patientId">Vous</span>
+                  </div>
+                  <div class="dm-rc-date">{{ formatRatingDate(rating.createdAt) }}</div>
+                </div>
+              </div>
+
+              <div class="dm-rc-meta">
+                <div class="dm-rc-stars">
+                  <app-icon name="star" [size]="13" *ngFor="let s of [1,2,3,4,5]" [class.filled]="s <= rating.stars"></app-icon>
+                </div>
+                <button type="button" class="hc-btn hc-btn-outline btn-xs" *ngIf="rating.patientId === patientId" (click)="onUpdateRating(rating)">
+                  <app-icon name="edit" [size]="12"></app-icon>
+                  <span>Modifier</span>
+                </button>
+              </div>
+            </div>
+            <p class="dm-rc-comment" *ngIf="rating.comment">{{ rating.comment }}</p>
+          </div>
+        </div>
+
+        <!-- Update Rating Sub-Modal -->
+        <div class="rating-overlay" *ngIf="showUpdateForm" (click)="$event.stopPropagation()">
+          <div class="rating-panel" (click)="$event.stopPropagation()">
+            <div class="rating-success" *ngIf="ratingSubmitted">
+              <div class="rating-success-icon-wrap">
+                <app-icon name="check-circle" [size]="34"></app-icon>
+              </div>
+              <div class="rating-success-title">Avis mis à jour</div>
+              <div class="rating-success-sub">Votre avis a bien été enregistré.</div>
+              <button type="button" class="hc-btn hc-btn-primary" (click)="showUpdateForm = false">Fermer</button>
+            </div>
+
+            <div class="rating-form" *ngIf="!ratingSubmitted">
+              <div class="rating-header">
+                <div class="rating-header-info">
+                  <div class="rating-doctor-name">Dr. {{ doctor.nom }}</div>
+                  <div class="rating-doctor-spec">{{ doctor.specialite }} · Modification de votre avis</div>
+                </div>
+                <button type="button" class="dm-close-btn static" (click)="showUpdateForm = false">
+                  <app-icon name="x" [size]="16"></app-icon>
+                </button>
+              </div>
+
+              <div class="rating-stars-section">
+                <div class="rating-stars-label">Votre note</div>
+                <div class="rating-stars-row">
+                  <button type="button" *ngFor="let s of [1,2,3,4,5]" [class]="getStarClass(s)" (click)="setRatingStar(s)" (mouseenter)="setRatingHover(s)" (mouseleave)="clearRatingHover()">
+                    <app-icon name="star" [size]="22"></app-icon>
+                  </button>
+                </div>
+                <div class="rating-stars-label-active" *ngIf="updateStars > 0">{{ getRatingLabel(updateStars) }}</div>
+              </div>
+
+              <div class="hc-field">
+                <label>Votre avis</label>
+                <textarea class="hc-textarea" [(ngModel)]="updateComment" placeholder="Partagez votre expérience..." rows="3"></textarea>
+              </div>
+
+              <label class="rating-anon-label">
+                <input type="checkbox" [(ngModel)]="updateAnonymous">
+                <span>Publier mon avis de façon anonyme</span>
+              </label>
+
+              <div class="rating-footer">
+                <button type="button" class="hc-btn hc-btn-outline" (click)="showUpdateForm = false">Annuler</button>
+                <button type="button" class="hc-btn hc-btn-primary" [disabled]="updateStars === 0 || updatingRating" (click)="submitUpdateRating()">
+                  <app-icon name="save" [size]="14"></app-icon>
+                  <span>{{ updatingRating ? 'Enregistrement...' : 'Enregistrer' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="dm-footer">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="close()">Fermer</button>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="onMessageDoctor()">
+        <app-icon name="message-square" [size]="16"></app-icon>
+        <span>Message</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="onCallDoctor()">
+        <app-icon name="video" [size]="16"></app-icon>
+        <span>Appel vidéo</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="onBookAppointment()">
+        <app-icon name="calendar" [size]="16"></app-icon>
+        <span>Prendre Rendez-vous</span>
+      </button>
+    </div>
+  </div>
+</div>

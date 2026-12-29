@@ -1,0 +1,207 @@
+<div class="ap-page">
+  <div class="toast" *ngIf="toast"
+       [class.toast-success]="toast.type === 'success'"
+       [class.toast-error]="toast.type === 'error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="17"></app-icon>
+    <span>{{ toast.message }}</span>
+  </div>
+
+  <!-- Profile Hero Card -->
+  <div class="hc-card ap-hero">
+    <div class="ap-hero-left">
+      <div class="ap-avatar">{{ getInitials() }}</div>
+      <div>
+        <div class="ap-badges">
+          <span class="hc-badge hc-badge-info">
+            <app-icon name="shield-check" [size]="12"></app-icon>
+            Administrateur
+          </span>
+        </div>
+        <h2>{{ profil.nom || 'Administrateur' }}</h2>
+        <p>Informations et sécurité de votre compte administrateur</p>
+      </div>
+    </div>
+
+    <button type="button" class="hc-btn hc-btn-primary" *ngIf="!editMode" (click)="startEdit()">
+      <app-icon name="edit" [size]="15"></app-icon>
+      <span>Modifier le profil</span>
+    </button>
+  </div>
+
+  <!-- Info Card (View Mode) -->
+  <div class="hc-card ap-section" *ngIf="!editMode">
+    <div class="ap-section-head">
+      <app-icon name="user" [size]="17"></app-icon>
+      <h3>Coordonnées du compte</h3>
+    </div>
+
+    <div class="ap-info-grid">
+      <div class="ap-info-item">
+        <span class="ap-info-ic ic-blue"><app-icon name="mail" [size]="16"></app-icon></span>
+        <div>
+          <span class="ap-lbl">Adresse email</span>
+          <strong>{{ profil.email || '—' }}</strong>
+        </div>
+      </div>
+
+      <div class="ap-info-item">
+        <span class="ap-info-ic ic-teal"><app-icon name="phone" [size]="16"></app-icon></span>
+        <div>
+          <span class="ap-lbl">Téléphone</span>
+          <strong>{{ profil.telephone || 'Non renseigné' }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Mode -->
+  <div class="hc-card ap-section" *ngIf="editMode">
+    <div class="ap-section-head">
+      <app-icon name="edit" [size]="17"></app-icon>
+      <h3>Modifier mes informations</h3>
+    </div>
+
+    <div class="ap-edit-grid">
+      <div class="ap-field">
+        <label>Nom complet</label>
+        <input class="hc-input" [(ngModel)]="editData.nom" placeholder="Votre nom" />
+      </div>
+      <div class="ap-field">
+        <label>Téléphone</label>
+        <input class="hc-input" [(ngModel)]="editData.telephone" placeholder="Téléphone" />
+      </div>
+    </div>
+
+    <div class="ap-edit-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="cancelEdit()">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="saveEdit()">
+        <app-icon name="save" [size]="15"></app-icon>
+        <span>Enregistrer</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Security Panel -->
+  <div class="ap-security-grid">
+    <div class="hc-card ap-sec-card">
+      <div class="ap-sec-body">
+        <span class="ap-info-ic ic-blue"><app-icon name="key" [size]="18"></app-icon></span>
+        <div>
+          <span class="ap-kicker">Accès console</span>
+          <h4>Changer le mot de passe</h4>
+          <p>Sécurisez votre accès aux outils de supervision et de gestion globale.</p>
+        </div>
+      </div>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="openPasswordModal()">
+        <app-icon name="lock" [size]="15"></app-icon>
+        <span>Modifier le mot de passe</span>
+      </button>
+    </div>
+
+    <div class="hc-card ap-sec-card ap-sec-danger">
+      <div class="ap-sec-body">
+        <span class="ap-info-ic ic-error"><app-icon name="trash" [size]="18"></app-icon></span>
+        <div>
+          <span class="ap-kicker kicker-err">Action sensible</span>
+          <h4>Supprimer mon compte</h4>
+          <p>Fermez définitivement le compte administrateur et retirez l'accès à la console.</p>
+        </div>
+      </div>
+      <button type="button" class="hc-btn hc-btn-danger" (click)="openDeleteModal()">
+        <app-icon name="trash" [size]="15"></app-icon>
+        <span>Supprimer le compte</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Password Modal -->
+  <div class="ap-modal-overlay" *ngIf="showPasswordModal" (click)="closePasswordModal()">
+    <div class="ap-modal-box" (click)="$event.stopPropagation()">
+      <div class="ap-modal-head">
+        <div class="ap-modal-title">
+          <span class="ap-info-ic ic-blue"><app-icon name="key" [size]="17"></app-icon></span>
+          <h3>Changer le mot de passe</h3>
+        </div>
+        <button type="button" class="ap-close-btn" (click)="closePasswordModal()">
+          <app-icon name="x" [size]="15"></app-icon>
+        </button>
+      </div>
+
+      <div class="ap-modal-body">
+        <div class="ap-field">
+          <label>Mot de passe actuel</label>
+          <div class="ap-pwd-wrap">
+            <input class="hc-input" [type]="showCurrentPassword ? 'text' : 'password'"
+                   [(ngModel)]="passwordData.currentPassword" placeholder="Mot de passe actuel" />
+            <button type="button" class="ap-eye-btn" (click)="togglePassword('current')" aria-label="Afficher">
+              <app-icon [name]="showCurrentPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="ap-field">
+          <label>Nouveau mot de passe</label>
+          <div class="ap-pwd-wrap">
+            <input class="hc-input" [type]="showNewPassword ? 'text' : 'password'"
+                   [(ngModel)]="passwordData.newPassword" placeholder="Nouveau mot de passe" />
+            <button type="button" class="ap-eye-btn" (click)="togglePassword('new')" aria-label="Afficher">
+              <app-icon [name]="showNewPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="ap-field">
+          <label>Confirmer</label>
+          <div class="ap-pwd-wrap">
+            <input class="hc-input" [type]="showConfirmPassword ? 'text' : 'password'"
+                   [(ngModel)]="passwordData.confirmPassword" placeholder="Confirmer" />
+            <button type="button" class="ap-eye-btn" (click)="togglePassword('confirm')" aria-label="Afficher">
+              <app-icon [name]="showConfirmPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ap-modal-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closePasswordModal()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-primary" (click)="savePassword()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div class="ap-modal-overlay" *ngIf="showDeleteModal" (click)="closeDeleteModal()">
+    <div class="ap-modal-box" (click)="$event.stopPropagation()">
+      <div class="ap-modal-head">
+        <div class="ap-modal-title">
+          <span class="ap-info-ic ic-error"><app-icon name="alert-triangle" [size]="17"></app-icon></span>
+          <h3>Supprimer le compte</h3>
+        </div>
+        <button type="button" class="ap-close-btn" (click)="closeDeleteModal()">
+          <app-icon name="x" [size]="15"></app-icon>
+        </button>
+      </div>
+
+      <div class="ap-modal-body">
+        <p class="ap-warn-text">
+          Cette action supprimera définitivement votre compte administrateur et l'accès à la console.
+        </p>
+        <div class="ap-field">
+          <label>Confirmez avec votre mot de passe</label>
+          <div class="ap-pwd-wrap">
+            <input class="hc-input" [type]="showDeletePassword ? 'text' : 'password'"
+                   [(ngModel)]="deletePassword" placeholder="Mot de passe" />
+            <button type="button" class="ap-eye-btn" (click)="togglePassword('delete')" aria-label="Afficher">
+              <app-icon [name]="showDeletePassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ap-modal-footer">
+        <button type="button" class="hc-btn hc-btn-outline" (click)="closeDeleteModal()">Annuler</button>
+        <button type="button" class="hc-btn hc-btn-danger" (click)="confirmDelete()">Supprimer définitivement</button>
+      </div>
+    </div>
+  </div>
+</div>

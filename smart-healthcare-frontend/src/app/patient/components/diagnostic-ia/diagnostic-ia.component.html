@@ -1,0 +1,249 @@
+<div class="hc-card diag-wrap">
+  <!-- HEADER -->
+  <div class="diag-header">
+    <div class="diag-header-left">
+      <div class="diag-header-icon">
+        <app-icon name="brain-circuit" [size]="20"></app-icon>
+      </div>
+      <div>
+        <div class="diag-title">DiagnoSense IA</div>
+        <div class="diag-subtitle">Assistant médical intelligent de pré-orientation</div>
+      </div>
+    </div>
+    <div class="diag-header-right">
+      <div class="status-pill" [class.online]="apiOnline" [class.offline]="!apiOnline">
+        <span class="status-dot"></span>
+        <span *ngIf="apiOnline">Modèle actif · {{ apiSymptomCount }} symptômes</span>
+        <span *ngIf="!apiOnline">Modèle hors ligne</span>
+      </div>
+      <button type="button" class="hc-btn hc-btn-outline btn-xs" (mousedown)="$event.preventDefault()" (click)="resetChat()" *ngIf="chatStarted">
+        <app-icon name="refresh" [size]="13"></app-icon>
+        <span>Recommencer</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area" id="chatMessages">
+    <!-- WELCOME -->
+    <div class="welcome-screen" *ngIf="!chatStarted">
+      <div class="welcome-illus">
+        <app-medical-illustration variant="ai"></app-medical-illustration>
+      </div>
+      <h3 class="welcome-title">Bonjour, je suis DiagnoSense</h3>
+      <p class="welcome-desc">
+        Décrivez vos symptômes librement en français ou démarrez la consultation guidée pour obtenir une pré-analyse et être orienté vers le spécialiste adapté.
+      </p>
+      <button type="button" class="hc-btn hc-btn-primary btn-lg-chat" (mousedown)="$event.preventDefault()" (click)="startChat()">
+        <span>Commencer la consultation guidée</span>
+        <app-icon name="arrow-right" [size]="16"></app-icon>
+      </button>
+      <p class="welcome-disclaimer">
+        <app-icon name="alert-triangle" [size]="14"></app-icon>
+        <span>Outil d'orientation uniquement — Ne remplace pas un avis médical professionnel</span>
+      </p>
+      <div class="dataset-attribution">
+        Source du dataset : <a href="https://www.kaggle.com/datasets/itachi9604/disease-symptom-description-dataset" target="_blank">Kaggle (Disease Symptom Prediction)</a>
+      </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <ng-container *ngFor="let msg of messages">
+      <!-- RESULT CARD -->
+      <div class="msg-row bot" *ngIf="msg.isResult && msg.resultData">
+        <div class="avatar bot-avatar"><app-icon name="stethoscope" [size]="17"></app-icon></div>
+        <div class="result-card">
+          <div class="result-card-top">
+            <app-icon name="sparkles" [size]="14"></app-icon>
+            <span>Synthèse de pré-diagnostic</span>
+          </div>
+          <div class="result-card-body">
+            <div class="result-disease">{{ toFrenchDisease(msg.resultData.disease) }}</div>
+            <div class="conf-meter">
+              <div class="conf-meter-header">
+                <span class="conf-label">Indice de confiance</span>
+                <span class="conf-value" [style.color]="getConfidenceColor(msg.resultData.confidence)">{{ msg.resultData.confidence }}%</span>
+              </div>
+              <div class="conf-bar-track">
+                <div class="conf-bar-fill" [style.width.%]="msg.resultData.confidence" [style.background]="getConfidenceGradient(msg.resultData.confidence)"></div>
+              </div>
+            </div>
+            <div class="result-pills">
+              <span class="hc-badge hc-badge-info">
+                <app-icon name="stethoscope" [size]="12"></app-icon>
+                {{ toFrenchSpecialist(msg.resultData.specialist) }}
+              </span>
+              <span class="hc-badge hc-badge-teal">
+                <app-icon name="clock" [size]="12"></app-icon>
+                {{ getDurationLabel() }}
+              </span>
+              <span class="hc-badge hc-badge-warning">
+                <app-icon name="activity" [size]="12"></app-icon>
+                {{ getSeverityLabel() }}
+              </span>
+            </div>
+            <button type="button" class="hc-btn hc-btn-primary" style="width: 100%;" (mousedown)="$event.preventDefault()" (click)="openResultPanel()">
+              <app-icon name="file-text" [size]="15"></app-icon>
+              <span>Ouvrir le rapport détaillé</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOT MESSAGE -->
+      <div class="msg-row bot" *ngIf="!msg.isResult && msg.from === 'bot'">
+        <div class="avatar bot-avatar"><app-icon name="stethoscope" [size]="17"></app-icon></div>
+        <div class="msg-col">
+          <div class="bubble bot-bubble" [innerHTML]="formatText(msg.text)"></div>
+          <div class="msg-time">{{ msg.time }}</div>
+        </div>
+      </div>
+
+      <!-- USER MESSAGE -->
+      <div class="msg-row user" *ngIf="msg.from === 'user'">
+        <div class="msg-col">
+          <div class="bubble user-bubble">{{ msg.text }}</div>
+          <div class="msg-time user-time">{{ msg.time }}</div>
+        </div>
+        <div class="avatar user-avatar"><app-icon name="user" [size]="17"></app-icon></div>
+      </div>
+    </ng-container>
+
+    <!-- TYPING -->
+    <div class="msg-row bot" *ngIf="isTyping">
+      <div class="avatar bot-avatar"><app-icon name="stethoscope" [size]="17"></app-icon></div>
+      <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <!-- QUICK REPLIES -->
+  <div class="quick-replies-area" *ngIf="quickReplies.length > 0 && chatStarted">
+    <button
+      class="qr-btn"
+      *ngFor="let r of quickReplies"
+      type="button"
+      (mousedown)="$event.preventDefault()"
+      (click)="handleQuickReply(r); $event.stopPropagation()">
+      {{ r.label }}
+    </button>
+  </div>
+
+  <!-- INPUT -->
+  <div class="input-area">
+    <textarea
+      #chatInputRef
+      class="chat-input"
+      [(ngModel)]="userInput"
+      placeholder="Décrivez vos symptômes en français... (ex : j'ai de la fièvre et mal à la tête)"
+      rows="1"
+      (keydown)="handleKeydown($event)">
+    </textarea>
+    <button
+      class="hc-btn hc-btn-primary send-btn"
+      type="button"
+      (mousedown)="$event.preventDefault()"
+      (click)="sendTextMessage()"
+      [disabled]="!userInput.trim() || isTyping"
+      aria-label="Envoyer">
+      <app-icon name="send" [size]="17"></app-icon>
+    </button>
+  </div>
+</div>
+
+<!-- RESULT REPORT MODAL -->
+<div class="result-overlay" *ngIf="isResultPanelOpen && activeResult" (click)="closeResultPanel()">
+  <div class="result-panel" (click)="$event.stopPropagation()">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kicker">Rapport de pré-diagnostic IA</div>
+        <h3 class="panel-disease-title">{{ toFrenchDisease(activeResult.disease) }}</h3>
+        <p class="panel-disease-description"
+           *ngIf="hasDiseaseDescription(activeResult)"
+           [class.expanded]="isDiseaseDescriptionExpanded"
+           (click)="toggleDiseaseDescription()">
+          {{ activeResult.disease_description }}
+        </p>
+        <p class="panel-orientation">
+          <app-icon name="stethoscope" [size]="15"></app-icon>
+          <span>Orientation recommandée : <strong>{{ toFrenchSpecialist(activeResult.specialist) }}</strong></span>
+        </p>
+      </div>
+      <button type="button" class="panel-close-btn" (click)="closeResultPanel()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="panel-grid">
+      <section class="panel-card">
+        <div class="panel-card-title">Indice de confiance</div>
+        <div class="confidence-showcase">
+          <div class="confidence-val" [style.color]="getConfidenceColor(activeResult.confidence)">{{ activeResult.confidence }}%</div>
+          <span class="hc-badge hc-badge-info">{{ getConfidenceBand(activeResult.confidence) }}</span>
+        </div>
+        <div class="conf-bar-track">
+          <div class="conf-bar-fill" [style.width.%]="activeResult.confidence" [style.background]="getConfidenceGradient(activeResult.confidence)"></div>
+        </div>
+        <p class="panel-advice">{{ getConfidenceAdvice(activeResult.confidence) }}</p>
+        <div class="result-pills">
+          <span class="hc-badge hc-badge-teal">{{ getDurationLabel() }}</span>
+          <span class="hc-badge hc-badge-warning">{{ getSeverityLabel() }}</span>
+        </div>
+      </section>
+
+      <section class="panel-card" *ngIf="getOtherLikelyCandidates(activeResult).length > 0">
+        <div class="panel-card-title">Autres pistes probables</div>
+        <div class="alt-diseases-list">
+          <div class="alt-disease-item" *ngFor="let c of getOtherLikelyCandidates(activeResult)">
+            <span class="alt-disease-name">{{ toFrenchDisease(c.disease) }}</span>
+            <span class="alt-conf-pill" [style.color]="getConfidenceColor(c.confidence)">{{ c.confidence }}%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card panel-card-wide">
+        <div class="panel-card-title">Symptômes analysés ({{ getResultSymptoms(activeResult).length }})</div>
+        <div class="panel-tags">
+          <span class="panel-symptom-chip" *ngFor="let s of getResultSymptoms(activeResult)">
+            {{ toFrenchSymptom(s) }}
+          </span>
+        </div>
+      </section>
+
+      <section class="panel-card panel-card-wide">
+        <div class="panel-card-title">Médecins recommandés</div>
+        <div class="doctors-loading" *ngIf="doctorsLoading">
+          <div class="hc-skeleton" style="height: 60px; width: 100%;"></div>
+        </div>
+
+        <div class="doctors-list" *ngIf="!doctorsLoading && recommendedDoctors.length > 0">
+          <div class="doctor-rec-card" *ngFor="let doc of recommendedDoctors" (mousedown)="$event.preventDefault()" (click)="bookWithDoctor(doc)">
+            <div class="doc-avatar">
+              <span class="doc-spec-icon" [innerHTML]="getDoctorSpecIcon(doc.specialite)"></span>
+            </div>
+            <div class="doc-info">
+              <div class="doc-name">Dr. {{ doc.nom }}</div>
+              <div class="doc-spec">{{ doc.specialite }}</div>
+              <div class="doc-location" *ngIf="doc.adresseCabinet">
+                <app-icon name="map-pin" [size]="12"></app-icon> {{ doc.adresseCabinet }}
+              </div>
+            </div>
+            <button type="button" class="hc-btn hc-btn-primary btn-xs" (mousedown)="$event.preventDefault()" (click)="bookWithDoctor(doc); $event.stopPropagation()">
+              <span>Prendre RDV</span>
+              <app-icon name="arrow-right" [size]="13"></app-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="no-doctors" *ngIf="!doctorsLoading && recommendedDoctors.length === 0">
+          Aucun spécialiste {{ toFrenchSpecialist(activeResult.specialist) }} disponible pour le moment.
+        </div>
+      </section>
+    </div>
+
+    <div class="panel-foot">
+      <button type="button" class="hc-btn hc-btn-ghost" (mousedown)="$event.preventDefault()" (click)="continueRefiningFromPanel()">Continuer la conversation</button>
+      <button type="button" class="hc-btn hc-btn-outline" (mousedown)="$event.preventDefault()" (click)="closeResultPanel()">Fermer</button>
+      <button type="button" class="hc-btn hc-btn-primary" (mousedown)="$event.preventDefault()" (click)="resetChat()">Nouvelle consultation</button>
+    </div>
+  </div>
+</div>

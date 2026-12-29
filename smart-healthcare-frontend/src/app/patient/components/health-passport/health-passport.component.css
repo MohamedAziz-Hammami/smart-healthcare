@@ -1,0 +1,512 @@
+.hp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hp-hero {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F2F7FF 55%, #ECF8F8 100%);
+}
+
+.hp-hero-left { max-width: 620px; }
+
+.hp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--hc-radius-full);
+  background: var(--hc-primary-light);
+  color: var(--hc-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.hp-hero h2 { font-size: 21px; font-weight: 800; margin: 0 0 4px; }
+.hp-hero p { margin: 0; font-size: 13.5px; color: var(--hc-text-muted); line-height: 1.5; }
+.hp-hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.hp-loading,
+.hp-grid {
+  display: grid;
+  grid-template-columns: 460px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.hp-alert {
+  padding: 11px 16px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hp-alert-ok { background: var(--hc-success-bg); border: 1px solid var(--hc-success-border); color: var(--hc-success); }
+.hp-alert-err { background: var(--hc-error-bg); border: 1px solid var(--hc-error-border); color: var(--hc-error); }
+
+.hp-card-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Official Biometric Medical Passport Booklet Card */
+.hp-passport-booklet {
+  position: relative;
+  border-radius: 20px;
+  padding: 20px;
+  color: #FFFFFF;
+  background: linear-gradient(155deg, #0D1E3A 0%, #15498A 58%, #0E6F76 100%);
+  box-shadow: 0 20px 42px rgba(15, 33, 62, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.hp-passport-booklet.suspended {
+  background: linear-gradient(155deg, #334155 0%, #475569 100%);
+}
+
+.hp-guilloche {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pp-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.pp-crest-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pp-crest-emblem {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(253, 230, 138, 0.55);
+  color: #FDE68A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pp-gov-label {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #BAE6FD;
+}
+
+.pp-doc-type {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #FFFFFF;
+}
+
+.hp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: rgba(239, 68, 68, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.hp-status-pill.active { background: rgba(16, 185, 129, 0.26); }
+.hp-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #F87171; }
+.hp-status-pill.active .hp-status-dot { background: #34D399; }
+
+/* Identity & Chip Band */
+.pp-identity-band {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.pp-photo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.pp-avatar-frame {
+  width: 60px;
+  height: 62px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pp-gold-chip {
+  width: 38px;
+  height: 27px;
+  display: block;
+}
+
+.pp-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pp-lbl {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(186, 230, 253, 0.85);
+}
+
+.pp-val-lg {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pp-val-mono {
+  display: block;
+  font-family: var(--hc-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #FDE68A;
+}
+
+.pp-val {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.pp-blood-crest {
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #DC2626, #991B1B);
+  border: 1px solid rgba(254, 202, 202, 0.55);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  box-shadow: 0 6px 14px rgba(153, 27, 27, 0.35);
+}
+
+.pp-blood-crest span { font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; opacity: 0.9; }
+.pp-blood-crest strong { font-size: 18px; font-weight: 800; line-height: 1.05; }
+
+/* Vitals */
+.pp-vitals {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pp-vital-allergy {
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: rgba(220, 38, 38, 0.25);
+  border: 1px solid rgba(254, 202, 202, 0.40);
+}
+
+.pp-v-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+
+.allergy-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.allergy-pill { padding: 2px 8px; border-radius: 999px; background: #FFFFFF; color: #B91C1C; font-size: 11px; font-weight: 800; }
+.vital-empty { margin: 0; font-size: 11.5px; opacity: 0.82; font-style: italic; }
+
+.pp-vital-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pp-vital-cell {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pp-v-lbl {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #BAE6FD;
+  margin-bottom: 2px;
+}
+
+.pp-vital-cell p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+/* White Scannable QR Pad */
+.pp-bottom-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--hc-text);
+}
+
+.pp-qr-pad {
+  padding: 4px;
+  border-radius: 9px;
+  background: #FFFFFF;
+  border: 1px solid #DCE6F3;
+  flex-shrink: 0;
+}
+
+.pp-qr-meta { flex: 1; min-width: 0; }
+.pp-scan-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--hc-primary);
+}
+.pp-scan-url {
+  font-family: var(--hc-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hc-text);
+  margin: 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-seal-hash { font-family: var(--hc-font-mono); font-size: 10px; color: var(--hc-text-muted); margin-bottom: 7px; }
+
+.pp-qr-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pp-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--hc-border);
+  background: var(--hc-bg);
+  color: var(--hc-primary);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pp-rx-pill { font-size: 11px; font-weight: 600; color: var(--hc-text-muted); }
+
+/* Passport MRZ Band */
+.pp-mrz {
+  position: relative;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(7, 17, 34, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  font-family: var(--hc-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+}
+
+.hp-telemetry-row {
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.hp-tele-cell { text-align: center; }
+.hp-tele-cell span { display: block; font-size: 11.5px; color: var(--hc-text-muted); }
+.hp-tele-cell strong { display: block; font-size: 15.5px; font-weight: 800; color: var(--hc-text); margin-top: 2px; }
+.hp-tele-sep { width: 1px; height: 28px; background: var(--hc-border); }
+
+/* Right Controls */
+.hp-controls-card {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hp-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hp-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--hc-primary);
+  margin-bottom: 2px;
+}
+
+.hp-panel-head h3 { font-size: 17px; font-weight: 800; margin: 0; }
+.hp-sec-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.hp-form-block h4 { font-size: 14.5px; font-weight: 700; margin: 0 0 6px; color: var(--hc-text); }
+.hp-sub { margin: 0 0 12px; font-size: 12.5px; color: var(--hc-text-muted); }
+
+.hp-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hp-field label { display: block; font-size: 12px; font-weight: 600; color: var(--hc-text-secondary); margin-bottom: 5px; }
+.hp-field input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--hc-border-strong);
+  background: var(--hc-bg);
+  font-size: 13px;
+  color: var(--hc-text);
+}
+
+.hp-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hp-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: var(--hc-bg);
+  border: 1px solid var(--hc-border);
+  cursor: pointer;
+}
+
+.hp-toggle-row strong { display: block; font-size: 13px; color: var(--hc-text); }
+.hp-toggle-row span { display: block; font-size: 11.5px; color: var(--hc-text-muted); margin-top: 1px; }
+.hp-toggle-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hc-primary);
+  flex-shrink: 0;
+}
+
+.hp-save-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--hc-border);
+}
+
+.hp-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--hc-text-muted);
+}
+
+@media (max-width: 1120px) {
+  .hp-grid,
+  .hp-loading {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .pp-identity-band,
+  .pp-vital-split,
+  .hp-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .hp-hero,
+  .hp-controls-card,
+  .hp-telemetry-row,
+  .pp-copy-btn {
+    display: none !important;
+  }
+  .hp-grid { grid-template-columns: 1fr !important; }
+  .hp-passport-booklet { box-shadow: none !important; max-width: 460px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

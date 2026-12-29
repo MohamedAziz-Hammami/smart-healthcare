@@ -1,0 +1,23 @@
+# Dependencies & Build Outputs
+node_modules/
+**/node_modules/
+**/dist/
+**/target/
+**/.angular/
+**/android/app/build/
+**/android/.gradle/
+**/android/build/
+**/*.apk
+
+# Python & IDE
+**/__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local Secrets
+.env
+*.env.local

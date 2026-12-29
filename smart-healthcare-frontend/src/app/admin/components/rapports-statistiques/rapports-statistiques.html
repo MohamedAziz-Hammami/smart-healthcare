@@ -1,0 +1,197 @@
+<div class="rep-page">
+  <!-- Header -->
+  <div class="hc-card rep-header">
+    <div>
+      <div class="rep-title-row">
+        <span class="rep-title-icon"><app-icon name="file-text" [size]="20"></app-icon></span>
+        <h2>Centre de Rapports</h2>
+      </div>
+      <p class="rep-subtitle">Génération de rapports officiels PDF et analyse documentaire de la plateforme</p>
+    </div>
+    <span class="rep-refresh-pill">
+      <span class="rep-live-dot"></span>
+      {{ lastUpdateText }}
+    </span>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="rep-kpi-grid">
+    <div class="hc-card rep-kpi-card">
+      <span class="rep-kpi-ic ic-blue"><app-icon name="file-check" [size]="18"></app-icon></span>
+      <div>
+        <div class="rep-kpi-val">{{ reportsGenerated }}</div>
+        <div class="rep-kpi-lbl">Rapports générés</div>
+      </div>
+    </div>
+
+    <div class="hc-card rep-kpi-card">
+      <span class="rep-kpi-ic ic-success"><app-icon name="check-circle" [size]="18"></app-icon></span>
+      <div>
+        <div class="rep-kpi-val val-success">{{ confirmationRate }}</div>
+        <div class="rep-kpi-lbl">Taux de confirmation RDV</div>
+      </div>
+    </div>
+
+    <div class="hc-card rep-kpi-card">
+      <span class="rep-kpi-ic ic-teal"><app-icon name="stethoscope" [size]="18"></app-icon></span>
+      <div>
+        <div class="rep-kpi-val">{{ totalMedecins }}</div>
+        <div class="rep-kpi-lbl">Médecins inscrits</div>
+      </div>
+    </div>
+
+    <div class="hc-card rep-kpi-card">
+      <span class="rep-kpi-ic ic-blue"><app-icon name="users" [size]="18"></app-icon></span>
+      <div>
+        <div class="rep-kpi-val">{{ totalPatients }}</div>
+        <div class="rep-kpi-lbl">Patients inscrits</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="rep-main-grid">
+    <!-- Left: Reports Generator -->
+    <div class="hc-card rep-panel">
+      <div class="rep-panel-head">
+        <div>
+          <h3>Rapports disponibles</h3>
+          <p>Sélectionnez la période puis exportez un document PDF prêt à imprimer</p>
+        </div>
+      </div>
+
+      <!-- Period Filter Bar -->
+      <div class="rep-filter-box">
+        <span class="rep-filter-lbl">Période :</span>
+        <div class="rep-filter-pills">
+          <button type="button" class="rep-pill" [class.active]="filterMode === 'all'" (click)="filterMode = 'all'; onFilterChange()">
+            Toute la période
+          </button>
+          <button type="button" class="rep-pill" [class.active]="filterMode === 'year'" (click)="filterMode = 'year'; onFilterChange()">
+            Par année
+          </button>
+          <button type="button" class="rep-pill" [class.active]="filterMode === 'month'" (click)="filterMode = 'month'; onFilterChange()">
+            Par mois
+          </button>
+        </div>
+
+        <div class="rep-selects" *ngIf="filterMode === 'year' || filterMode === 'month'">
+          <select class="hc-select rep-select" [(ngModel)]="selectedYear" (change)="onFilterChange()">
+            <option *ngFor="let y of availableYears" [ngValue]="y">{{ y }}</option>
+          </select>
+          <select class="hc-select rep-select" *ngIf="filterMode === 'month'" [(ngModel)]="selectedMonth" (change)="onFilterChange()">
+            <option [ngValue]="1">Janvier</option>
+            <option [ngValue]="2">Février</option>
+            <option [ngValue]="3">Mars</option>
+            <option [ngValue]="4">Avril</option>
+            <option [ngValue]="5">Mai</option>
+            <option [ngValue]="6">Juin</option>
+            <option [ngValue]="7">Juillet</option>
+            <option [ngValue]="8">Août</option>
+            <option [ngValue]="9">Septembre</option>
+            <option [ngValue]="10">Octobre</option>
+            <option [ngValue]="11">Novembre</option>
+            <option [ngValue]="12">Décembre</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Export Cards -->
+      <div class="rep-export-list">
+        <div class="rep-export-item">
+          <div class="rep-export-left">
+            <span class="rep-export-ic ic-blue"><app-icon name="bar-chart" [size]="20"></app-icon></span>
+            <div>
+              <strong>Tableau de bord synthèse</strong>
+              <span>Vue d'ensemble complète des KPIs et spécialités.</span>
+            </div>
+          </div>
+          <button type="button" class="hc-btn hc-btn-primary" (click)="generateDashboardPDF()">
+            <app-icon name="download" [size]="15"></app-icon>
+            <span>Générer</span>
+          </button>
+        </div>
+
+        <div class="rep-export-item">
+          <div class="rep-export-left">
+            <span class="rep-export-ic ic-teal"><app-icon name="stethoscope" [size]="20"></app-icon></span>
+            <div>
+              <strong>Rapport des médecins</strong>
+              <span>Annuaire des praticiens actifs par spécialité.</span>
+            </div>
+          </div>
+          <button type="button" class="hc-btn hc-btn-secondary" (click)="generateMedecinsPDF()">
+            <app-icon name="download" [size]="15"></app-icon>
+            <span>Générer</span>
+          </button>
+        </div>
+
+        <div class="rep-export-item">
+          <div class="rep-export-left">
+            <span class="rep-export-ic ic-warn"><app-icon name="calendar" [size]="20"></app-icon></span>
+            <div>
+              <strong>Rapport des rendez-vous</strong>
+              <span>Statistiques globales et taux de confirmation.</span>
+            </div>
+          </div>
+          <button type="button" class="hc-btn hc-btn-outline" (click)="generateRdvPDF()">
+            <app-icon name="download" [size]="15"></app-icon>
+            <span>Générer</span>
+          </button>
+        </div>
+
+        <div class="rep-export-item">
+          <div class="rep-export-left">
+            <span class="rep-export-ic ic-success"><app-icon name="trending-up" [size]="20"></app-icon></span>
+            <div>
+              <strong>Rapport mensuel d'activité</strong>
+              <span>Évolution chronologique détaillée par mois.</span>
+            </div>
+          </div>
+          <button type="button" class="hc-btn hc-btn-outline" (click)="generateMonthlyPDF()">
+            <app-icon name="download" [size]="15"></app-icon>
+            <span>Générer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Activity Chart -->
+    <div class="hc-card rep-panel">
+      <div class="rep-panel-head">
+        <div>
+          <h3>Activité de la plateforme</h3>
+          <p>Période : {{ getPeriodLabel() }}</p>
+        </div>
+        <span class="hc-badge hc-badge-info" *ngIf="peakMonthLabel !== '—'">Pic : {{ peakMonthLabel }}</span>
+      </div>
+
+      <div class="rep-chart-area">
+        <canvas #activityCanvas [hidden]="!hasActivityData"></canvas>
+        <div *ngIf="!hasActivityData" class="rep-empty-chart">
+          <app-icon name="bar-chart" [size]="28"></app-icon>
+          <span>Données insuffisantes pour afficher l'évolution</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RGPD Compliance Banner -->
+  <div class="hc-card rep-rgpd">
+    <span class="rep-kpi-ic ic-teal"><app-icon name="shield-check" [size]="20"></app-icon></span>
+    <div>
+      <h4>Conformité RGPD</h4>
+      <p>
+        Tous les rapports générés respectent le Règlement Général sur la Protection des Données (RGPD).
+        Aucune donnée nominative de patient n'est incluse dans les exports PDF.
+      </p>
+    </div>
+  </div>
+
+  <div class="toast" *ngIf="toast"
+       [class.toast-success]="toast.type === 'success'"
+       [class.toast-error]="toast.type === 'error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : toast.type === 'error' ? 'alert-circle' : 'info'" [size]="17"></app-icon>
+    <span>{{ toast.message }}</span>
+  </div>
+</div>

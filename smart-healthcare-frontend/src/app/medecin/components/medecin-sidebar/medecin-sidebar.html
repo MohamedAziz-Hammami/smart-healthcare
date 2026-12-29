@@ -1,0 +1,78 @@
+<aside class="hc-sidebar" [class.open]="isOpen">
+  <div class="hc-sidebar-portal-card">
+    <div class="hc-sidebar-portal-icon">
+      <app-icon name="stethoscope" [size]="18"></app-icon>
+    </div>
+    <div>
+      <div class="hc-sidebar-portal-title">Portail Médecin</div>
+      <div class="hc-sidebar-portal-sub">Activité &amp; dossiers cliniques</div>
+    </div>
+  </div>
+
+  <div class="hc-sidebar-label">Principal</div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'dashboard'" (click)="navigate('dashboard')">
+    <app-icon name="layout-dashboard" [size]="18"></app-icon>
+    <span>Tableau de Bord</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'rdv'" (click)="navigate('rdv')">
+    <app-icon name="calendar-check" [size]="18"></app-icon>
+    <span>Validation RDV</span>
+    <span class="hc-nav-badge hc-nav-badge-warn" *ngIf="pendingRdvCount > 0">{{ pendingRdvCount }}</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'planning'" (click)="navigate('planning')">
+    <app-icon name="calendar-clock" [size]="18"></app-icon>
+    <span>Planning &amp; Créneaux</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'mes-demandes'" (click)="navigate('mes-demandes')">
+    <app-icon name="clipboard-list" [size]="18"></app-icon>
+    <span>Mes Demandes</span>
+    <span class="hc-nav-badge hc-nav-badge-warn" *ngIf="pendingRequestCount > 0">{{ pendingRequestCount }}</span>
+  </div>
+
+  <div class="hc-sidebar-label">Patients</div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'patients'" (click)="navigate('patients')">
+    <app-icon name="folder-heart" [size]="18"></app-icon>
+    <span>Dossiers Patients</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'messagerie'" (click)="navigate('messagerie')">
+    <app-icon name="message-square" [size]="18"></app-icon>
+    <span>Messagerie</span>
+    <span class="hc-nav-badge" *ngIf="unreadChatCount > 0">{{ unreadChatCount > 99 ? '99+' : unreadChatCount }}</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'prescriptions'" (click)="navigate('prescriptions')">
+    <app-icon name="pill" [size]="18"></app-icon>
+    <span>Prescriptions</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'ia'" (click)="navigate('ia')">
+    <app-icon name="sparkles" [size]="18"></app-icon>
+    <span>Suggestions IA</span>
+  </div>
+
+  <div class="hc-sidebar-spacer"></div>
+  <div class="hc-sidebar-divider"></div>
+  <div class="hc-sidebar-label">Compte</div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'profile'" (click)="navigate('profile')">
+    <app-icon name="settings" [size]="18"></app-icon>
+    <span>Mon Profil</span>
+  </div>
+
+  <div class="hc-nav-item" [class.active]="activeSection === 'notifications'" (click)="navigate('notifications')">
+    <app-icon name="bell" [size]="18"></app-icon>
+    <span>Notifications</span>
+    <span class="hc-nav-badge" *ngIf="unreadCount > 0">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+  </div>
+
+  <div class="hc-nav-item logout" (click)="navigate('logout')">
+    <app-icon name="log-out" [size]="18"></app-icon>
+    <span>Déconnexion</span>
+  </div>
+</aside>

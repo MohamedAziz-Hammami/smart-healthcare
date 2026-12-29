@@ -1,0 +1,282 @@
+<div class="hp-page hc-page-enter">
+  <!-- Header Banner -->
+  <header class="hc-card hp-hero">
+    <div class="hp-hero-left">
+      <div class="hp-eyebrow">
+        <app-icon name="shield-check" [size]="14"></app-icon>
+        <span>PASSEPORT SANTÉ NUMÉRIQUE</span>
+      </div>
+      <h2>Carte Médicale Officielle &amp; QR d'Urgence</h2>
+      <p>
+        Votre passeport médical biométrique prêt à être scanné par un téléphone sur Wi-Fi, une pharmacie ou un service d'urgence.
+      </p>
+    </div>
+
+    <div class="hp-hero-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="openEmergencyPreview()" [disabled]="!passport">
+        <app-icon name="eye" [size]="15"></app-icon>
+        <span>Aperçu scan mobile</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-primary" (click)="printCard()" [disabled]="!passport">
+        <app-icon name="printer" [size]="15"></app-icon>
+        <span>Imprimer le passeport</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="hp-loading" *ngIf="loading">
+    <div class="hc-skeleton" style="height: 460px; border-radius: 20px;"></div>
+    <div class="hc-skeleton" style="height: 460px; border-radius: 20px;"></div>
+  </div>
+
+  <div class="hp-alert hp-alert-ok" *ngIf="feedbackMsg">
+    <app-icon name="check-circle" [size]="16"></app-icon>
+    <span>{{ feedbackMsg }}</span>
+  </div>
+  <div class="hp-alert hp-alert-err" *ngIf="errorMsg">
+    <app-icon name="alert-triangle" [size]="16"></app-icon>
+    <span>{{ errorMsg }}</span>
+  </div>
+
+  <div class="hp-grid" *ngIf="!loading && passport">
+    <!-- LEFT: Authentic Medical Biometric Passport Card -->
+    <section class="hp-card-col">
+      <div class="hp-passport-booklet" [class.suspended]="!passport.active">
+        <!-- Guilloche Security SVG Texture -->
+        <svg class="hp-guilloche" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-20,40 Q100,10 200,45 T420,40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.2" />
+          <path d="M-20,85 Q110,55 210,90 T420,85" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+          <path d="M-20,130 Q100,100 200,135 T420,130" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+          <circle cx="330" cy="40" r="88" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+          <circle cx="330" cy="40" r="62" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+        </svg>
+
+        <!-- Passport Top Official Crest -->
+        <div class="pp-header">
+          <div class="pp-crest-wrap">
+            <div class="pp-crest-emblem">
+              <app-icon name="heart-pulse" [size]="19"></app-icon>
+            </div>
+            <div>
+              <span class="pp-gov-label">RÉSEAU MÉDICAL CERTIFIÉ · SMARTHEALTHCARE</span>
+              <span class="pp-doc-type">PASSEPORT SANTÉ NUMÉRIQUE</span>
+            </div>
+          </div>
+
+          <span class="hp-status-pill" [class.active]="passport.active">
+            <span class="hp-status-dot"></span>
+            <span>{{ passport.active ? 'VALIDE' : 'SUSPENDU' }}</span>
+          </span>
+        </div>
+
+        <!-- Biometric Gold Chip + Holder Identity Grid -->
+        <div class="pp-identity-band">
+          <div class="pp-photo-col">
+            <div class="pp-avatar-frame">{{ getInitials(profile.nom) }}</div>
+            <!-- Gold Metallic Biometric Smart-Chip -->
+            <svg class="pp-gold-chip" viewBox="0 0 42 30" aria-hidden="true">
+              <defs>
+                <linearGradient id="chipGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#FDE68A" />
+                  <stop offset="50%" stop-color="#D97706" />
+                  <stop offset="100%" stop-color="#FEF3C7" />
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="40" height="28" rx="5" fill="url(#chipGold)" stroke="rgba(255,255,255,0.5)" stroke-width="1" />
+              <path d="M1,11 H14 M28,11 H41 M1,19 H14 M28,19 H41 M14,1 V29 M28,1 V29 M14,15 H28" stroke="rgba(120,53,15,0.45)" stroke-width="1.1" fill="none" />
+            </svg>
+          </div>
+
+          <div class="pp-fields-grid">
+            <div class="pp-field full">
+              <span class="pp-lbl">TITULAIRE / HOLDER</span>
+              <strong class="pp-val-lg">{{ (profile.nom || 'PATIENT SMARTHEALTHCARE') | uppercase }}</strong>
+            </div>
+            <div class="pp-field">
+              <span class="pp-lbl">N° PASSEPORT</span>
+              <strong class="pp-val-mono">{{ passport.passportCode }}</strong>
+            </div>
+            <div class="pp-field">
+              <span class="pp-lbl">NAISSANCE / SEXE</span>
+              <strong class="pp-val">{{ profile.dateNaissance || 'N/D' }} · {{ profile.sexe || 'N/D' }}</strong>
+            </div>
+          </div>
+
+          <div class="pp-blood-crest" *ngIf="form.shareBloodGroup">
+            <app-icon name="droplet" [size]="14"></app-icon>
+            <span>GROUPE</span>
+            <strong>{{ dossier.groupeSanguin || 'N/D' }}</strong>
+          </div>
+        </div>
+
+        <!-- Critical Emergency Vital Strip -->
+        <div class="pp-vitals">
+          <div class="pp-vital-allergy" *ngIf="form.shareAllergies">
+            <div class="pp-v-head">
+              <app-icon name="alert-triangle" [size]="13"></app-icon>
+              <span>ALLERGIES CRITIQUES</span>
+            </div>
+            <div class="allergy-chips" *ngIf="allergyList.length > 0">
+              <span class="allergy-pill" *ngFor="let al of allergyList">{{ al }}</span>
+            </div>
+            <p class="vital-empty" *ngIf="allergyList.length === 0">Aucune allergie déclarée au dossier</p>
+          </div>
+
+          <div class="pp-vital-split">
+            <div class="pp-vital-cell" *ngIf="form.shareConditions">
+              <span class="pp-v-lbl">ANTÉCÉDENTS</span>
+              <p>{{ dossier.antecedents || 'Néant' }}</p>
+            </div>
+            <div class="pp-vital-cell" *ngIf="form.shareMedications">
+              <span class="pp-v-lbl">TRAITEMENTS</span>
+              <p>{{ dossier.traitementActuel || 'Aucun en cours' }}</p>
+            </div>
+          </div>
+
+          <div class="pp-vital-cell pp-contact-row" *ngIf="form.shareEmergencyContact && (form.emergencyContactName || form.emergencyContactPhone)">
+            <span class="pp-v-lbl">URGENCE / ICE</span>
+            <p>{{ form.emergencyContactName || 'Proche' }} · {{ form.emergencyContactPhone || 'N/D' }}</p>
+          </div>
+        </div>
+
+        <!-- Machine Readable Zone + White Scannable QR Pad -->
+        <div class="pp-bottom-band">
+          <div class="pp-qr-pad">
+            <app-qr-code [value]="verifyUrl" [size]="108" fgColor="#0F213E" bgColor="#FFFFFF"></app-qr-code>
+          </div>
+
+          <div class="pp-qr-meta">
+            <div class="pp-scan-kicker">
+              <app-icon name="shield-check" [size]="13"></app-icon>
+              <span>SCANNER EN CAS D'URGENCE</span>
+            </div>
+            <div class="pp-scan-url">{{ qrBaseOrigin }}/verify</div>
+            <div class="pp-seal-hash">HMAC : {{ passport.signatureHash?.slice(0, 18) }}...</div>
+            <div class="pp-qr-actions">
+              <button type="button" class="pp-copy-btn" (click)="copyCode()">
+                <app-icon [name]="copied ? 'check' : 'file-text'" [size]="12"></app-icon>
+                <span>{{ copied ? 'Code copié' : 'Copier N°' }}</span>
+              </button>
+              <span class="pp-rx-pill">{{ activePrescriptionsCount }} ord. active(s)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pp-mrz">
+          <div>{{ mrzLine1 }}</div>
+          <div>{{ mrzLine2 }}</div>
+        </div>
+      </div>
+
+      <!-- Telemetry Mini Strip -->
+      <div class="hc-card hp-telemetry-row">
+        <div class="hp-tele-cell">
+          <span>Émis le</span>
+          <strong>{{ passport.issuedAt || '—' }}</strong>
+        </div>
+        <div class="hp-tele-sep"></div>
+        <div class="hp-tele-cell">
+          <span>Scans externes</span>
+          <strong>{{ passport.scanCount || 0 }}</strong>
+        </div>
+        <div class="hp-tele-sep"></div>
+        <div class="hp-tele-cell">
+          <span>Ordonnances QR</span>
+          <strong>{{ totalPrescriptionsCount }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Privacy Controls, Emergency Contact & Token Security -->
+    <section class="hc-card hp-controls-card">
+      <div class="hp-panel-head">
+        <div>
+          <span class="hp-kicker">Sécurité &amp; Confidentialité</span>
+          <h3>Contrôle du Passeport Santé</h3>
+        </div>
+        <div class="hp-sec-actions">
+          <button type="button" class="hc-btn hc-btn-outline" (click)="toggleActive()">
+            <app-icon [name]="passport.active ? 'lock' : 'unlock'" [size]="14"></app-icon>
+            <span>{{ passport.active ? 'Suspendre l\'accès' : 'Réactiver l\'accès' }}</span>
+          </button>
+          <button type="button" class="hc-btn hc-btn-ghost" [disabled]="rotating" (click)="rotateToken()">
+            <app-icon name="refresh" [size]="14"></app-icon>
+            <span>{{ rotating ? 'Rotation...' : 'Régénérer le QR' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hp-form-block">
+        <h4>Personne à prévenir en cas d'urgence (ICE)</h4>
+        <div class="hp-contact-grid">
+          <div class="hp-field">
+            <label>Nom &amp; Lien (ex. Conjoint, Parent)</label>
+            <input type="text" [(ngModel)]="form.emergencyContactName" placeholder="Ex : Sarah Benali (Conjointe)" />
+          </div>
+          <div class="hp-field">
+            <label>Téléphone d'urgence</label>
+            <input type="text" [(ngModel)]="form.emergencyContactPhone" placeholder="Ex : +216 20 123 456" />
+          </div>
+        </div>
+      </div>
+
+      <div class="hp-form-block">
+        <h4>Visibilité lors d'un scan mobile externe</h4>
+        <p class="hp-sub">Sélectionnez les données exposées sur votre Passeport lors d'un scan téléphone :</p>
+
+        <div class="hp-toggle-list">
+          <label class="hp-toggle-row">
+            <div>
+              <strong>Groupe sanguin &amp; Rhésus</strong>
+              <span>Affichage prioritaire pour les équipes d'urgence</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="form.shareBloodGroup" />
+          </label>
+
+          <label class="hp-toggle-row">
+            <div>
+              <strong>Allergies médicamenteuses critiques</strong>
+              <span>Bandeau d'alerte rouge en tête du passeport</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="form.shareAllergies" />
+          </label>
+
+          <label class="hp-toggle-row">
+            <div>
+              <strong>Antécédents médicaux</strong>
+              <span>Pathologies chroniques et historiques notables</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="form.shareConditions" />
+          </label>
+
+          <label class="hp-toggle-row">
+            <div>
+              <strong>Traitements en cours</strong>
+              <span>Prévention des interactions médicamenteuses</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="form.shareMedications" />
+          </label>
+
+          <label class="hp-toggle-row">
+            <div>
+              <strong>Contact d'urgence désigné</strong>
+              <span>Appel rapide en 1 clic depuis l'écran du téléphone</span>
+            </div>
+            <input type="checkbox" [(ngModel)]="form.shareEmergencyContact" />
+          </label>
+        </div>
+      </div>
+
+      <div class="hp-save-bar">
+        <span class="hp-note">
+          <app-icon name="shield-check" [size]="15"></app-icon>
+          <span>Les données cliniques sont synchronisées avec votre Dossier Médical.</span>
+        </span>
+        <button type="button" class="hc-btn hc-btn-primary" [disabled]="saving" (click)="saveSettings()">
+          <app-icon name="save" [size]="15"></app-icon>
+          <span>{{ saving ? 'Enregistrement...' : 'Enregistrer les préférences' }}</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

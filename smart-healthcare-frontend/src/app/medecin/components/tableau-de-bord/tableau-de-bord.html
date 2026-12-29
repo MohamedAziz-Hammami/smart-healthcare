@@ -1,0 +1,345 @@
+<div class="tdb-container">
+
+  <!-- WELCOME HERO -->
+  <section class="tdb-hero hc-card">
+    <div class="tdb-hero-content">
+      <div class="tdb-status-row">
+        <span class="tdb-online-pill">
+          <span class="tdb-online-dot"></span>
+          Cabinet actif
+        </span>
+        <span class="tdb-spec-pill" *ngIf="medecinSpecialite">
+          <app-icon name="stethoscope" [size]="14"></app-icon>
+          <span>{{ medecinSpecialite }}</span>
+        </span>
+      </div>
+
+      <h2 class="tdb-greeting">{{ getGreeting() }}, Dr. {{ medecinNom.split(' ')[0] || 'Médecin' }}</h2>
+      <p class="tdb-sub">{{ todayLabel }} — Synthèse de votre activité clinique et consultations du jour</p>
+
+      <div class="tdb-hero-actions">
+        <button type="button" class="hc-btn hc-btn-primary" (click)="goToValidation()">
+          <app-icon name="calendar-check" [size]="16"></app-icon>
+          <span>Valider les RDV ({{ pendingCount }})</span>
+        </button>
+        <button type="button" class="hc-btn hc-btn-outline" (click)="goToPlanning()">
+          <app-icon name="calendar-clock" [size]="16"></app-icon>
+          <span>Gérer mon planning</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tdb-hero-visual">
+      <div class="tdb-spec-badge">
+        <span class="tdb-spec-svg" [innerHTML]="getSpecIcon()"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 STAT CARDS -->
+  <section class="tdb-stats-grid">
+    <div class="tdb-stat-card hc-card hc-card-hover">
+      <div class="tdb-stat-head">
+        <span class="tdb-stat-label">RDV Aujourd'hui</span>
+        <div class="tdb-stat-icon ic-blue">
+          <app-icon name="calendar-check" [size]="19"></app-icon>
+        </div>
+      </div>
+      <div class="tdb-stat-value">{{ todayRdvs.length }}</div>
+      <div class="tdb-stat-foot">
+        {{ todayRdvs.length === 0 ? 'Aucun rendez-vous confirmé ce jour' : 'Consultation(s) confirmée(s)' }}
+      </div>
+    </div>
+
+    <div class="tdb-stat-card hc-card hc-card-hover">
+      <div class="tdb-stat-head">
+        <span class="tdb-stat-label">Patients suivis</span>
+        <div class="tdb-stat-icon ic-teal">
+          <app-icon name="users" [size]="19"></app-icon>
+        </div>
+      </div>
+      <div class="tdb-stat-value">{{ totalPatients }}</div>
+      <div class="tdb-stat-foot">Taux de confirmation : {{ getConfirmationRate() }}</div>
+    </div>
+
+    <div class="tdb-stat-card hc-card hc-card-hover">
+      <div class="tdb-stat-head">
+        <span class="tdb-stat-label">Cette Semaine</span>
+        <div class="tdb-stat-icon ic-green">
+          <app-icon name="trending-up" [size]="19"></app-icon>
+        </div>
+      </div>
+      <div class="tdb-stat-value">{{ getThisWeekCount() }}</div>
+      <div class="tdb-stat-foot">Rendez-vous sur les 7 jours</div>
+    </div>
+
+    <div class="tdb-stat-card tdb-stat-clickable hc-card hc-card-hover" (click)="goToValidation()">
+      <div class="tdb-stat-head">
+        <span class="tdb-stat-label">En Attente</span>
+        <div class="tdb-stat-icon ic-amber">
+          <app-icon name="clock" [size]="19"></app-icon>
+        </div>
+      </div>
+      <div class="tdb-stat-value tdb-val-amber">{{ pendingCount }}</div>
+      <div class="tdb-stat-foot tdb-link-foot">
+        <span>Traiter les demandes</span>
+        <app-icon name="arrow-right" [size]="14"></app-icon>
+      </div>
+    </div>
+  </section>
+
+  <!-- TWO COLUMN AGENDA -->
+  <section class="tdb-two-col">
+    <div class="hc-card tdb-panel">
+      <div class="tdb-panel-head">
+        <div class="tdb-panel-title">
+          <app-icon name="calendar" [size]="18"></app-icon>
+          <h3>Consultations d'aujourd'hui</h3>
+        </div>
+        <span class="hc-badge hc-badge-info">{{ todayRdvs.length }}</span>
+      </div>
+
+      <div *ngIf="todayRdvs.length === 0" class="tdb-empty">
+        <div class="tdb-empty-ic">
+          <app-icon name="calendar-check" [size]="24"></app-icon>
+        </div>
+        <h4>Journée libre</h4>
+        <p>Aucun rendez-vous confirmé prévu pour aujourd'hui.</p>
+      </div>
+
+      <div class="tdb-rdv-list" *ngIf="todayRdvs.length > 0">
+        <div class="tdb-rdv-row" *ngFor="let rdv of todayRdvs">
+          <div class="tdb-time-chip">{{ formatHeure(rdv.heure) }}</div>
+          <div class="tdb-rdv-info">
+            <div class="tdb-patient-name">{{ rdv.patientNom }}</div>
+            <div class="tdb-patient-meta" *ngIf="rdv.motif">
+              <app-icon name="file-text" [size]="13"></app-icon>
+              <span>{{ rdv.motif }}</span>
+            </div>
+          </div>
+          <span class="hc-badge hc-badge-success">Confirmé</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hc-card tdb-panel">
+      <div class="tdb-panel-head">
+        <div class="tdb-panel-title">
+          <app-icon name="calendar-clock" [size]="18"></app-icon>
+          <h3>Prochains rendez-vous</h3>
+        </div>
+        <span class="hc-badge hc-badge-teal">{{ getUpcomingRdvs().length }}</span>
+      </div>
+
+      <div *ngIf="getUpcomingRdvs().length === 0" class="tdb-empty">
+        <div class="tdb-empty-ic">
+          <app-icon name="inbox" [size]="24"></app-icon>
+        </div>
+        <h4>Aucun rendez-vous à venir</h4>
+        <p>Vos prochaines consultations confirmées s'afficheront ici.</p>
+      </div>
+
+      <div class="tdb-rdv-list" *ngIf="getUpcomingRdvs().length > 0">
+        <div class="tdb-rdv-row" *ngFor="let rdv of getUpcomingRdvs().slice(0, 5)">
+          <div class="tdb-time-chip tdb-date-chip">{{ formatDate(rdv.date) }}</div>
+          <div class="tdb-rdv-info">
+            <div class="tdb-patient-name">{{ rdv.patientNom }}</div>
+            <div class="tdb-patient-meta" *ngIf="rdv.heure">
+              <app-icon name="clock" [size]="13"></app-icon>
+              <span>{{ rdv.heure }}</span>
+            </div>
+          </div>
+          <span class="hc-badge hc-badge-success">Confirmé</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVITY TIMELINE -->
+  <section class="hc-card tdb-panel">
+    <div class="tdb-panel-head">
+      <div class="tdb-panel-title">
+        <app-icon name="activity" [size]="18"></app-icon>
+        <h3>Activité récente</h3>
+      </div>
+      <span class="tdb-count-muted">{{ allRdvs.length }} rendez-vous au total</span>
+    </div>
+
+    <div *ngIf="allRdvs.length === 0" class="tdb-empty">
+      <div class="tdb-empty-ic">
+        <app-icon name="clipboard-list" [size]="24"></app-icon>
+      </div>
+      <h4>Aucune activité pour le moment</h4>
+      <p>L'historique des consultations apparaîtra dès les premières demandes.</p>
+    </div>
+
+    <div class="tdb-timeline" *ngIf="allRdvs.length > 0">
+      <div class="tdb-tl-item" *ngFor="let rdv of getRecentActivity().slice(0, 8)">
+        <div class="tdb-tl-rail">
+          <div class="tdb-tl-dot"
+               [class.dot-ok]="rdv.statut === 'CONFIRME'"
+               [class.dot-wait]="rdv.statut === 'EN_ATTENTE'"
+               [class.dot-no]="rdv.statut === 'ANNULE' || rdv.statut === 'ABSENT'"></div>
+          <div class="tdb-tl-line"></div>
+        </div>
+
+        <div class="tdb-tl-card">
+          <div class="tdb-tl-top">
+            <div class="tdb-tl-date">
+              <app-icon name="calendar" [size]="13"></app-icon>
+              <span>{{ isToday(rdv.date) ? "Aujourd'hui" : formatDateFull(rdv.date) }}</span>
+              <span *ngIf="rdv.heure" class="tdb-tl-time">{{ rdv.heure }}</span>
+            </div>
+
+            <div class="tdb-tl-actions">
+              <span class="hc-badge"
+                    [class.hc-badge-success]="rdv.statut === 'CONFIRME'"
+                    [class.hc-badge-warning]="rdv.statut === 'EN_ATTENTE'"
+                    [class.hc-badge-error]="rdv.statut === 'ANNULE' || rdv.statut === 'ABSENT'">
+                <app-icon [name]="rdv.statut === 'CONFIRME' ? 'check-circle' : rdv.statut === 'EN_ATTENTE' ? 'clock' : rdv.statut === 'ABSENT' ? 'user-x' : 'x-circle'" [size]="12"></app-icon>
+                <span>{{ rdv.statut === 'CONFIRME' ? 'Confirmé' :
+                         rdv.statut === 'EN_ATTENTE' ? 'En attente' :
+                         rdv.statut === 'ABSENT' ? 'Absent' : 'Annulé' }}</span>
+              </span>
+
+              <button type="button"
+                      class="tdb-absent-btn"
+                      *ngIf="(rdv.statut === 'CONFIRME' || rdv.statut === 'ABSENT') && !isFuture(rdv.date)"
+                      [disabled]="rdv.statut === 'ABSENT'"
+                      (click)="rdv.statut === 'CONFIRME' && signalerAbsence(rdv); $event.stopPropagation()">
+                <app-icon name="user-x" [size]="13"></app-icon>
+                <span>{{ rdv.statut === 'ABSENT' ? 'Absence signalée' : 'Signaler absence' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tdb-tl-body">
+            <div class="tdb-tl-avatar">{{ (rdv.patientNom || 'P').charAt(0).toUpperCase() }}</div>
+            <div class="tdb-tl-info">
+              <div class="tdb-patient-name">{{ rdv.patientNom }}</div>
+              <div class="tdb-patient-meta">
+                <span *ngIf="rdv.lieu" class="tdb-meta-seg">
+                  <app-icon name="map-pin" [size]="12"></app-icon>
+                  {{ rdv.lieu }}
+                </span>
+                <span *ngIf="rdv.motif" class="tdb-meta-seg">
+                  <app-icon name="message-square" [size]="12"></app-icon>
+                  {{ rdv.motif }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ABSENCE CONFIRMATION MODAL -->
+<div class="tdb-modal-backdrop" *ngIf="showAbsenceModal" (click)="closeAbsenceModal()">
+  <div class="tdb-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="tdb-modal-head">
+      <div class="tdb-modal-title-group">
+        <div class="tdb-modal-icon warn">
+          <app-icon name="alert-triangle" [size]="20"></app-icon>
+        </div>
+        <div>
+          <span class="tdb-eyebrow">Signalement d'absence</span>
+          <h3>Confirmer l'absence du patient</h3>
+        </div>
+      </div>
+      <button type="button" class="tdb-close-btn" (click)="closeAbsenceModal()" aria-label="Fermer">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="tdb-modal-patient" *ngIf="absenceModalRdv">
+      <div class="tdb-tl-avatar lg">{{ (absenceModalRdv.patientNom || 'P').charAt(0).toUpperCase() }}</div>
+      <div>
+        <div class="tdb-patient-name">{{ absenceModalRdv.patientNom }}</div>
+        <div class="tdb-patient-sub">RDV du {{ absenceModalRdv.date }} à {{ absenceModalRdv.heure }}</div>
+        <span class="hc-badge hc-badge-warning" *ngIf="absenceModalData" style="margin-top:6px;">
+          Historique d'absences : {{ absenceModalData.historyCount }}
+        </span>
+      </div>
+    </div>
+
+    <div class="tdb-strike-box" *ngIf="absenceModalData">
+      <ng-container *ngIf="absenceModalData.currentStrikes < absenceModalData.maxStrikes">
+        <div class="tdb-strike-head warn">
+          <app-icon name="alert-circle" [size]="16"></app-icon>
+          <span>Avertissement — {{ absenceModalData.currentStrikes }} / {{ absenceModalData.maxStrikes }}</span>
+        </div>
+        <div class="tdb-progress">
+          <div class="tdb-progress-fill warn" [style.width]="(absenceModalData.currentStrikes / absenceModalData.maxStrikes * 100) + '%'"></div>
+        </div>
+        <p class="tdb-strike-desc">
+          Le patient recevra son <strong>{{ absenceModalData.currentStrikes }}e avertissement</strong>.
+          Après <strong>{{ absenceModalData.maxStrikes }}</strong> absences, une suspension de <strong>{{ absenceModalData.banMonths }} mois</strong> s'applique.
+        </p>
+      </ng-container>
+
+      <ng-container *ngIf="absenceModalData.currentStrikes >= absenceModalData.maxStrikes">
+        <div class="tdb-strike-head err">
+          <app-icon name="shield-alert" [size]="16"></app-icon>
+          <span>Limite atteinte — Suspension imminente</span>
+        </div>
+        <div class="tdb-progress">
+          <div class="tdb-progress-fill err" style="width:100%"></div>
+        </div>
+        <p class="tdb-strike-desc err">
+          Cette action suspendra automatiquement la prise de rendez-vous en ligne pendant <strong>{{ absenceModalData.banMonths }} mois</strong>.
+        </p>
+      </ng-container>
+    </div>
+
+    <div class="tdb-modal-actions">
+      <button type="button" class="hc-btn hc-btn-outline" (click)="closeAbsenceModal()">Annuler</button>
+      <button type="button" class="hc-btn hc-btn-danger" (click)="confirmAbsence()">
+        <app-icon name="user-x" [size]="15"></app-icon>
+        <span>Confirmer l'absence</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ABSENCE SUCCESS MODAL -->
+<div class="tdb-modal-backdrop" *ngIf="showAbsenceSuccess" (click)="closeAbsenceSuccess()">
+  <div class="tdb-modal hc-card" (click)="$event.stopPropagation()">
+    <div class="tdb-modal-head">
+      <div class="tdb-modal-title-group">
+        <div class="tdb-modal-icon err">
+          <app-icon name="check-circle" [size]="20"></app-icon>
+        </div>
+        <div>
+          <span class="tdb-eyebrow">Signalement enregistré</span>
+          <h3>Absence confirmée</h3>
+        </div>
+      </div>
+      <button type="button" class="tdb-close-btn" (click)="closeAbsenceSuccess()" aria-label="Fermer">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="tdb-strike-box" *ngIf="absenceSuccessInfo">
+      <p class="tdb-strike-desc" style="color: var(--hc-text); font-size: 14px;">
+        Le patient <strong>{{ absenceSuccessInfo.patientName }}</strong> a été marqué comme absent.
+      </p>
+      <p class="tdb-strike-desc" *ngIf="!absenceSuccessInfo.isBanned">
+        Il totalise désormais <strong>{{ absenceSuccessInfo.absences }}</strong> absence(s). Une notification d'avertissement lui a été envoyée.
+      </p>
+      <div class="tdb-ban-alert" *ngIf="absenceSuccessInfo.isBanned">
+        <div class="tdb-ban-title">
+          <app-icon name="ban" [size]="16"></app-icon>
+          <span>Compte suspendu</span>
+        </div>
+        <p>Le patient a atteint la limite d'absences. Son compte est suspendu pour <strong>{{ absenceSuccessInfo.banMonths }} mois</strong>.</p>
+      </div>
+    </div>
+
+    <div class="tdb-modal-actions">
+      <button type="button" class="hc-btn hc-btn-primary" (click)="closeAbsenceSuccess()">Compris</button>
+    </div>
+  </div>
+</div>

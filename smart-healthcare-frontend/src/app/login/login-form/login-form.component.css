@@ -1,0 +1,136 @@
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-form-head h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.auth-form-head p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--hc-text-muted);
+}
+
+.hc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hc-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hc-text);
+}
+
+.req {
+  color: var(--hc-error);
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inline-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--hc-primary);
+  cursor: pointer;
+}
+
+.inline-link:hover {
+  text-decoration: underline;
+}
+
+.hc-input-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-prefix {
+  position: absolute;
+  left: 12px;
+  color: var(--hc-text-subtle);
+  pointer-events: none;
+}
+
+.hc-input.with-prefix {
+  padding-left: 38px;
+}
+
+.hc-input.with-suffix {
+  padding-right: 40px;
+}
+
+.field-suffix-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--hc-text-muted);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.field-suffix-btn:hover {
+  color: var(--hc-text);
+  background: var(--hc-bg);
+}
+
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--hc-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.auth-alert-success {
+  background: var(--hc-success-bg);
+  color: var(--hc-success);
+  border: 1px solid var(--hc-success-border);
+}
+
+.auth-alert-error {
+  background: var(--hc-error-bg);
+  color: var(--hc-error);
+  border: 1px solid var(--hc-error-border);
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 14.5px;
+}
+
+.auth-switch-link {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--hc-text-muted);
+}
+
+.auth-switch-link a {
+  color: var(--hc-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-switch-link a:hover {
+  text-decoration: underline;
+}

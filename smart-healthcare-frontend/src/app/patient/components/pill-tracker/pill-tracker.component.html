@@ -1,0 +1,326 @@
+<div class="pt-toast" *ngIf="toast" [ngClass]="'pt-toast-' + toast.type">
+  <app-icon [name]="toast.type === 'success' ? 'check-circle' : toast.type === 'error' ? 'alert-circle' : 'bell'" [size]="16"></app-icon>
+  <span>{{ toast.message }}</span>
+</div>
+
+<div class="pt-page">
+  <!-- TOP HERO -->
+  <div class="hc-card pt-hero">
+    <div class="pt-hero-left">
+      <div class="pt-hero-ic">
+        <app-icon name="calendar-check" [size]="24"></app-icon>
+      </div>
+      <div>
+        <span class="pt-eyebrow">OBSERVANCE &amp; ALERTES QUOTIDIENNES</span>
+        <h2>Pilulier Interactif &amp; Rappels E-mail</h2>
+        <p>Planification automatique de vos ordonnances actives par créneau horaire, suivi d'observance et alertes cliniques par e-mail</p>
+      </div>
+    </div>
+
+    <div class="pt-hero-actions">
+      <button type="button" class="hc-btn hc-btn-outline" *ngIf="browserPermission !== 'granted'" (click)="requestBrowserPermission()">
+        <app-icon name="bell" [size]="15"></app-icon>
+        <span>Activer alertes navigateur</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-outline" (click)="openEmailInbox()">
+        <app-icon name="mail" [size]="15"></app-icon>
+        <span>Boîte e-mails ({{ emails.length }})</span>
+      </button>
+      <button type="button" class="hc-btn hc-btn-primary" [disabled]="sendingReminder" (click)="sendReminderEmail()">
+        <app-icon [name]="sendingReminder ? 'refresh' : 'send'" [size]="15"></app-icon>
+        <span>{{ sendingReminder ? 'Envoi en cours...' : 'Envoyer un rappel e-mail' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="pt-kpis">
+    <div class="hc-card pt-kpi">
+      <div class="pt-kpi-ic kpi-blue"><app-icon name="pill" [size]="20"></app-icon></div>
+      <div class="pt-kpi-meta">
+        <span class="pt-kpi-lbl">Prises du jour</span>
+        <strong class="pt-kpi-val">{{ dashboard.todayTaken }} / {{ dashboard.todayTotal }}</strong>
+        <span class="pt-kpi-sub">{{ dashboard.todayTotal > 0 ? dashboard.todayRate + '% accompli' : 'Aucune prise programmée' }}</span>
+      </div>
+    </div>
+
+    <div class="hc-card pt-kpi">
+      <div class="pt-kpi-ic kpi-green"><app-icon name="trending-up" [size]="20"></app-icon></div>
+      <div class="pt-kpi-meta">
+        <span class="pt-kpi-lbl">Observance 14 jours</span>
+        <strong class="pt-kpi-val">{{ dashboard.adherenceRate }}%</strong>
+        <span class="pt-kpi-sub">{{ dashboard.todayPending }} prise(s) restante(s) ce jour</span>
+      </div>
+    </div>
+
+    <div class="hc-card pt-kpi">
+      <div class="pt-kpi-ic kpi-amber"><app-icon name="zap" [size]="20"></app-icon></div>
+      <div class="pt-kpi-meta">
+        <span class="pt-kpi-lbl">Série sans oubli</span>
+        <strong class="pt-kpi-val">{{ dashboard.streakDays }} j</strong>
+        <span class="pt-kpi-sub">{{ dashboard.streakDays > 0 ? 'Continuité thérapeutique' : 'Validez vos prises du jour' }}</span>
+      </div>
+    </div>
+
+    <div class="hc-card pt-kpi pt-kpi-click" (click)="openEmailInbox()">
+      <div class="pt-kpi-ic kpi-teal"><app-icon name="mail" [size]="20"></app-icon></div>
+      <div class="pt-kpi-meta">
+        <span class="pt-kpi-lbl">Alertes e-mail envoyées</span>
+        <strong class="pt-kpi-val">{{ emails.length }}</strong>
+        <span class="pt-kpi-sub">Cliquer pour lire les e-mails HTML</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATE NAV BAR -->
+  <div class="hc-card pt-date-bar">
+    <div class="pt-date-controls">
+      <button type="button" class="pt-nav-btn" (click)="shiftDate(-1)" aria-label="Jour précédent">
+        <app-icon name="chevron-left" [size]="16"></app-icon>
+      </button>
+      <div class="pt-date-center">
+        <input type="date" class="pt-date-input" [(ngModel)]="selectedDate" (change)="onDatePicked()" />
+        <span class="pt-today-pill" *ngIf="isToday">Aujourd'hui</span>
+      </div>
+      <button type="button" class="pt-nav-btn" (click)="shiftDate(1)" aria-label="Jour suivant">
+        <app-icon name="chevron-right" [size]="16"></app-icon>
+      </button>
+    </div>
+
+    <div class="pt-progress-wrap" *ngIf="dashboard.todayTotal > 0">
+      <div class="pt-progress-labels">
+        <span>Progression journalière</span>
+        <strong>{{ dashboard.todayRate }}%</strong>
+      </div>
+      <div class="pt-progress-track">
+        <div class="pt-progress-fill" [style.width.%]="dashboard.todayRate"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT GRID -->
+  <div class="pt-main-grid">
+    <!-- TIMELINE -->
+    <div class="hc-card pt-timeline-card">
+      <div class="pt-card-head">
+        <div>
+          <h3>Planning thérapeutique du jour</h3>
+          <p>{{ formatDateFr(selectedDate) }} — Confirmez chaque prise pour actualiser votre observance</p>
+        </div>
+        <button type="button" class="hc-btn hc-btn-outline btn-xs" (click)="openOrdonnances.emit()">
+          <app-icon name="file-text" [size]="14"></app-icon>
+          <span>Voir ordonnances</span>
+        </button>
+      </div>
+
+      <div *ngIf="loading" class="pt-loading">
+        <div class="hc-skeleton" style="height: 76px; border-radius: 12px;"></div>
+        <div class="hc-skeleton" style="height: 76px; border-radius: 12px;"></div>
+      </div>
+
+      <div *ngIf="!loading && slotGroups.length === 0" class="pt-empty">
+        <div class="pt-empty-ic"><app-icon name="pill" [size]="28"></app-icon></div>
+        <h4>Aucune prise médicamenteuse programmée</h4>
+        <p>Vos prochaines ordonnances contenant des médicaments apparaîtront automatiquement ici par créneau (Matin, Midi, Soir, Nuit).</p>
+      </div>
+
+      <div *ngIf="!loading && slotGroups.length > 0" class="pt-slots-list">
+        <div class="pt-slot-block" *ngFor="let grp of slotGroups">
+          <div class="pt-slot-head">
+            <span class="pt-slot-badge" [ngClass]="'slot-' + grp.key.toLowerCase()">
+              <app-icon [name]="grp.icon" [size]="15"></app-icon>
+              <span>{{ grp.label }}</span>
+            </span>
+            <span class="pt-slot-time">{{ grp.time }}</span>
+          </div>
+
+          <div class="pt-dose-list">
+            <div class="pt-dose-item"
+                 *ngFor="let dose of grp.items"
+                 [class.dose-pris]="dose.status === 'PRIS'"
+                 [class.dose-oublie]="dose.status === 'OUBLIE'">
+              <div class="pt-dose-info">
+                <div class="pt-dose-title-row">
+                  <strong class="pt-med-name">{{ dose.medicament }}</strong>
+                  <span class="pt-meal-pill" *ngIf="dose.mealRelation">{{ dose.mealRelation }}</span>
+                </div>
+                <div class="pt-dose-meta">
+                  <span>Dr. {{ dose.medecinNom }}</span>
+                  <span>{{ dose.posologie }}</span>
+                  <span *ngIf="dose.verificationCode" class="pt-rx-mini">{{ dose.verificationCode }}</span>
+                </div>
+              </div>
+
+              <div class="pt-dose-actions">
+                <span class="pt-status-tag"
+                      [class.tag-pris]="dose.status === 'PRIS'"
+                      [class.tag-oublie]="dose.status === 'OUBLIE'"
+                      [class.tag-pending]="dose.status === 'PENDING'">
+                  {{ dose.status === 'PRIS' ? 'Pris' : dose.status === 'OUBLIE' ? 'Oublié' : 'À prendre' }}
+                </span>
+
+                <button type="button"
+                        class="pt-act-btn act-pris"
+                        [class.selected]="dose.status === 'PRIS'"
+                        (click)="markDose(dose, 'PRIS')">
+                  <app-icon name="check-circle" [size]="15"></app-icon>
+                  <span>Pris</span>
+                </button>
+                <button type="button"
+                        class="pt-act-btn act-oublie"
+                        [class.selected]="dose.status === 'OUBLIE'"
+                        (click)="markDose(dose, 'OUBLIE')">
+                  <app-icon name="x-circle" [size]="15"></app-icon>
+                  <span>Oublié</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR ANALYTICS & RENEWALS -->
+    <div class="pt-side-col">
+      <!-- 7-Day Adherence Chart -->
+      <div class="hc-card pt-chart-card">
+        <div class="pt-card-head">
+          <div>
+            <h3>Observance sur 7 jours</h3>
+            <p>Proportion de prises validées chaque jour</p>
+          </div>
+          <span class="pt-chart-ic"><app-icon name="bar-chart" [size]="18"></app-icon></span>
+        </div>
+
+        <div class="pt-bars" *ngIf="dashboard.weeklyTrend?.length">
+          <div class="pt-bar-col" *ngFor="let day of dashboard.weeklyTrend">
+            <span class="pt-bar-pct">{{ day.rate }}%</span>
+            <div class="pt-bar-track">
+              <div class="pt-bar-fill"
+                   [style.height.%]="day.scheduled > 0 ? Math.max(8, day.rate) : 4"
+                   [class.empty-day]="day.scheduled === 0"></div>
+            </div>
+            <span class="pt-bar-lbl">{{ day.dayLabel }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Treatments & 1-Click Renewal -->
+      <div class="hc-card pt-treatments-card">
+        <div class="pt-card-head">
+          <div>
+            <h3>Traitements &amp; Renouvellement 1-clic</h3>
+            <p>Prolongez facilement une ordonnance auprès de votre médecin</p>
+          </div>
+        </div>
+
+        <div *ngIf="!dashboard.treatments?.length" class="pt-empty-mini">
+          Aucun traitement médicamenteux actif enregistré.
+        </div>
+
+        <div class="pt-tr-list" *ngIf="dashboard.treatments?.length">
+          <div class="pt-tr-item" *ngFor="let tr of dashboard.treatments">
+            <div class="pt-tr-top">
+              <div>
+                <strong>Dr. {{ tr.medecinNom }}</strong>
+                <span class="pt-tr-code" *ngIf="tr.verificationCode">{{ tr.verificationCode }}</span>
+              </div>
+              <span class="pt-tr-badge" *ngIf="tr.endingSoon">Fin proche</span>
+            </div>
+
+            <div class="pt-tr-meds">
+              <span class="pt-tr-chip" *ngFor="let m of tr.medicaments">{{ m }}</span>
+            </div>
+
+            <div class="pt-tr-dates">
+              <span>{{ formatDateFr(tr.startDate) }} -> {{ formatDateFr(tr.endDate) }}</span>
+              <strong>Jour {{ tr.currentDay }} / {{ tr.totalDays }}</strong>
+            </div>
+
+            <div class="pt-tr-bar">
+              <div class="pt-tr-bar-fill" [style.width.%]="tr.progressPercent"></div>
+            </div>
+
+            <div class="pt-tr-footer">
+              <ng-container *ngIf="tr.renewalStatus === 'EN_ATTENTE'">
+                <span class="pt-ren-pill ren-pending">
+                  <app-icon name="clock" [size]="13"></app-icon>
+                  Demande de renouvellement en attente
+                </span>
+              </ng-container>
+              <ng-container *ngIf="tr.renewalStatus === 'APPROUVE'">
+                <span class="pt-ren-pill ren-ok">
+                  <app-icon name="check-circle" [size]="13"></app-icon>
+                  Renouvelée par le médecin
+                </span>
+              </ng-container>
+              <ng-container *ngIf="tr.renewalStatus === 'REFUSE'">
+                <span class="pt-ren-pill ren-refused">
+                  <app-icon name="alert-triangle" [size]="13"></app-icon>
+                  Refusée — {{ tr.medecinComment || 'Consultation recommandée' }}
+                </span>
+              </ng-container>
+              <button *ngIf="tr.renewalStatus !== 'EN_ATTENTE'"
+                      type="button"
+                      class="hc-btn hc-btn-outline btn-xs pt-ren-btn"
+                      [disabled]="renewalBusyId === tr.prescriptionId"
+                      (click)="requestRenewal(tr)">
+                <app-icon name="refresh" [size]="13"></app-icon>
+                <span>{{ renewalBusyId === tr.prescriptionId ? 'Envoi...' : 'Demander un renouvellement' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFESSIONAL HTML EMAIL OUTBOX DRAWER / MODAL -->
+<div class="pt-modal-overlay" *ngIf="showEmailDrawer" (click)="showEmailDrawer = false">
+  <div class="pt-email-modal" (click)="$event.stopPropagation()">
+    <div class="pt-email-head">
+      <div class="pt-email-title">
+        <div class="pt-email-ic"><app-icon name="mail" [size]="19"></app-icon></div>
+        <div>
+          <h3>Centre d'alertes e-mail cliniques</h3>
+          <p>E-mails thérapeutiques générés pour {{ patientEmail || patientNom }}</p>
+        </div>
+      </div>
+      <button type="button" class="pt-close-btn" (click)="showEmailDrawer = false" aria-label="Fermer">
+        <app-icon name="x" [size]="16"></app-icon>
+      </button>
+    </div>
+
+    <div class="pt-email-body">
+      <div class="pt-email-list">
+        <div *ngIf="emails.length === 0" class="pt-empty-mini">
+          Aucun e-mail généré pour le moment. Cliquez sur « Envoyer un rappel e-mail » pour tester un rappel instantané.
+        </div>
+        <button type="button"
+                class="pt-email-row"
+                *ngFor="let em of emails"
+                [class.active]="selectedEmail?.id === em.id"
+                (click)="selectEmail(em)">
+          <div class="pt-em-top">
+            <span class="pt-em-cat">{{ getEmailCategoryLabel(em.category) }}</span>
+            <span class="pt-em-stat" [class.smtp]="em.deliveryStatus === 'SMTP_SENT'">
+              {{ em.deliveryStatus === 'SMTP_SENT' ? 'SMTP envoyé' : 'Aperçu vérifié' }}
+            </span>
+          </div>
+          <div class="pt-em-subj">{{ em.subject }}</div>
+          <div class="pt-em-date">{{ formatDateTimeFr(em.createdAt) }}</div>
+        </button>
+      </div>
+
+      <div class="pt-email-preview" *ngIf="selectedEmail">
+        <div class="pt-preview-meta">
+          <div><strong>De :</strong> SmartHealthcare Clinical Care</div>
+          <div><strong>À :</strong> {{ selectedEmail.recipientEmail }}</div>
+          <div><strong>Objet :</strong> {{ selectedEmail.subject }}</div>
+        </div>
+        <iframe class="pt-email-iframe" [srcdoc]="safeEmailHtml" sandbox="allow-same-origin" title="Aperçu e-mail"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
