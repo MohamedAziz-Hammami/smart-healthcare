@@ -90,15 +90,15 @@ import { environment } from '../../../environments/environment';
   styles: [`
     :host{display:block;height:100%;overflow:hidden}
     .mv-page{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:var(--sh-bg);padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
-    .mv-head{display:flex;align-items:center;gap:12px;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 22px;background:linear-gradient(155deg,#050A14 0%,#0E1D3A 55%,#0C4A5E 100%);color:#fff;border-radius:0 0 28px 28px;box-shadow:0 16px 34px rgba(5,10,20,.3)}
-    .mv-back{width:40px;height:40px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
-    .mv-tag{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:#5EEAD4}
+    .mv-head{display:flex;align-items:center;gap:12px;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 24px;background:linear-gradient(135deg,#4338CA 0%,#4F46E5 50%,#0EA5E9 100%);color:#fff;border-radius:0 0 30px 30px;box-shadow:0 16px 34px -10px rgba(79,70,229,.35)}
+    .mv-back{width:40px;height:40px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .mv-tag{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:rgba(255,255,255,.85)}
     .mv-head h2{margin:2px 0 0;font-size:19px;font-weight:800}
-    .mv-body{max-width:500px;margin:-10px auto 0;padding:0 14px;display:flex;flex-direction:column;gap:14px}
+    .mv-body{max-width:500px;margin:-12px auto 0;padding:0 14px;display:flex;flex-direction:column;gap:14px}
     .mv-card,.mv-res{padding:18px;display:flex;flex-direction:column;gap:13px;border-radius:26px}
-    .mv-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:#070D19}
-    .mv-seg button{border:none;min-height:38px;border-radius:11px;background:transparent;font-weight:700;font-size:12.5px;color:#94A3B8;cursor:pointer;transition:all .18s ease}
-    .mv-seg button.active{background:linear-gradient(135deg,#00E5C0,#38BDF8);color:#050A14;font-weight:800}
+    .mv-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:15px;background:#F1F5F9}
+    .mv-seg button{border:none;min-height:38px;border-radius:11px;background:transparent;font-weight:700;font-size:12.5px;color:#64748B;cursor:pointer;transition:all .18s ease}
+    .mv-seg button.active{background:#FFFFFF;color:#4F46E5;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.08)}
     .mv-input-row{display:flex;gap:8px}
     .mv-cam-box{position:relative;border-radius:18px;overflow:hidden;background:#050A14;border:1px solid rgba(0,229,192,.35)}
     .mv-cam-box video{width:100%;max-height:240px;object-fit:cover;display:block}

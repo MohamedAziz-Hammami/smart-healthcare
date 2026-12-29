@@ -142,21 +142,21 @@ import { environment } from '../../../environments/environment';
   `,
   styles: [`
     .ms-shell{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:var(--sh-bg);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-    .ms-top{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px;background:rgba(238,242,247,.88);backdrop-filter:blur(16px);border-bottom:1px solid rgba(15,23,42,.06)}
+    .ms-top{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px;background:rgba(246,248,252,.88);backdrop-filter:blur(16px);border-bottom:1px solid rgba(15,23,42,.05)}
     .ms-brand{display:flex;align-items:center;gap:10px}
-    .ms-logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#060B16,#10264F);color:#00E5C0;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(6,11,22,.22)}
+    .ms-logo{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#4F46E5,#0EA5E9);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px -4px rgba(79,70,229,.35)}
     .ms-brand strong{display:block;font-size:15px;font-weight:800;line-height:1.1;color:var(--sh-text)}
     .ms-brand span{font-size:11.5px;color:var(--sh-text-muted);font-weight:600}
     .ms-top-actions{display:flex;gap:8px}
-    .ms-icon-btn{position:relative;width:39px;height:39px;border-radius:13px;border:1px solid rgba(15,23,42,.08);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sh-text);box-shadow:0 4px 12px rgba(15,23,42,.05)}
-    .ms-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#E11D48;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(225,29,72,.35)}
+    .ms-icon-btn{position:relative;width:40px;height:40px;border-radius:14px;border:none;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sh-text);box-shadow:0 6px 16px -4px rgba(15,23,42,.08)}
+    .ms-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#F43F5E;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(244,63,94,.35)}
     .ms-content{max-width:520px;margin:0 auto;padding:12px 14px 20px}
     .ms-content > *{display:block;animation:mFadeSlide .22s ease}
-    .ms-tabbar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:12px;max-width:480px;margin:0 auto;z-index:200;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(7,13,25,.94);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);border-radius:26px;box-shadow:0 20px 44px rgba(5,10,20,.42);padding:7px 6px}
-    .ms-tabbar button{border:none;background:transparent;color:#94A3B8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;padding:3px 0;cursor:pointer;transition:color .18s ease}
+    .ms-tabbar{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:12px;max-width:480px;margin:0 auto;z-index:200;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border:1px solid rgba(15,23,42,.06);border-radius:26px;box-shadow:0 16px 38px -10px rgba(15,23,42,.16);padding:7px 6px}
+    .ms-tabbar button{border:none;background:transparent;color:#64748B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:700;padding:3px 0;cursor:pointer;transition:color .18s ease}
     .ms-tab-pill{padding:6px 14px;border-radius:999px;transition:all .2s cubic-bezier(.22,1,.36,1);display:flex;align-items:center;justify-content:center}
-    .ms-tabbar button.active{color:#00E5C0}
-    .ms-tabbar button.active .ms-tab-pill{background:linear-gradient(135deg,#00E5C0,#38BDF8);color:#050A14;box-shadow:0 6px 16px rgba(0,229,192,.35);transform:translateY(-2px)}
+    .ms-tabbar button.active{color:#4F46E5}
+    .ms-tabbar button.active .ms-tab-pill{background:#EEF2FF;color:#4F46E5;transform:translateY(-1px)}
     .ms-tab-ic-wrap{position:relative;display:inline-flex}
     .ms-notif-list{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto}
     .ms-notif-card{padding:11px 12px;border-radius:13px;background:#F8FAFC;border:1px solid var(--sh-border);font-size:12.5px}

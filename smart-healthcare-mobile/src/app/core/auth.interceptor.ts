@@ -1,4 +1,5 @@
 import { HttpInterceptorFn } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token =
@@ -13,8 +14,18 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         })()
       : null;
 
-  const isApi = /:8081(\/|$)/.test(req.url) || req.url.startsWith('/api/');
-  if (!token || !isApi) {
+  const isPublicAuth =
+    req.url.includes('/api/auth/login') ||
+    req.url.includes('/api/auth/register') ||
+    req.url.includes('/api/password-reset/') ||
+    req.url.includes('/api/verify/');
+
+  const isBackendApi =
+    req.url.startsWith(environment.apiUrl) ||
+    req.url.includes('/api/') ||
+    /:8081(\/|$)/.test(req.url);
+
+  if (!token || !isBackendApi || isPublicAuth) {
     return next(req);
   }
 

@@ -120,23 +120,23 @@ import { environment } from '../../../environments/environment';
   `,
   styles: [`
     .mh-wrap{display:flex;flex-direction:column;gap:14px}
-    .mh-hero{position:relative;overflow:hidden;padding:20px 18px;border-radius:28px;background:linear-gradient(155deg,#050A14 0%,#0E1D3A 56%,#0C4A5E 100%);color:#fff;box-shadow:0 20px 44px -12px rgba(5,10,20,.52)}
-    .mh-hero::before{content:'';position:absolute;width:180px;height:180px;right:-40px;top:-60px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,192,.25) 0%,transparent 70%);pointer-events:none}
-    .mh-eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#5EEAD4}
+    .mh-hero{position:relative;overflow:hidden;padding:20px 18px;border-radius:28px;background:linear-gradient(135deg,#4338CA 0%,#4F46E5 50%,#0EA5E9 100%);color:#fff;box-shadow:0 20px 44px -12px rgba(79,70,229,.42)}
+    .mh-hero::before{content:'';position:absolute;width:180px;height:180px;right:-40px;top:-60px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+    .mh-eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:rgba(255,255,255,.82)}
     .mh-hero h2{margin:3px 0 3px;font-size:21.5px;font-weight:800}
-    .mh-hero p{margin:0 0 14px;font-size:12.5px;color:#CBD5E1}
+    .mh-hero p{margin:0 0 14px;font-size:12.5px;color:rgba(255,255,255,.9)}
     .mh-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .mh-kpi{padding:10px 6px;border-radius:15px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);text-align:center;cursor:pointer}
-    .mh-kpi span{display:block;font-size:10px;color:#94A3B8}
+    .mh-kpi{padding:10px 6px;border-radius:15px;background:rgba(255,255,255,.16);text-align:center;cursor:pointer}
+    .mh-kpi span{display:block;font-size:10px;color:rgba(255,255,255,.88)}
     .mh-kpi strong{font-size:17.5px;font-weight:800;color:#fff}
-    .mh-slide{padding:16px;border-radius:22px;color:#fff;display:flex;flex-direction:column;gap:5px;cursor:pointer;box-shadow:0 16px 30px -12px rgba(5,10,20,.38)}
-    .mh-sl-1{background:linear-gradient(145deg,#09193D,#2563EB)}
-    .mh-sl-2{background:linear-gradient(145deg,#062B24,#0D9488)}
-    .mh-sl-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.86)}
+    .mh-slide{padding:16px;border-radius:22px;color:#fff;display:flex;flex-direction:column;gap:5px;cursor:pointer;box-shadow:0 14px 28px -10px rgba(79,70,229,.3)}
+    .mh-sl-1{background:linear-gradient(135deg,#4F46E5,#0EA5E9)}
+    .mh-sl-2{background:linear-gradient(135deg,#0D9488,#10B981)}
+    .mh-sl-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.88)}
     .mh-slide strong{font-size:15px;font-weight:800}
-    .mh-slide p{margin:0;font-size:12px;line-height:1.4;color:rgba(255,255,255,.88)}
-    .mh-chip{border:1px solid rgba(15,23,42,.08);background:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sh-text-secondary);white-space:nowrap;cursor:pointer}
-    .mh-chip.active{background:#060B16;border-color:#060B16;color:#00E5C0;box-shadow:0 6px 14px rgba(6,11,22,.2)}
+    .mh-slide p{margin:0;font-size:12px;line-height:1.4;color:rgba(255,255,255,.9)}
+    .mh-chip{border:none;background:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sh-text-secondary);white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.05)}
+    .mh-chip.active{background:#4F46E5;color:#fff;box-shadow:0 6px 14px rgba(79,70,229,.28)}
     .mh-empty{padding:32px;text-align:center;color:var(--sh-text-muted);display:flex;flex-direction:column;align-items:center;gap:6px}
     .mh-list{display:flex;flex-direction:column;gap:11px}
     .mh-rdv-card{padding:15px;display:flex;flex-direction:column;gap:9px}
@@ -173,6 +173,9 @@ export class MedecinHomeTabComponent implements OnInit {
     this.http.get<any[]>(`${environment.apiUrl}/api/rendezvous/medecin/${this.medecinId}`).subscribe({
       next: list => {
         this.rdvs = (list || []).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure));
+        if (this.pendingCount === 0 && this.rdvs.length > 0 && this.filter === 'EN_ATTENTE') {
+          this.filter = this.confirmedCount > 0 ? 'CONFIRME' : 'ALL';
+        }
         this.cdr.detectChanges();
       }
     });
