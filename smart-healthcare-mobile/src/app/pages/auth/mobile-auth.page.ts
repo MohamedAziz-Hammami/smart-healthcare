@@ -296,6 +296,7 @@ import { environment } from '../../../environments/environment';
           Collez une <strong>URL Cloud HTTPS</strong> (ex : <code>https://smarthealth-api.onrender.com</code>) pour être indépendant de votre PC, ou une IP Wi-Fi (<code>192.168.1.14</code>) / Émulateur (<code>10.0.2.2</code>).
         </p>
         <div class="ma-presets">
+          <button type="button" class="ma-preset" (click)="pickHostPreset('https://smarthealthcare-backend-lm9a.onrender.com')">Cloud Render (Indépendant)</button>
           <button type="button" class="ma-preset" (click)="pickHostPreset('192.168.1.14')">Wi-Fi PC (192.168.1.14)</button>
           <button type="button" class="ma-preset" (click)="pickHostPreset('10.0.2.2')">Émulateur (10.0.2.2)</button>
         </div>
@@ -504,21 +505,9 @@ export class MobileAuthPage implements OnInit {
   }
 
   private async autoDetectReachableHost(): Promise<void> {
-    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
-    if (!/Android/i.test(navigator.userAgent)) return;
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('sh_server_host') : null;
-    if (saved && (await this.probeHost(this.normalizeTarget(saved), 2000))) return;
-
-    for (const c of ['192.168.1.14', '10.0.2.2']) {
-      if (await this.probeHost(c, 1800)) {
-        localStorage.setItem('sh_server_host', c);
-        this.serverHostInput = c;
-        this.networkError = false;
-        this.errorMsg = '';
-        this.cdr.detectChanges();
-        return;
-      }
-    }
+    if (typeof window === 'undefined') return;
+    // Wake up active server (Cloud Render default or user override)
+    await this.probeHost(this.currentApiUrl, 12000);
   }
 
   openServerSheet(): void {
@@ -535,11 +524,11 @@ export class MobileAuthPage implements OnInit {
   }
 
   async testServerHost(): Promise<void> {
-    const clean = this.normalizeTarget(this.serverHostInput) || '192.168.1.14';
+    const clean = this.normalizeTarget(this.serverHostInput) || 'https://smarthealthcare-backend-lm9a.onrender.com';
     this.serverHostInput = clean;
     this.testingServer = true;
     this.serverTestMsg = '';
-    const ok = await this.probeHost(clean, 3500);
+    const ok = await this.probeHost(clean, 15000);
     this.testingServer = false;
     this.serverTestOk = ok;
     const url = /^https?:\/\//i.test(clean) ? clean : `http://${clean}:8081`;

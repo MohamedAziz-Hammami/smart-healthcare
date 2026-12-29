@@ -51,6 +51,11 @@ public class AIController {
         return forwardToFlask("/copilot-analyze", body);
     }
 
+    @PostMapping("/predict-from-french")
+    public ResponseEntity<?> predictFromFrench(@RequestBody Map<String, Object> body) {
+        return forwardToFlask("/predict-from-french", body);
+    }
+
     @PostMapping("/soap-note")
     public ResponseEntity<?> generateSoapNote(@RequestBody Map<String, Object> body) {
         return forwardToFlask("/soap-note", body);

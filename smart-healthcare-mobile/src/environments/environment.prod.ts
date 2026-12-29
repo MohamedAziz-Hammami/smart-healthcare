@@ -1,5 +1,11 @@
+const DEFAULT_CLOUD_URL = 'https://smarthealthcare-backend-lm9a.onrender.com';
+
 function resolveTarget(): { isFullUrl: boolean; value: string } {
-  if (typeof window === 'undefined') return { isFullUrl: false, value: 'localhost' };
+  if (typeof window === 'undefined') return { isFullUrl: true, value: DEFAULT_CLOUD_URL };
+  if (typeof localStorage !== 'undefined' && !localStorage.getItem('sh_cloud_v1')) {
+    localStorage.removeItem('sh_server_host');
+    localStorage.setItem('sh_cloud_v1', '1');
+  }
   const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('sh_server_host') : null;
   if (stored && stored.trim()) {
     const clean = stored.trim().replace(/\/+$/, '');
@@ -8,11 +14,7 @@ function resolveTarget(): { isFullUrl: boolean; value: string } {
     }
     return { isFullUrl: false, value: clean };
   }
-  const h = window.location?.hostname || 'localhost';
-  if ((window.location?.protocol === 'capacitor:' || h === 'localhost') && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)) {
-    return { isFullUrl: false, value: '10.0.2.2' };
-  }
-  return { isFullUrl: false, value: h };
+  return { isFullUrl: true, value: DEFAULT_CLOUD_URL };
 }
 
 export const environment = {

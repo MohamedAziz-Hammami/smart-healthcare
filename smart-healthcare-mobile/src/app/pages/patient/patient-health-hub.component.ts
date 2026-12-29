@@ -523,7 +523,8 @@ export class PatientHealthHubComponent implements OnInit, OnChanges {
 
   runTextDiagnosis(): void {
     this.diagBusy = true;
-    this.http.post<any>(`${environment.aiUrl}/predict_fr`, { text: this.diagInput }).subscribe({
+    const body = { text: this.diagInput };
+    this.http.post<any>(`${environment.aiUrl}/predict-from-french`, body).subscribe({
       next: res => { this.diagBusy = false; this.diagResult = res; this.cdr.detectChanges(); },
       error: () => {
         this.http.post<any>(`${environment.apiUrl}/api/ai/predict`, { symptoms: [this.diagInput] }).subscribe({
