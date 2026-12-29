@@ -46,8 +46,8 @@ import { environment } from '../../../environments/environment';
         </div>
 
         <div class="pr-list">
-          <div class="m-card pr-card" *ngFor="let r of filteredRdvs"
-            [style.borderLeft]="r.statut === 'CONFIRME' ? '4px solid #059669' : r.statut === 'EN_ATTENTE' ? '4px solid #D97706' : r.statut === 'REPORT_PROPOSE' ? '4px solid #6D28D9' : '4px solid #DC2626'">
+          <div class="m-ticket pr-card" *ngFor="let r of filteredRdvs"
+            [style.borderLeft]="r.statut === 'CONFIRME' ? '4px solid #00B89C' : r.statut === 'EN_ATTENTE' ? '4px solid #D97706' : r.statut === 'REPORT_PROPOSE' ? '4px solid #6D28D9' : '4px solid #E11D48'">
             <div class="pr-top">
               <div>
                 <strong>Dr. {{ r.medecinNom }}</strong>
@@ -55,6 +55,8 @@ import { environment } from '../../../environments/environment';
               </div>
               <span class="m-pill" [ngClass]="statusClass(r.statut)">{{ statusLabel(r.statut) }}</span>
             </div>
+
+            <div class="m-ticket-perf"></div>
 
             <div class="pr-meta">
               <span><app-icon name="calendar" [size]="13"></app-icon> {{ r.date }}</span>
@@ -134,31 +136,31 @@ import { environment } from '../../../environments/environment';
     </div>
   `,
   styles: [`
-    .pr-wrap{display:flex;flex-direction:column;gap:12px}
-    .pr-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:#E2E8F0}
-    .pr-seg button{border:none;min-height:38px;border-radius:11px;background:transparent;font-weight:700;font-size:13px;color:var(--sh-text-secondary);cursor:pointer}
-    .pr-seg button.active{background:#fff;color:var(--sh-primary);box-shadow:var(--sh-shadow-sm)}
-    .pr-chip{border:1px solid var(--sh-border);background:#fff;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sh-text-secondary);white-space:nowrap;cursor:pointer}
-    .pr-chip.active{background:var(--sh-primary);border-color:var(--sh-primary);color:#fff}
+    .pr-wrap{display:flex;flex-direction:column;gap:14px}
+    .pr-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:#070D19}
+    .pr-seg button{border:none;min-height:40px;border-radius:12px;background:transparent;font-weight:700;font-size:13px;color:#94A3B8;cursor:pointer;transition:all .18s ease}
+    .pr-seg button.active{background:linear-gradient(135deg,#00E5C0,#38BDF8);color:#050A14;font-weight:800}
+    .pr-chip{border:1px solid rgba(15,23,42,.08);background:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sh-text-secondary);white-space:nowrap;cursor:pointer}
+    .pr-chip.active{background:#060B16;border-color:#060B16;color:#00E5C0}
     .pr-empty{padding:34px 18px;text-align:center;color:var(--sh-text-muted);display:flex;flex-direction:column;align-items:center;gap:6px}
-    .pr-list{display:flex;flex-direction:column;gap:10px}
-    .pr-card{padding:14px;display:flex;flex-direction:column;gap:8px}
+    .pr-list{display:flex;flex-direction:column;gap:11px}
+    .pr-card{padding:15px;display:flex;flex-direction:column;gap:6px}
     .pr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-    .pr-top strong{display:block;font-size:15px}
-    .pr-top span{font-size:12px;color:var(--sh-text-muted)}
-    .pr-meta{display:flex;gap:14px;font-size:12.5px;color:var(--sh-text-secondary);font-weight:600}
-    .pr-meta span{display:inline-flex;align-items:center;gap:4px}
-    .pr-motif{margin:0;font-size:12.5px;color:var(--sh-text-muted)}
-    .pr-report{padding:10px;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A;font-size:12.5px;display:flex;flex-direction:column;gap:8px}
+    .pr-top strong{display:block;font-size:15.5px;font-weight:800}
+    .pr-top span{font-size:12px;color:var(--sh-primary);font-weight:700}
+    .pr-meta{display:flex;gap:14px;font-size:12.5px;color:var(--sh-text);font-weight:700}
+    .pr-meta span{display:inline-flex;align-items:center;gap:5px}
+    .pr-motif{margin:2px 0 0;font-size:12.5px;color:var(--sh-text-muted)}
+    .pr-report{padding:11px;border-radius:14px;background:#FFFBEB;border:1px solid #FDE68A;font-size:12.5px;display:flex;flex-direction:column;gap:8px;margin-top:4px}
     .pr-report p{margin:0}
-    .pr-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:4px}
-    .pr-book{padding:16px;display:flex;flex-direction:column;gap:10px}
-    .pr-book h3{margin:0;font-size:17px}
+    .pr-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
+    .pr-book{padding:18px;display:flex;flex-direction:column;gap:11px}
+    .pr-book h3{margin:0;font-size:17.5px;font-weight:800}
     .pr-lbl{font-size:12px;font-weight:700;color:var(--sh-text-secondary)}
-    .pr-no-slots{padding:10px;border-radius:12px;background:#F8FAFC;font-size:12.5px;color:var(--sh-text-muted)}
+    .pr-no-slots{padding:11px;border-radius:13px;background:#F8FAFC;font-size:12.5px;color:var(--sh-text-muted)}
     .pr-slots-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .pr-slot{min-height:38px;border-radius:11px;border:1px solid var(--sh-border);background:#fff;font-weight:700;font-size:13px;cursor:pointer}
-    .pr-slot.active{background:var(--sh-primary);border-color:var(--sh-primary);color:#fff}
+    .pr-slot{min-height:40px;border-radius:12px;border:1.5px solid var(--sh-border);background:#F8FAFC;font-weight:700;font-size:13px;cursor:pointer}
+    .pr-slot.active{background:#060B16;border-color:#060B16;color:#00E5C0;box-shadow:0 6px 14px rgba(6,11,22,.2)}
     .pr-ai-box{padding:10px;border-radius:12px;background:var(--sh-primary-soft);color:var(--sh-primary)}
   `]
 })

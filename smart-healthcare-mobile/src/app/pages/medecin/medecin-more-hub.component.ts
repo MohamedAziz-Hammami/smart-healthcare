@@ -109,16 +109,16 @@ import { environment } from '../../../environments/environment';
     </div>
   `,
   styles: [`
-    .mmh-wrap{display:flex;flex-direction:column;gap:12px}
-    .mmh-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:#E2E8F0}
-    .mmh-seg button{border:none;min-height:38px;border-radius:11px;background:transparent;font-weight:700;font-size:13px;color:var(--sh-text-secondary);cursor:pointer}
-    .mmh-seg button.active{background:#fff;color:var(--sh-primary);box-shadow:var(--sh-shadow-sm)}
-    .mmh-box{padding:16px;display:flex;flex-direction:column;gap:10px}
-    .mmh-box h3,.mmh-box h4{margin:0;font-size:15.5px;font-weight:800}
-    .mmh-alert{display:flex;gap:9px;padding:10px;border-radius:12px;background:var(--sh-rose-soft);color:var(--sh-rose);font-size:12.5px}
+    .mmh-wrap{display:flex;flex-direction:column;gap:14px}
+    .mmh-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:#070D19}
+    .mmh-seg button{border:none;min-height:40px;border-radius:12px;background:transparent;font-weight:700;font-size:13px;color:#94A3B8;cursor:pointer;transition:all .18s ease}
+    .mmh-seg button.active{background:linear-gradient(135deg,#00E5C0,#38BDF8);color:#050A14;font-weight:800}
+    .mmh-box{padding:18px;display:flex;flex-direction:column;gap:11px}
+    .mmh-box h3,.mmh-box h4{margin:0;font-size:16px;font-weight:800}
+    .mmh-alert{display:flex;gap:9px;padding:11px;border-radius:14px;background:var(--sh-rose-soft);color:var(--sh-rose);font-size:12.5px;border:1px solid #FECDD3}
     .mmh-alert p{margin:2px 0 0}
-    .mmh-soap-card{padding:10px 12px;border-radius:12px;background:#F8FAFC;border-left:3px solid var(--sh-primary)}
-    .mmh-soap-card strong{display:block;font-size:11.5px;color:var(--sh-primary);margin-bottom:2px}
+    .mmh-soap-card{padding:12px 13px;border-radius:14px;background:#F8FAFC;border-left:4px solid #00B89C;border-top:1px solid #E2E8F0;border-right:1px solid #E2E8F0;border-bottom:1px solid #E2E8F0}
+    .mmh-soap-card strong{display:block;font-size:11.5px;color:#0F766E;font-weight:800;margin-bottom:3px}
     .mmh-soap-card p{margin:0;font-size:12.5px;color:var(--sh-text-secondary);white-space:pre-line}
   `]
 })

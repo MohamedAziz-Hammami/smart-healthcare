@@ -114,17 +114,17 @@ import { environment } from '../../../environments/environment';
     </div>
   `,
   styles: [`
-    .mpl-wrap{display:flex;flex-direction:column;gap:12px}
-    .mpl-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:#E2E8F0}
-    .mpl-seg button{border:none;min-height:38px;border-radius:11px;background:transparent;font-weight:700;font-size:13px;color:var(--sh-text-secondary);cursor:pointer}
-    .mpl-seg button.active{background:#fff;color:var(--sh-primary);box-shadow:var(--sh-shadow-sm)}
-    .mpl-box{padding:16px;display:flex;flex-direction:column;gap:10px}
-    .mpl-box h3{margin:0;font-size:16px;font-weight:800}
-    .mpl-slots-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-    .mpl-slot{min-height:36px;border-radius:10px;border:1px solid var(--sh-border);background:#F8FAFC;font-size:12.5px;font-weight:700;cursor:pointer}
-    .mpl-slot.active{background:var(--sh-primary);border-color:var(--sh-primary);color:#fff}
-    .mpl-disp-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--sh-border)}
-    .mpl-disp-row strong{display:block;font-size:14px}
+    .mpl-wrap{display:flex;flex-direction:column;gap:14px}
+    .mpl-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:#070D19}
+    .mpl-seg button{border:none;min-height:40px;border-radius:12px;background:transparent;font-weight:700;font-size:13px;color:#94A3B8;cursor:pointer;transition:all .18s ease}
+    .mpl-seg button.active{background:linear-gradient(135deg,#00E5C0,#38BDF8);color:#050A14;font-weight:800}
+    .mpl-box{padding:18px;display:flex;flex-direction:column;gap:11px}
+    .mpl-box h3{margin:0;font-size:16.5px;font-weight:800}
+    .mpl-slots-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .mpl-slot{min-height:38px;border-radius:11px;border:1.5px solid var(--sh-border);background:#F8FAFC;font-size:12.5px;font-weight:700;cursor:pointer}
+    .mpl-slot.active{background:#060B16;border-color:#060B16;color:#00E5C0;box-shadow:0 6px 14px rgba(6,11,22,.2)}
+    .mpl-disp-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--sh-border)}
+    .mpl-disp-row strong{display:block;font-size:14.5px;font-weight:800}
     .mpl-disp-row span{font-size:12px;color:var(--sh-text-muted)}
   `]
 })
