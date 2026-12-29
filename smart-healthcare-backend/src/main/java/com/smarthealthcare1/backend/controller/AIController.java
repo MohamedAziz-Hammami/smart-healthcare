@@ -37,7 +37,7 @@ public class AIController {
     public ResponseEntity<?> getBodyMapSymptoms() {
         try {
             ResponseEntity<Object> response = restTemplate.getForEntity(
-                flaskUrl + "/body-map-symptoms",
+                AIService.normalizeBaseUrl(flaskUrl) + "/body-map-symptoms",
                 Object.class
             );
             return ResponseEntity.ok(response.getBody());
@@ -68,7 +68,7 @@ public class AIController {
             String json = new ObjectMapper().writeValueAsString(body);
             HttpEntity<String> entity = new HttpEntity<>(json, headers);
             ResponseEntity<Object> response = restTemplate.postForEntity(
-                flaskUrl + path,
+                AIService.normalizeBaseUrl(flaskUrl) + path,
                 entity,
                 Object.class
             );

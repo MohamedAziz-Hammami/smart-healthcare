@@ -26,4 +26,4 @@ services:
         fromService:
           type: web
           name: smarthealthcare-ai
-          property: url
+          property: hostport

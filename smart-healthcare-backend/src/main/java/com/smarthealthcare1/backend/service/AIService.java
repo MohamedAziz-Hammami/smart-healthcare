@@ -15,7 +15,15 @@ public class AIService {
     private final RestTemplate restTemplate = new RestTemplate();
 
     public AIResponse predict(AIRequest request) {
-        String endpoint = flaskUrl + "/predict";
+        String endpoint = normalizeBaseUrl(flaskUrl) + "/predict";
         return restTemplate.postForObject(endpoint, request, AIResponse.class);
+    }
+
+    public static String normalizeBaseUrl(String raw) {
+        String clean = raw == null ? "http://127.0.0.1:5000" : raw.trim().replaceAll("/+$", "");
+        if (!clean.startsWith("http://") && !clean.startsWith("https://")) {
+            clean = "http://" + clean;
+        }
+        return clean;
     }
 }

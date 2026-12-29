@@ -59,7 +59,7 @@ public class DiplomaVerificationService {
                     body.add("documentUrl", docUrl);
 
                     ResponseEntity<Map> res = restTemplate.postForEntity(
-                            aiFlaskUrl + "/verify-diploma",
+                            AIService.normalizeBaseUrl(aiFlaskUrl) + "/verify-diploma",
                             new HttpEntity<>(body, headers),
                             Map.class
                     );
@@ -77,7 +77,7 @@ public class DiplomaVerificationService {
             payload.put("specialite", doctor.getSpecialite() != null ? doctor.getSpecialite() : "");
 
             ResponseEntity<Map> res = restTemplate.postForEntity(
-                    aiFlaskUrl + "/verify-diploma",
+                    AIService.normalizeBaseUrl(aiFlaskUrl) + "/verify-diploma",
                     new HttpEntity<>(payload, headers),
                     Map.class
             );
