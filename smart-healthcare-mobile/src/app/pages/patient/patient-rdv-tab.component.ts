@@ -234,7 +234,12 @@ export class PatientRdvTabComponent implements OnInit, OnChanges {
     if (!this.selectedDocId) return;
     this.http.get<any[]>(`${environment.apiUrl}/api/disponibilites/medecin/${this.selectedDocId}`).subscribe({
       next: list => {
-        this.dispos = (list || []).filter(d => d.creneaux?.length > 0).sort((a, b) => a.date.localeCompare(b.date));
+        const d = new Date();
+        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        this.dispos = (list || [])
+          .filter(x => x.creneaux?.length > 0 && (!x.date || x.date >= today))
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .slice(0, 21);
         if (this.dispos.length > 0) this.pickDate(this.dispos[0]);
         this.cdr.detectChanges();
       }
