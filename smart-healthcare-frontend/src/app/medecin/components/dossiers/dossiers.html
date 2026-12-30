@@ -498,6 +498,69 @@
         </ng-template>
       </div>
 
+      <!-- CONSTANTES VITALES IOT (ESP32) -->
+      <div class="section-card iot-vitals-section-card">
+        <div class="section-head">
+          <h3>
+            <app-icon name="activity" [size]="18" />
+            <span>Constantes Vitales IoT (ESP32)</span>
+            <span class="scans-count-chip" *ngIf="patientDossier?.mesuresIoT?.length">
+              {{ patientDossier.mesuresIoT.length }}
+            </span>
+          </h3>
+          <span class="iot-hardware-tag">Monitoring ESP32</span>
+        </div>
+
+        <div class="iot-vitals-list" *ngIf="patientDossier?.mesuresIoT?.length; else emptyIotVitalsTpl">
+          <div class="iot-vital-card" *ngFor="let m of patientDossier.mesuresIoT">
+            <div class="iot-vital-head">
+              <div class="iot-vital-meta">
+                <strong>{{ formatDate(m.recordedAt) }}</strong>
+                <span>Boîtier {{ m.deviceId || 'ESP32-MED-01' }} · {{ m.medecinNom || 'Praticien' }}</span>
+              </div>
+              <span class="iot-alert-pill"
+                    [class.normal]="!m.alertLevel || m.alertLevel === 'NORMAL'"
+                    [class.vigilance]="m.alertLevel === 'VIGILANCE'"
+                    [class.critique]="m.alertLevel === 'CRITIQUE'">
+                {{ m.alertLevel || 'NORMAL' }}
+              </span>
+            </div>
+
+            <div class="iot-metrics-strip">
+              <div class="iot-metric-pill bpm" *ngIf="m.heartRateBpm != null">
+                <span>Pouls / FC</span>
+                <strong>{{ m.heartRateBpm }} <small>BPM</small></strong>
+              </div>
+              <div class="iot-metric-pill spo2" *ngIf="m.spo2Percent != null">
+                <span>SpO₂</span>
+                <strong>{{ m.spo2Percent }}<small>%</small></strong>
+              </div>
+              <div class="iot-metric-pill temp" *ngIf="m.temperatureC != null">
+                <span>Température</span>
+                <strong>{{ m.temperatureC }} <small>°C</small></strong>
+              </div>
+              <div class="iot-metric-pill ecg" *ngIf="m.ecgRhythm">
+                <span>Rythme ECG</span>
+                <strong>{{ m.ecgRhythm }}</strong>
+              </div>
+              <div class="iot-metric-pill bat" *ngIf="m.batteryPercent != null">
+                <span>Batterie 4S</span>
+                <strong>{{ m.batteryPercent }}%</strong>
+              </div>
+            </div>
+
+            <p class="iot-vital-notes" *ngIf="m.notesCliniques">{{ m.notesCliniques }}</p>
+          </div>
+        </div>
+
+        <ng-template #emptyIotVitalsTpl>
+          <div class="scans-empty">
+            <app-icon name="activity" [size]="24" />
+            <span>Aucune mesure biométrique ESP32 enregistrée pour ce patient.</span>
+          </div>
+        </ng-template>
+      </div>
+
       <!-- 1-CLICK CLINICAL SOAP NOTE & SAFETY COPILOT -->
       <div class="section-card soap-section-card">
         <div class="section-head">

@@ -13,6 +13,7 @@ import { DossiersLivresComponent } from '../components/dossiers-livres/dossiers-
 import { PrescriptionsMedecinComponent } from '../components/prescriptions-medecin/prescriptions-medecin';
 import { SuggestionsIaComponent } from '../components/suggestions-ia/suggestions-ia.component';
 import { MesDemandesComponent } from '../components/mes-demandes/mes-demandes';
+import { TelemetrieEsp32Component } from '../components/telemetrie-esp32/telemetrie-esp32';
 import { MessagingCenterComponent } from '../../shared/components/messaging-center/messaging-center.component';
 import { VideoCallOverlayComponent } from '../../shared/components/video-call-overlay/video-call-overlay.component';
 import { MessagingRealtimeService } from '../../shared/services/messaging-realtime.service';
@@ -38,6 +39,7 @@ import { environment } from '../../../environments/environment';
     PrescriptionsMedecinComponent,
     SuggestionsIaComponent,
     MesDemandesComponent,
+    TelemetrieEsp32Component,
     MessagingCenterComponent,
     VideoCallOverlayComponent
   ],

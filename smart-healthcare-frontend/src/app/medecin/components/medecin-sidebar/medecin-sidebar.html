@@ -62,6 +62,11 @@
     <span>Suggestions IA</span>
   </div>
 
+  <div class="hc-nav-item" [class.active]="activeSection === 'telemetrie'" (click)="navigate('telemetrie')">
+    <app-icon name="heart-pulse" [size]="18"></app-icon>
+    <span>Monitoring ESP32</span>
+  </div>
+
   <div class="hc-sidebar-spacer"></div>
   <div class="hc-sidebar-divider"></div>
   <div class="hc-sidebar-label">Compte</div>

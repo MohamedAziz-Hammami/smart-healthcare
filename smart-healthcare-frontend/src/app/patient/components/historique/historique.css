@@ -579,3 +579,47 @@
 }
 .dgc-scan-meta strong { font-size: 12.5px; color: var(--hc-text); }
 .dgc-scan-meta small { font-size: 11px; color: var(--hc-text-muted); }
+.dgc-iot-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hc-border, #e2e8f0);
+}
+.dgc-iot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+.dgc-iot-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hc-border, #e2e8f0);
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dgc-iot-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.dgc-iot-date { font-size: 11.5px; font-weight: 700; color: #475569; }
+.dgc-iot-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.dgc-iot-badge.normal { background: #ecfdf5; color: #059669; }
+.dgc-iot-badge.vigilance { background: #fffbeb; color: #d97706; }
+.dgc-iot-badge.critique { background: #fef2f2; color: #dc2626; }
+.dgc-iot-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.dgc-iot-card small { font-size: 11.5px; color: #64748b; }

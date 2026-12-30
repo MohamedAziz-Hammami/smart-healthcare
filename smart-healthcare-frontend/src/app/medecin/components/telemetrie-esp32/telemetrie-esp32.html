@@ -1,0 +1,485 @@
+<div class="iot-root">
+  <!-- TOAST -->
+  <div class="iot-toast" *ngIf="toast" [class.error]="toast.type === 'error'">
+    <app-icon [name]="toast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="16"></app-icon>
+    <span>{{ toast.message }}</span>
+  </div>
+
+  <!-- CLINICAL MONITORING HEADER -->
+  <section class="hc-card iot-top-header">
+    <div class="ith-left">
+      <div class="ith-badge-row">
+        <span class="ith-eyebrow">CONSULTATION CONNECTÉE · ESP32</span>
+        <span class="ith-mode-tag" [class.active]="espConnected">
+          {{ espConnected ? 'Acquisition synchronisée prête' : 'En attente du boîtier' }}
+        </span>
+      </div>
+      <h1>Monitoring des Constantes Vitales</h1>
+      <p>
+        Relevé clinique en temps réel pour le patient en consultation avec enregistrement direct dans le dossier médical.
+      </p>
+    </div>
+
+    <div class="ith-esp-card" [class.online]="espConnected" [class.offline]="!espConnected">
+      <div class="iec-row">
+        <div class="iec-status">
+          <span class="esp-led" [class.blink-online]="espConnected" [class.blink-offline]="!espConnected"></span>
+          <div>
+            <strong>{{ espConnected ? 'ESP32 Connecté' : 'ESP32 Non Connecté' }}</strong>
+            <span>{{ espConnected ? 'Liaison temps réel active' : 'Boîtier hors ligne — cliquez pour activer' }}</span>
+          </div>
+        </div>
+
+        <button type="button" class="iec-btn" [class.connected]="espConnected" (click)="toggleEspLink()">
+          <app-icon [name]="espConnected ? 'check-circle' : 'zap'" [size]="14"></app-icon>
+          <span>{{ espConnected ? 'Déconnecter' : 'Connecter ESP32' }}</span>
+        </button>
+      </div>
+
+      <div class="iec-footer">
+        <div class="iec-batt">
+          <span>Batterie 4S</span>
+          <div class="batt-cells">
+            <span class="batt-cell" *ngFor="let lit of getBatteryCells()" [class.lit]="lit" [class.low]="batteryPercent < 25"></span>
+          </div>
+          <strong>{{ batteryPercent }}%</strong>
+        </div>
+        <span class="iec-sep">•</span>
+        <span class="iec-id">{{ deviceId }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORGANIZED CONSULTATION PATIENTS + 10s DIAGNOSTIC CONSOLE -->
+  <section class="iot-control-grid">
+    <!-- Left: Clean Chronologically Organized Patient List -->
+    <div class="hc-card iot-patient-panel">
+      <div class="ipp-head">
+        <div>
+          <span class="ipp-kicker">PATIENTS EN RENDEZ-VOUS</span>
+          <h3>Choisir le patient à examiner</h3>
+        </div>
+
+        <div class="ipp-tools">
+          <div class="ipp-tabs">
+            <button type="button" [class.active]="rdvFilter === 'UPCOMING'" (click)="rdvFilter = 'UPCOMING'">
+              À venir ({{ getUpcomingCount() }})
+            </button>
+            <button type="button" [class.active]="rdvFilter === 'ALL'" (click)="rdvFilter = 'ALL'">
+              Tous ({{ rdvPatients.length }})
+            </button>
+            <button type="button" [class.active]="rdvFilter === 'PAST'" (click)="rdvFilter = 'PAST'">
+              Passés ({{ getPastCount() }})
+            </button>
+          </div>
+          <div class="ipp-search">
+            <app-icon name="search" [size]="14"></app-icon>
+            <input type="text" [(ngModel)]="rdvSearch" placeholder="Rechercher..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="ipp-empty" *ngIf="filteredRdvPatients().length === 0">
+        <app-icon name="calendar" [size]="18"></app-icon>
+        <span>Aucun rendez-vous confirmé dans cette catégorie.</span>
+      </div>
+
+      <div class="ipp-grid" *ngIf="filteredRdvPatients().length > 0">
+        <button type="button"
+                class="ipp-card"
+                *ngFor="let p of filteredRdvPatients()"
+                [class.selected]="selectedRdv?.patientId === p.patientId"
+                [class.is-live-rdv]="p.isNowWindow"
+                (click)="selectRdvPatient(p)">
+          <div class="ippc-av">
+            {{ getInitial(p.patientNom) }}
+            <span class="av-ring" *ngIf="p.isNowWindow"></span>
+          </div>
+          <div class="ippc-info">
+            <div class="ippc-top">
+              <strong>{{ p.patientNom }}</strong>
+              <span class="ippc-tag now" *ngIf="p.isNowWindow">RDV ACTIF</span>
+              <span class="ippc-tag today" *ngIf="!p.isNowWindow && p.isToday">Aujourd'hui</span>
+              <span class="ippc-tag upcoming" *ngIf="!p.isPast && !p.isToday">À venir</span>
+              <span class="ippc-tag past" *ngIf="p.isPast">Passé</span>
+            </div>
+            <div class="ippc-sub">
+              <span class="ippc-date">{{ p.date }} · {{ p.heure }}</span>
+              <span class="ippc-motif">{{ p.motif }}</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <div class="ipp-selected-bar" *ngIf="selectedRdv">
+        <div class="ipsb-left">
+          <span class="ipsb-dot"></span>
+          <span>Patient sélectionné : <strong>{{ selectedRdv.patientNom }}</strong></span>
+          <span class="ipsb-tag" *ngIf="selectedRdv.groupeSanguin">Groupe {{ selectedRdv.groupeSanguin }}</span>
+          <span class="ipsb-warn" *ngIf="selectedRdv.allergies">Allergies : {{ selectedRdv.allergies }}</span>
+        </div>
+        <button type="button" class="ipsb-dossier-link" (click)="openSelectedPatientDossier()">
+          <span>Ouvrir le dossier</span>
+          <app-icon name="arrow-right" [size]="12"></app-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: 10-Second Diagnostic Trigger & Live Acquisition HUD -->
+    <div class="hc-card iot-launch-panel" [class.scanning]="scanState === 'SCANNING'" [class.completed]="scanState === 'COMPLETED'">
+      <div class="ilp-summary">
+        <div class="ilp-patient-badge" *ngIf="selectedRdv">
+          <div class="ipb-av">{{ getInitial(selectedRdv.patientNom) }}</div>
+          <div>
+            <small>Consultation en cours</small>
+            <strong>{{ selectedRdv.patientNom }}</strong>
+            <span>{{ selectedRdv.date }} à {{ selectedRdv.heure }}</span>
+          </div>
+        </div>
+        <span class="ilp-ready-pill" [class.ready]="espConnected">
+          <i class="ready-dot"></i>
+          {{ espConnected ? 'Prêt' : 'Hors ligne' }}
+        </span>
+      </div>
+
+      <div class="ilp-scan-stage" *ngIf="scanState === 'SCANNING'; else idleLaunchTpl">
+        <div class="ilp-radar-box">
+          <svg viewBox="0 0 88 88" class="ilp-ring-svg">
+            <circle cx="44" cy="44" r="36" fill="none" stroke="#dbeafe" stroke-width="6.5"></circle>
+            <circle cx="44" cy="44" r="36" fill="none" stroke="url(#scanGrad)" stroke-width="6.5"
+                    stroke-linecap="round" transform="rotate(-90 44 44)"
+                    [attr.stroke-dasharray]="226.19"
+                    [attr.stroke-dashoffset]="getCountdownOffset()"></circle>
+            <defs>
+              <linearGradient id="scanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1565c0" />
+                <stop offset="100%" stop-color="#06b6d4" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="ilp-ring-val">{{ countdownSec }}s</span>
+        </div>
+
+        <div class="ilp-scan-text">
+          <strong>Mesure clinique en cours...</strong>
+          <span>Capture des 4 constantes sur 10 secondes ({{ progressPct }}%)</span>
+          <div class="ilp-progress">
+            <div class="ilp-progress-fill" [style.width.%]="progressPct"></div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #idleLaunchTpl>
+        <div class="ilp-mini-vitals">
+          <div class="imv-item">
+            <span>Pouls</span>
+            <strong>{{ espConnected ? livePulseWaveBpm + ' BPM' : '--' }}</strong>
+          </div>
+          <div class="imv-item">
+            <span>SpO₂</span>
+            <strong>{{ espConnected ? (liveSpo2 | number:'1.1-1') + '%' : '--' }}</strong>
+          </div>
+          <div class="imv-item">
+            <span>Température</span>
+            <strong>{{ espConnected ? (liveTempC | number:'1.1-1') + '°C' : '--' }}</strong>
+          </div>
+        </div>
+      </ng-template>
+
+      <button type="button"
+              class="ilp-launch-btn"
+              [class.scanning]="scanState === 'SCANNING'"
+              [disabled]="scanState === 'SCANNING' || !selectedRdv || !espConnected"
+              (click)="launchDiagnosticScan()">
+        <app-icon [name]="scanState === 'SCANNING' ? 'refresh' : 'heart-pulse'" [size]="18"></app-icon>
+        <span>
+          {{ scanState === 'SCANNING'
+            ? 'Acquisition en cours (' + countdownSec + 's)...'
+            : (scanState === 'COMPLETED' ? 'Relancer le diagnostic (10s)' : 'Lancer le diagnostic (10s)') }}
+        </span>
+      </button>
+
+      <span class="ilp-hint" *ngIf="!espConnected">
+        Activez la connexion ESP32 en haut à droite pour démarrer le relevé.
+      </span>
+    </div>
+  </section>
+
+  <!-- 4 ANIMATED CLINICAL VITALS MONITORS (2x2 GRID) -->
+  <section class="iot-vitals-grid" [class.scanning]="scanState === 'SCANNING'" [class.disconnected]="!espConnected">
+    <!-- 1. PULSATION CARDIAQUE -->
+    <article class="hc-card vital-card">
+      <div class="vc-head">
+        <div class="vc-title-group">
+          <div class="vc-anim-emblem heart-emblem" [class.live]="espConnected"
+               [style.animation-duration]="getHeartBeatDurationSec()">
+            <span class="heart-ripple" *ngIf="espConnected"></span>
+            <app-icon name="heart-pulse" [size]="22"></app-icon>
+          </div>
+          <div>
+            <h3>Pulsation Cardiaque</h3>
+            <span>Fréquence du pouls artériel</span>
+          </div>
+        </div>
+        <span class="vc-state-pill" [class.live]="espConnected">
+          <i class="live-dot" *ngIf="espConnected"></i>
+          {{ espConnected ? 'ACTIF' : 'VEILLE' }}
+        </span>
+      </div>
+
+      <div class="vc-value-row">
+        <div class="vc-number rose">
+          <strong>{{ espConnected ? livePulseWaveBpm : '--' }}</strong>
+          <span>BPM</span>
+        </div>
+        <span class="vc-clinical-pill" [ngClass]="(livePulseWaveBpm > 100 || livePulseWaveBpm < 55) ? 'warn' : 'ok'" *ngIf="espConnected">
+          {{ livePulseWaveBpm > 100 ? 'Tachycardie' : livePulseWaveBpm < 55 ? 'Bradycardie' : 'Normale (60–100)' }}
+        </span>
+      </div>
+
+      <div class="vc-scope rose-scope">
+        <div class="scope-sweep" *ngIf="espConnected"></div>
+        <svg viewBox="0 0 320 74" class="vc-svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="ppgGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fb7185" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path *ngIf="espConnected" [attr.d]="ppgSvgPath + ' L 320 74 L 0 74 Z'" fill="url(#ppgGrad)"></path>
+          <path [attr.d]="ppgSvgPath" fill="none" stroke="#fb7185" stroke-width="2.5" stroke-linecap="round" class="glow-rose"></path>
+          <circle *ngIf="espConnected" [attr.cx]="ppgHeadX" [attr.cy]="ppgHeadY" r="4" fill="#fff1f2" stroke="#fb7185" stroke-width="2"></circle>
+        </svg>
+      </div>
+    </article>
+
+    <!-- 2. OXYGÈNE SANGUIN (SpO2) -->
+    <article class="hc-card vital-card">
+      <div class="vc-head">
+        <div class="vc-title-group">
+          <div class="vc-anim-emblem spo2-emblem" [class.live]="espConnected">
+            <span class="o2-ring" *ngIf="espConnected"></span>
+            <app-icon name="droplet" [size]="22"></app-icon>
+          </div>
+          <div>
+            <h3>Oxygène Sanguin (SpO₂)</h3>
+            <span>Saturation pulsée en oxygène</span>
+          </div>
+        </div>
+        <span class="vc-state-pill" [class.live]="espConnected">
+          <i class="live-dot" *ngIf="espConnected"></i>
+          {{ espConnected ? 'ACTIF' : 'VEILLE' }}
+        </span>
+      </div>
+
+      <div class="vc-spo2-visual-row">
+        <div class="vc-value-col">
+          <div class="vc-number sky">
+            <strong>{{ espConnected ? (liveSpo2 | number:'1.1-1') : '--.-' }}</strong>
+            <span>%</span>
+          </div>
+          <span class="vc-clinical-pill" [ngClass]="liveSpo2 >= 95 ? 'ok' : 'warn'" *ngIf="espConnected">
+            {{ liveSpo2 >= 95 ? 'Normoxie optimale' : liveSpo2 >= 92 ? 'SpO₂ limite' : 'Hypoxémie' }}
+          </span>
+        </div>
+
+        <!-- Animated Circular Oxygen Saturation Gauge -->
+        <div class="spo2-ring-wrap">
+          <svg viewBox="0 0 72 72" class="spo2-ring-svg">
+            <circle cx="36" cy="36" r="28" fill="none" stroke="#e0f2fe" stroke-width="7"></circle>
+            <circle cx="36" cy="36" r="28" fill="none" stroke="url(#spo2RingGrad)" stroke-width="7"
+                    stroke-linecap="round" transform="rotate(-90 36 36)"
+                    [attr.stroke-dasharray]="175.93"
+                    [attr.stroke-dashoffset]="getSpo2RingOffset()"></circle>
+            <defs>
+              <linearGradient id="spo2RingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#06b6d4" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="spo2-ring-label">SpO₂</span>
+        </div>
+      </div>
+
+      <div class="vc-gauge-box">
+        <div class="vc-track">
+          <div class="vc-spo2-fill" [style.width.%]="getSpo2BarPct()"></div>
+          <div class="vc-needle" *ngIf="espConnected" [style.left.%]="getSpo2BarPct()"></div>
+        </div>
+        <div class="vc-scale">
+          <span>85% Critique</span>
+          <span>92% Seuil</span>
+          <span>95% Cible</span>
+          <span>100%</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3. ÉLECTROCARDIOGRAMME (ECG) -->
+    <article class="hc-card vital-card">
+      <div class="vc-head">
+        <div class="vc-title-group">
+          <div class="vc-anim-emblem ecg-emblem" [class.live]="espConnected">
+            <app-icon name="activity" [size]="22"></app-icon>
+          </div>
+          <div>
+            <h3>Électrocardiogramme (ECG)</h3>
+            <span>Tracé cardiaque continu</span>
+          </div>
+        </div>
+        <span class="vc-state-pill" [class.live]="espConnected">
+          <i class="live-dot" *ngIf="espConnected"></i>
+          {{ espConnected ? 'ACTIF' : 'VEILLE' }}
+        </span>
+      </div>
+
+      <div class="vc-value-row">
+        <div class="vc-number emerald">
+          <strong>{{ espConnected ? liveBpm : '--' }}</strong>
+          <span>BPM · {{ espConnected ? liveEcgMv + ' mV' : '-- mV' }}</span>
+        </div>
+        <span class="vc-clinical-pill teal" *ngIf="espConnected">{{ liveEcgRhythm }}</span>
+      </div>
+
+      <div class="vc-ecg-scope">
+        <div class="scope-sweep ecg" *ngIf="espConnected"></div>
+        <svg viewBox="0 0 420 88" class="vc-svg" preserveAspectRatio="none">
+          <path [attr.d]="ecgSvgPath" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="glow-ecg"></path>
+          <circle *ngIf="espConnected" [attr.cx]="ecgHeadX" [attr.cy]="ecgHeadY" r="4" fill="#ecfdf5" stroke="#10b981" stroke-width="2"></circle>
+        </svg>
+      </div>
+    </article>
+
+    <!-- 4. TEMPÉRATURE CORPORELLE -->
+    <article class="hc-card vital-card">
+      <div class="vc-head">
+        <div class="vc-title-group">
+          <div class="vc-anim-emblem temp-emblem" [class.live]="espConnected">
+            <app-icon name="thermometer" [size]="22"></app-icon>
+          </div>
+          <div>
+            <h3>Température Corporelle</h3>
+            <span>Mesure thermique de précision</span>
+          </div>
+        </div>
+        <span class="vc-state-pill" [class.live]="espConnected">
+          <i class="live-dot" *ngIf="espConnected"></i>
+          {{ espConnected ? 'ACTIF' : 'VEILLE' }}
+        </span>
+      </div>
+
+      <div class="vc-spo2-visual-row">
+        <div class="vc-value-col">
+          <div class="vc-number amber">
+            <strong>{{ espConnected ? (liveTempC | number:'1.1-1') : '--.-' }}</strong>
+            <span>°C</span>
+          </div>
+          <span class="vc-clinical-pill" [ngClass]="liveTempC >= 37.8 ? 'warn' : 'ok'" *ngIf="espConnected">
+            {{ liveTempC >= 38.5 ? 'Fièvre élevée' : liveTempC >= 37.8 ? 'Fébricule' : 'Apyrétique (Normal)' }}
+          </span>
+        </div>
+
+        <!-- Animated Thermometer Mercury Column -->
+        <div class="thermo-widget" [class.fever]="liveTempC >= 37.8">
+          <div class="thermo-stem">
+            <div class="thermo-mercury" [style.height.%]="getTempBarPct()"></div>
+          </div>
+          <div class="thermo-bulb" [class.live]="espConnected"></div>
+        </div>
+      </div>
+
+      <div class="vc-gauge-box">
+        <div class="vc-track">
+          <div class="vc-temp-fill" [class.fever]="liveTempC >= 37.8" [style.width.%]="getTempBarPct()"></div>
+          <div class="vc-needle" *ngIf="espConnected" [style.left.%]="getTempBarPct()"></div>
+        </div>
+        <div class="vc-scale">
+          <span>35.0°C</span>
+          <span>37.0°C Norme</span>
+          <span>38.5°C Fièvre</span>
+          <span>40.0°C</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- POST-10s STABILIZED RESULTS & DOSSIER SELECTION -->
+  <section class="hc-card iot-result-card" *ngIf="scanState === 'COMPLETED' && capturedResult">
+    <div class="irc-head">
+      <div class="irc-title-group">
+        <div class="irc-badge" [ngClass]="'lvl-' + capturedResult.alertLevel.toLowerCase()">
+          <app-icon [name]="capturedResult.alertLevel === 'NORMAL' ? 'check-circle' : 'alert-triangle'" [size]="17"></app-icon>
+          <span>{{ capturedResult.alertLevel === 'NORMAL' ? 'BILAN NORMAL' : capturedResult.alertLevel }}</span>
+        </div>
+        <div>
+          <h3>Valeurs enregistrées (10s) — {{ selectedRdv?.patientNom }}</h3>
+          <p>{{ capturedResult.interpretation }} · Capturé à {{ capturedResult.timestamp }}</p>
+        </div>
+      </div>
+
+      <button type="button" class="hc-btn hc-btn-outline" *ngIf="savedToDossier" (click)="openSelectedPatientDossier()">
+        <span>Ouvrir le Dossier Patient</span>
+        <app-icon name="arrow-right" [size]="15"></app-icon>
+      </button>
+    </div>
+
+    <div class="irc-select-grid">
+      <label class="irc-check-card" [class.checked]="saveOpts.bpm">
+        <input type="checkbox" [(ngModel)]="saveOpts.bpm" />
+        <div class="icc-body">
+          <span>Pulsation Cardiaque</span>
+          <strong>{{ capturedResult.bpm }} BPM</strong>
+        </div>
+        <span class="icc-mark"><app-icon name="check" [size]="13"></app-icon></span>
+      </label>
+
+      <label class="irc-check-card" [class.checked]="saveOpts.spo2">
+        <input type="checkbox" [(ngModel)]="saveOpts.spo2" />
+        <div class="icc-body">
+          <span>Oxygène Sanguin (SpO₂)</span>
+          <strong>{{ capturedResult.spo2 | number:'1.1-1' }} %</strong>
+        </div>
+        <span class="icc-mark"><app-icon name="check" [size]="13"></app-icon></span>
+      </label>
+
+      <label class="irc-check-card" [class.checked]="saveOpts.ecg">
+        <input type="checkbox" [(ngModel)]="saveOpts.ecg" />
+        <div class="icc-body">
+          <span>Électrocardiogramme</span>
+          <strong>{{ capturedResult.ecgRhythm }}</strong>
+        </div>
+        <span class="icc-mark"><app-icon name="check" [size]="13"></app-icon></span>
+      </label>
+
+      <label class="irc-check-card" [class.checked]="saveOpts.temp">
+        <input type="checkbox" [(ngModel)]="saveOpts.temp" />
+        <div class="icc-body">
+          <span>Température Corporelle</span>
+          <strong>{{ capturedResult.tempC | number:'1.1-1' }} °C</strong>
+        </div>
+        <span class="icc-mark"><app-icon name="check" [size]="13"></app-icon></span>
+      </label>
+    </div>
+
+    <div class="irc-save-row">
+      <div class="irc-notes-col">
+        <input type="text" [(ngModel)]="clinicalNotes"
+               placeholder="Observation clinique complémentaire à joindre au dossier médical..." />
+        <label class="irc-sync-opt">
+          <input type="checkbox" [(ngModel)]="saveOpts.appendToAutresInfos" />
+          <span>Résumer automatiquement ces constantes dans « Autres informations » du dossier</span>
+        </label>
+      </div>
+
+      <button type="button" class="ilp-launch-btn save-btn"
+              [disabled]="savingToDossier || savedToDossier"
+              (click)="saveCapturedToDossier()">
+        <app-icon [name]="savedToDossier ? 'check-circle' : 'save'" [size]="17"></app-icon>
+        <span>
+          {{ savedToDossier ? 'Enregistré dans le Dossier Médical' : (savingToDossier ? 'Enregistrement...' : 'Ajouter au Dossier Médical') }}
+        </span>
+      </button>
+    </div>
+  </section>
+</div>

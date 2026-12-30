@@ -57,6 +57,7 @@ public class DossierMedicalController {
         if (updated.getLastUpdatedById() != null) dossier.setLastUpdatedById(updated.getLastUpdatedById());
         if (updated.getLastUpdatedByNom() != null) dossier.setLastUpdatedByNom(updated.getLastUpdatedByNom());
         if (dossier.getImagesMedicales() == null) dossier.setImagesMedicales(new ArrayList<>());
+        if (dossier.getMesuresIoT() == null) dossier.setMesuresIoT(new ArrayList<>());
         dossier.setDateMiseAJour(LocalDate.now().toString());
 
         DossierMedical saved = dossierMedicalRepository.save(dossier);

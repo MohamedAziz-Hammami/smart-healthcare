@@ -43,6 +43,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/verify/**").permitAll()
                 .requestMatchers("/api/system-config/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/dossier-medical/images/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/iot/telemetry", "/api/iot/heartbeat").permitAll()
+                .requestMatchers("/api/iot/**").hasAnyAuthority("MEDECIN", "ADMIN")
                 .requestMatchers("/api/admin/**").hasAuthority("ADMIN")
                 .requestMatchers("/api/patients/**").hasAnyAuthority("PATIENT", "ADMIN")
                 .requestMatchers("/api/passport/**").hasAnyAuthority("PATIENT", "MEDECIN", "ADMIN")

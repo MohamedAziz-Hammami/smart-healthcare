@@ -78,6 +78,10 @@
         <app-suggestions-ia (navigateTo)="onNavigateTo($event)" [preSelectedPatient]="iaPreSelectedPatient"></app-suggestions-ia>
       </div>
 
+      <div *ngIf="currentSection === 'telemetrie'" class="hc-page-enter">
+        <app-telemetrie-esp32 (navigateTo)="onNavigateTo($event)"></app-telemetrie-esp32>
+      </div>
+
       <div *ngIf="currentSection === 'profile'" class="hc-page-enter">
         <app-mon-profil></app-mon-profil>
       </div>

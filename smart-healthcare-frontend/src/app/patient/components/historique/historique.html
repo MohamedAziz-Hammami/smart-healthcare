@@ -120,6 +120,30 @@
       </div>
     </div>
 
+    <div class="dgc-iot-block" *ngIf="!editingDossier && dossier?.mesuresIoT?.length">
+      <div class="dgc-scans-head">
+        <app-icon name="activity" [size]="15"></app-icon>
+        <span>Constantes Vitales IoT · ESP32 ({{ dossier.mesuresIoT.length }})</span>
+      </div>
+      <div class="dgc-iot-list">
+        <div class="dgc-iot-card" *ngFor="let m of dossier.mesuresIoT.slice(0, 5)">
+          <div class="dgc-iot-top">
+            <span class="dgc-iot-date">{{ m.recordedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            <span class="dgc-iot-badge" [ngClass]="(m.alertLevel || 'NORMAL').toLowerCase()">
+              {{ m.alertLevel || 'NORMAL' }}
+            </span>
+          </div>
+          <div class="dgc-iot-values">
+            <span *ngIf="m.heartRateBpm != null">❤️ {{ m.heartRateBpm }} BPM</span>
+            <span *ngIf="m.spo2Percent != null">🫁 {{ m.spo2Percent }}% SpO₂</span>
+            <span *ngIf="m.temperatureC != null">🌡️ {{ m.temperatureC }} °C</span>
+            <span *ngIf="m.ecgRhythm">📈 {{ m.ecgRhythm }}</span>
+          </div>
+          <small *ngIf="m.notesCliniques">{{ m.notesCliniques }}</small>
+        </div>
+      </div>
+    </div>
+
     <div class="dgc-edit-mode" *ngIf="editingDossier">
       <div class="hc-field">
         <label>Allergies connues</label>

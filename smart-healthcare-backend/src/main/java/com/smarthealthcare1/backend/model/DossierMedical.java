@@ -27,9 +27,27 @@ public class DossierMedical {
     private String lastUpdatedByNom;
 
     private List<MedicalImageItem> imagesMedicales = new ArrayList<>();
+    private List<VitalMeasurement> mesuresIoT = new ArrayList<>();
 
     private String dateCreation;
     private String dateMiseAJour;
+
+    @Data
+    public static class VitalMeasurement {
+        private String id;
+        private String recordedAt;
+        private String medecinId;
+        private String medecinNom;
+        private String rdvId;
+        private String deviceId;
+        private Integer heartRateBpm;
+        private Double spo2Percent;
+        private Double temperatureC;
+        private String ecgRhythm;
+        private Integer batteryPercent;
+        private String alertLevel;
+        private String notesCliniques;
+    }
 
     @Data
     public static class MedicalImageItem {
