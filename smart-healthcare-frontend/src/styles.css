@@ -508,12 +508,12 @@ form {
 }
 
 .hc-page-enter {
-  animation: hc-fade-up 0.28s var(--hc-ease) both;
+  animation: hc-fade-up 0.25s var(--hc-ease) backwards;
 }
 
 /* Shared Notifications View & Modals (used across dashboards) */
 .notif-page {
-  animation: hc-fade-up 0.28s var(--hc-ease) both;
+  animation: hc-fade-up 0.25s var(--hc-ease) backwards;
 }
 
 .notif-page-header {

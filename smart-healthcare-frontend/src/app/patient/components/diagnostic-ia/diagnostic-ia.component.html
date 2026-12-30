@@ -27,13 +27,30 @@
   <div class="chat-area" id="chatMessages">
     <!-- WELCOME -->
     <div class="welcome-screen" *ngIf="!chatStarted">
+      <div class="welcome-badge">ASSISTANT PRÉ-DIAGNOSTIC IA</div>
       <div class="welcome-illus">
         <app-medical-illustration variant="ai"></app-medical-illustration>
       </div>
       <h3 class="welcome-title">Bonjour, je suis DiagnoSense</h3>
       <p class="welcome-desc">
-        Décrivez vos symptômes librement en français ou démarrez la consultation guidée pour obtenir une pré-analyse et être orienté vers le spécialiste adapté.
+        Décrivez vos symptômes librement en français ci-dessous ou lancez la consultation guidée pour obtenir une pré-orientation clinique et trouver un spécialiste adapté.
       </p>
+
+      <div class="welcome-starters">
+        <button type="button" class="starter-chip" (click)="userInput = 'J\'ai de la fièvre et une toux depuis 2 jours'; sendTextMessage()">
+          Fièvre &amp; toux
+        </button>
+        <button type="button" class="starter-chip" (click)="userInput = 'J\'ai des démangeaisons et des taches rouges sur la peau'; sendTextMessage()">
+          Éruption cutanée
+        </button>
+        <button type="button" class="starter-chip" (click)="userInput = 'J\'ai des maux de tête et des vertiges'; sendTextMessage()">
+          Maux de tête
+        </button>
+        <button type="button" class="starter-chip" (click)="userInput = 'J\'ai mal au ventre avec des nausées'; sendTextMessage()">
+          Douleur abdominale
+        </button>
+      </div>
+
       <button type="button" class="hc-btn hc-btn-primary btn-lg-chat" (mousedown)="$event.preventDefault()" (click)="startChat()">
         <span>Commencer la consultation guidée</span>
         <app-icon name="arrow-right" [size]="16"></app-icon>
@@ -42,9 +59,6 @@
         <app-icon name="alert-triangle" [size]="14"></app-icon>
         <span>Outil d'orientation uniquement — Ne remplace pas un avis médical professionnel</span>
       </p>
-      <div class="dataset-attribution">
-        Source du dataset : <a href="https://www.kaggle.com/datasets/itachi9604/disease-symptom-description-dataset" target="_blank">Kaggle (Disease Symptom Prediction)</a>
-      </div>
     </div>
 
     <!-- MESSAGES -->
