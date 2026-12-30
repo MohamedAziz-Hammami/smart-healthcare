@@ -13,73 +13,73 @@ import { environment } from '../../../environments/environment';
   imports: [CommonModule, FormsModule, IconComponent],
   template: `
     <div class="ma-shell">
-      <div class="ma-hero">
+      <header class="ma-hero">
         <div class="ma-hero-top">
           <div class="ma-brand">
-            <div class="ma-logo"><app-icon name="heart-pulse" [size]="22"></app-icon></div>
+            <div class="ma-logo"><app-icon name="heart-pulse" [size]="21"></app-icon></div>
             <div>
-              <span class="ma-brand-tag">MOBILE EDITION</span>
+              <span class="ma-brand-tag">SANTÉ CONNECTÉE</span>
               <h1>SmartHealthCare</h1>
             </div>
           </div>
           <div class="ma-hero-btns">
             <button type="button" class="ma-ghost" (click)="goWelcome()" aria-label="Présentation">
-              <app-icon name="layers" [size]="18"></app-icon>
+              <app-icon name="layers" [size]="17"></app-icon>
             </button>
             <button type="button" class="ma-ghost" (click)="goVerify()" aria-label="Scanner QR">
-              <app-icon name="qr-code" [size]="18"></app-icon>
+              <app-icon name="qr-code" [size]="17"></app-icon>
             </button>
             <button type="button" class="ma-ghost" (click)="openServerSheet()" aria-label="Serveur API">
-              <app-icon name="settings" [size]="18"></app-icon>
+              <app-icon name="settings" [size]="17"></app-icon>
             </button>
           </div>
         </div>
-        <p class="ma-hero-sub">Espace Patient &amp; Cabinet Médecin — Pilulier IA, Téléconsultation HD &amp; Ordonnances QR</p>
 
         <div class="ma-seg" *ngIf="mode !== 'forgot'">
           <button type="button" [class.active]="mode === 'login'" (click)="switchMode('login')">Connexion</button>
           <button type="button" [class.active]="mode === 'signup'" (click)="switchMode('signup')">Créer un compte</button>
         </div>
-      </div>
+      </header>
 
-      <div class="ma-body">
-        <!-- LOGIN -->
-        <form *ngIf="mode === 'login'" class="ma-sheet-inner" (ngSubmit)="onLogin()">
+      <main class="ma-body">
+        <!-- ================= LOGIN ================= -->
+        <form *ngIf="mode === 'login'" class="ma-panel ma-anim" (ngSubmit)="onLogin()">
           <div class="ma-head-copy">
             <h2>Bon retour</h2>
-            <p class="ma-desc">Accédez à votre espace Patient ou Médecin</p>
+            <p class="ma-desc">Connectez-vous pour accéder à votre espace Patient ou Médecin.</p>
           </div>
 
           <div class="ma-field">
             <label>Adresse e-mail</label>
             <div class="ma-in-ic">
               <app-icon name="mail" [size]="17"></app-icon>
-              <input type="email" class="m-input" [(ngModel)]="loginEmail" name="loginEmail" placeholder="exemple@email.com" required />
+              <input type="email" class="m-input" [(ngModel)]="loginEmail" name="loginEmail" placeholder="exemple@email.com" autocomplete="email" required />
             </div>
           </div>
 
           <div class="ma-field">
             <label>Mot de passe</label>
-            <div class="ma-pw-wrap">
-              <div class="ma-in-ic">
-                <app-icon name="shield-check" [size]="17"></app-icon>
-                <input [type]="showPw ? 'text' : 'password'" class="m-input" [(ngModel)]="loginPassword" name="loginPassword" placeholder="Votre mot de passe" required />
-              </div>
-              <button type="button" class="ma-pw-btn" (click)="showPw = !showPw">
-                <app-icon [name]="showPw ? 'eye-off' : 'eye'" [size]="18"></app-icon>
+            <div class="ma-in-ic has-end">
+              <app-icon name="lock" [size]="17"></app-icon>
+              <input [type]="showPw ? 'text' : 'password'" class="m-input" [(ngModel)]="loginPassword" name="loginPassword" placeholder="Votre mot de passe" autocomplete="current-password" required />
+              <button type="button" class="ma-pw-btn" (click)="showPw = !showPw" aria-label="Afficher">
+                <app-icon [name]="showPw ? 'eye-off' : 'eye'" [size]="17"></app-icon>
               </button>
             </div>
           </div>
 
           <div class="ma-links">
             <button type="button" class="ma-link-btn" (click)="switchMode('forgot')">Mot de passe oublié ?</button>
-            <button type="button" class="ma-link-btn" (click)="goVerify()">QR Pharmacie</button>
+            <button type="button" class="ma-link-btn muted" (click)="goVerify()">
+              <app-icon name="qr-code" [size]="14"></app-icon>
+              <span>Vérifier QR</span>
+            </button>
           </div>
 
           <div class="ma-alert ma-err" *ngIf="errorMsg">
             <div>{{ errorMsg }}</div>
             <button *ngIf="networkError" type="button" class="ma-err-cfg" (click)="openServerSheet()">
-              Vérifier la configuration serveur
+              Vérifier le serveur cloud
             </button>
           </div>
           <div class="ma-alert ma-ok" *ngIf="successMsg">{{ successMsg }}</div>
@@ -89,36 +89,45 @@ import { environment } from '../../../environments/environment';
             <app-icon [name]="busy ? 'refresh' : 'arrow-right'" [size]="18"></app-icon>
           </button>
 
+          <div class="ma-footer-switch">
+            <span>Nouveau sur SmartHealthCare ?</span>
+            <button type="button" (click)="switchMode('signup')">Ouvrir un compte</button>
+          </div>
+
           <p class="ma-cloud-note">
-            <span class="ma-dot-live"></span> Synchronisé en temps réel sur SmartHealthCare Cloud
+            <span class="ma-dot-live"></span> Chiffrement TLS &amp; Synchronisation Cloud
           </p>
         </form>
 
-        <!-- FORGOT / RESET PASSWORD -->
-        <div *ngIf="mode === 'forgot'" class="ma-sheet-inner">
+        <!-- ================= FORGOT PASSWORD ================= -->
+        <div *ngIf="mode === 'forgot'" class="ma-panel ma-anim">
           <div class="ma-row-head">
             <button type="button" class="ma-back-sm" (click)="switchMode('login')">
               <app-icon name="chevron-left" [size]="18"></app-icon>
             </button>
-            <h2>Récupération du compte</h2>
+            <div>
+              <h2>Récupération</h2>
+              <p class="ma-desc">Réinitialisez votre mot de passe en toute sécurité</p>
+            </div>
           </div>
 
-          <div *ngIf="!resetTokenReceived" style="display:flex;flex-direction:column;gap:14px">
-            <p class="ma-desc">Saisissez votre adresse e-mail pour générer un jeton sécurisé.</p>
+          <div *ngIf="!resetTokenReceived" class="ma-stack">
             <div class="ma-field">
-              <label>E-mail</label>
-              <input type="email" class="m-input" [(ngModel)]="forgotEmail" placeholder="votre@email.com" />
+              <label>Adresse e-mail du compte</label>
+              <div class="ma-in-ic">
+                <app-icon name="mail" [size]="17"></app-icon>
+                <input type="email" class="m-input" [(ngModel)]="forgotEmail" placeholder="votre@email.com" />
+              </div>
             </div>
             <div class="ma-alert ma-err" *ngIf="errorMsg">{{ errorMsg }}</div>
             <button type="button" class="m-btn m-btn-primary ma-submit" [disabled]="busy" (click)="requestReset()">
-              <span>Générer le jeton</span>
+              <span>Envoyer le code de récupération</span>
             </button>
           </div>
 
-          <div *ngIf="resetTokenReceived" style="display:flex;flex-direction:column;gap:14px">
-            <p class="ma-desc">Jeton généré. Définissez votre nouveau mot de passe :</p>
+          <div *ngIf="resetTokenReceived" class="ma-stack">
             <div class="ma-field">
-              <label>Jeton</label>
+              <label>Jeton de récupération</label>
               <input type="text" class="m-input" [(ngModel)]="resetToken" />
             </div>
             <div class="ma-field">
@@ -128,290 +137,353 @@ import { environment } from '../../../environments/environment';
             <div class="ma-alert ma-err" *ngIf="errorMsg">{{ errorMsg }}</div>
             <div class="ma-alert ma-ok" *ngIf="successMsg">{{ successMsg }}</div>
             <button type="button" class="m-btn m-btn-success ma-submit" [disabled]="busy" (click)="confirmReset()">
-              <span>Valider le nouveau mot de passe</span>
+              <span>Mettre à jour le mot de passe</span>
             </button>
           </div>
         </div>
 
-        <!-- 3-STEP SLIDING REGISTRATION WIZARD -->
-        <div *ngIf="mode === 'signup'" class="ma-sheet-inner">
-          <div class="ma-wiz-head">
-            <div>
-              <span class="ma-card-kicker">ÉTAPE {{ regStep }} SUR 3</span>
-              <h2>{{ regStep === 1 ? 'Profil & Coordonnées' : regStep === 2 ? 'Identité & Sécurité' : reg.role === 'MEDECIN' ? 'Diplôme IA & Cabinet' : 'Profil Santé' }}</h2>
+        <!-- ================= CLEAN 3-STEP SLIDING SIGNUP ================= -->
+        <div *ngIf="mode === 'signup'" class="ma-panel">
+          <div class="ma-stepper">
+            <button type="button" class="ma-step-tab" [class.active]="regStep === 1" [class.done]="regStep > 1" (click)="jumpStep(1)">
+              <span class="ma-st-num">{{ regStep > 1 ? 'OK' : '1' }}</span>
+              <span>Profil</span>
+            </button>
+            <div class="ma-st-line" [class.done]="regStep > 1"></div>
+            <button type="button" class="ma-step-tab" [class.active]="regStep === 2" [class.done]="regStep > 2" (click)="jumpStep(2)">
+              <span class="ma-st-num">{{ regStep > 2 ? 'OK' : '2' }}</span>
+              <span>Sécurité</span>
+            </button>
+            <div class="ma-st-line" [class.done]="regStep > 2"></div>
+            <button type="button" class="ma-step-tab" [class.active]="regStep === 3" (click)="jumpStep(3)">
+              <span class="ma-st-num">3</span>
+              <span>{{ reg.role === 'MEDECIN' ? 'Cabinet' : 'Santé' }}</span>
+            </button>
+          </div>
+
+          <div class="ma-head-copy" style="margin-bottom:2px">
+            <h2>{{ regStep === 1 ? 'Créons votre profil' : regStep === 2 ? 'Identité & accès' : reg.role === 'MEDECIN' ? 'Cabinet & Diplôme IA' : 'Informations santé' }}</h2>
+            <p class="ma-desc">{{ regStep === 1 ? 'Choisissez votre rôle et vos coordonnées de contact.' : regStep === 2 ? 'Renseignez votre date de naissance et mot de passe.' : reg.role === 'MEDECIN' ? 'Vérification automatique de votre diplôme par DocGuard IA.' : 'Ces informations facilitent votre prise en charge médicale.' }}</p>
+          </div>
+
+          <!-- STEP 1 -->
+          <div *ngIf="regStep === 1" class="ma-stack ma-slide-anim">
+            <div class="ma-role-grid">
+              <button type="button" class="ma-role-card" [class.active]="reg.role === 'PATIENT'" (click)="reg.role = 'PATIENT'">
+                <div class="ma-role-top">
+                  <div class="ma-rc-ic"><app-icon name="user" [size]="18"></app-icon></div>
+                  <span class="ma-radio"><span *ngIf="reg.role === 'PATIENT'"></span></span>
+                </div>
+                <strong>Patient</strong>
+                <span>RDV, Pilulier &amp; IA</span>
+              </button>
+              <button type="button" class="ma-role-card" [class.active]="reg.role === 'MEDECIN'" (click)="reg.role = 'MEDECIN'">
+                <div class="ma-role-top">
+                  <div class="ma-rc-ic"><app-icon name="stethoscope" [size]="18"></app-icon></div>
+                  <span class="ma-radio"><span *ngIf="reg.role === 'MEDECIN'"></span></span>
+                </div>
+                <strong>Médecin</strong>
+                <span>Agenda, Rx &amp; Appels</span>
+              </button>
             </div>
-            <div class="ma-wiz-dots">
-              <button type="button" *ngFor="let st of [1,2,3]" [class.active]="regStep === st" [class.done]="regStep > st" (click)="jumpStep(st)">{{ st }}</button>
+
+            <div class="ma-field">
+              <label>Nom complet *</label>
+              <div class="ma-in-ic">
+                <app-icon name="user" [size]="17"></app-icon>
+                <input type="text" class="m-input" [(ngModel)]="reg.nom" name="rNom" placeholder="Ex : Ahmed Ben Salah" />
+              </div>
+            </div>
+
+            <div class="ma-field">
+              <label>Adresse e-mail *</label>
+              <div class="ma-in-ic">
+                <app-icon name="mail" [size]="17"></app-icon>
+                <input type="email" class="m-input" [(ngModel)]="reg.email" name="rEmail" placeholder="email@exemple.com" />
+              </div>
+            </div>
+
+            <div class="ma-field">
+              <label>Téléphone *</label>
+              <div class="ma-in-ic">
+                <app-icon name="phone" [size]="17"></app-icon>
+                <input type="tel" class="m-input" [(ngModel)]="reg.telephone" name="rTel" placeholder="+216 XX XXX XXX" />
+              </div>
             </div>
           </div>
 
-          <div class="ma-wiz-bar"><div [style.width.%]="(regStep / 3) * 100"></div></div>
-
-          <!-- SLIDE VIEWPORT -->
-          <div class="ma-wiz-viewport">
-            <div class="ma-wiz-track" [style.transform]="'translateX(-' + ((regStep - 1) * 100) + '%)'">
-              <!-- STEP 1: ROLE + CONTACT -->
-              <div class="ma-wiz-slide">
-                <div class="ma-role-grid">
-                  <button type="button" class="ma-role-card" [class.active]="reg.role === 'PATIENT'" (click)="reg.role = 'PATIENT'">
-                    <div class="ma-rc-ic"><app-icon name="user" [size]="19"></app-icon></div>
-                    <strong>Patient</strong>
-                    <span>RDV, Pilulier &amp; IA</span>
-                  </button>
-                  <button type="button" class="ma-role-card" [class.active]="reg.role === 'MEDECIN'" (click)="reg.role = 'MEDECIN'">
-                    <div class="ma-rc-ic"><app-icon name="stethoscope" [size]="19"></app-icon></div>
-                    <strong>Médecin</strong>
-                    <span>Agenda, Rx &amp; Appels</span>
-                  </button>
-                </div>
-
-                <div class="ma-field">
-                  <label>Nom complet *</label>
-                  <input type="text" class="m-input" [(ngModel)]="reg.nom" name="rNom" placeholder="Nom et prénom" />
-                </div>
-                <div class="ma-field">
-                  <label>Adresse e-mail *</label>
-                  <input type="email" class="m-input" [(ngModel)]="reg.email" name="rEmail" placeholder="email@exemple.com" />
-                </div>
-                <div class="ma-field">
-                  <label>Téléphone *</label>
-                  <input type="tel" class="m-input" [(ngModel)]="reg.telephone" name="rTel" placeholder="+216 XX XXX XXX" />
-                </div>
-              </div>
-
-              <!-- STEP 2: SEX, DOB, PASSWORDS -->
-              <div class="ma-wiz-slide">
-                <div class="ma-field">
-                  <label>Sexe *</label>
-                  <div class="ma-pill-pick">
-                    <button type="button" [class.active]="reg.sexe === 'Homme'" (click)="reg.sexe = 'Homme'">Homme</button>
-                    <button type="button" [class.active]="reg.sexe === 'Femme'" (click)="reg.sexe = 'Femme'">Femme</button>
-                  </div>
-                </div>
-
-                <div class="ma-field">
-                  <label>Date de naissance (18+ ans) *</label>
-                  <input type="date" class="m-input" [(ngModel)]="reg.dateNaissance" name="rDob" />
-                </div>
-
-                <div class="ma-field">
-                  <label>Mot de passe * (8+ car., Maj, chiffre, symbole)</label>
-                  <input type="password" class="m-input" [(ngModel)]="reg.motDePasse" name="rPw" placeholder="Ex : Sante2026@" />
-                </div>
-
-                <div class="ma-field">
-                  <label>Confirmer le mot de passe *</label>
-                  <input type="password" class="m-input" [(ngModel)]="reg.confirmPw" name="rPw2" placeholder="Ressaisir le mot de passe" />
-                </div>
-              </div>
-
-              <!-- STEP 3: CLINICAL OR DOCTOR DIPLOMA -->
-              <div class="ma-wiz-slide">
-                <ng-container *ngIf="reg.role === 'PATIENT'">
-                  <div class="ma-field">
-                    <label>Ville / Adresse *</label>
-                    <input type="text" class="m-input" [(ngModel)]="reg.adresse" name="rAdr" placeholder="Ex : Tunis, Centre Urbain" />
-                  </div>
-                  <div class="ma-field">
-                    <label>Groupe sanguin</label>
-                    <div class="ma-blood-grid">
-                      <button type="button" *ngFor="let g of bloodGroups" [class.active]="reg.groupeSanguin === g" (click)="reg.groupeSanguin = g">
-                        {{ g }}
-                      </button>
-                    </div>
-                  </div>
-                </ng-container>
-
-                <ng-container *ngIf="reg.role === 'MEDECIN'">
-                  <div class="ma-field">
-                    <label>Spécialité médicale *</label>
-                    <select class="m-select" [(ngModel)]="reg.specialite" name="rSpec">
-                      <option value="">Choisir une spécialité...</option>
-                      <option *ngFor="let s of specialites" [value]="s">{{ s }}</option>
-                    </select>
-                  </div>
-
-                  <div class="ma-grid-2">
-                    <div class="ma-field">
-                      <label>Expérience (ans)</label>
-                      <input type="number" min="0" max="60" class="m-input" [(ngModel)]="reg.anneesExperience" name="rExp" />
-                    </div>
-                    <div class="ma-field">
-                      <label>Cabinet *</label>
-                      <input type="text" class="m-input" [(ngModel)]="reg.adresseCabinet" name="rCab" placeholder="Adresse cabinet" />
-                    </div>
-                  </div>
-
-                  <div class="ma-field">
-                    <label>Diplôme médical (IA DocGuard) *</label>
-                    <input type="file" #dipFile (change)="onDiplomaPicked($event)" accept=".pdf,.jpg,.jpeg,.png" hidden />
-                    <button type="button" class="ma-upload-box" (click)="dipFile.click()">
-                      <app-icon name="upload" [size]="20"></app-icon>
-                      <div>
-                        <strong>{{ diplomaFileName || 'Importer votre diplôme' }}</strong>
-                        <span>Format PDF, JPG ou PNG · Analyse IA automatique</span>
-                      </div>
-                    </button>
-                  </div>
-                </ng-container>
+          <!-- STEP 2 -->
+          <div *ngIf="regStep === 2" class="ma-stack ma-slide-anim">
+            <div class="ma-field">
+              <label>Sexe *</label>
+              <div class="ma-pill-pick">
+                <button type="button" [class.active]="reg.sexe === 'Homme'" (click)="reg.sexe = 'Homme'">Homme</button>
+                <button type="button" [class.active]="reg.sexe === 'Femme'" (click)="reg.sexe = 'Femme'">Femme</button>
               </div>
             </div>
+
+            <div class="ma-field">
+              <label>Date de naissance (18+ ans) *</label>
+              <div class="ma-in-ic">
+                <app-icon name="calendar" [size]="17"></app-icon>
+                <input type="date" class="m-input" [(ngModel)]="reg.dateNaissance" name="rDob" />
+              </div>
+            </div>
+
+            <div class="ma-field">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <label>Mot de passe *</label>
+                <span class="ma-pw-badge" [ngClass]="pwStrengthClass">{{ pwStrengthLabel }}</span>
+              </div>
+              <div class="ma-in-ic has-end">
+                <app-icon name="lock" [size]="17"></app-icon>
+                <input [type]="showRegPw ? 'text' : 'password'" class="m-input" [(ngModel)]="reg.motDePasse" name="rPw" placeholder="Min. 8 car., Maj, chiffre, symbole" />
+                <button type="button" class="ma-pw-btn" (click)="showRegPw = !showRegPw">
+                  <app-icon [name]="showRegPw ? 'eye-off' : 'eye'" [size]="17"></app-icon>
+                </button>
+              </div>
+            </div>
+
+            <div class="ma-field">
+              <label>Confirmer le mot de passe *</label>
+              <div class="ma-in-ic">
+                <app-icon name="shield-check" [size]="17"></app-icon>
+                <input [type]="showRegPw ? 'text' : 'password'" class="m-input" [(ngModel)]="reg.confirmPw" name="rPw2" placeholder="Ressaisir le mot de passe" />
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div *ngIf="regStep === 3" class="ma-stack ma-slide-anim">
+            <ng-container *ngIf="reg.role === 'PATIENT'">
+              <div class="ma-field">
+                <label>Ville / Adresse *</label>
+                <div class="ma-in-ic">
+                  <app-icon name="map-pin" [size]="17"></app-icon>
+                  <input type="text" class="m-input" [(ngModel)]="reg.adresse" name="rAdr" placeholder="Ex : Tunis, Centre Urbain" />
+                </div>
+              </div>
+              <div class="ma-field">
+                <label>Groupe sanguin</label>
+                <div class="ma-blood-grid">
+                  <button type="button" *ngFor="let g of bloodGroups" [class.active]="reg.groupeSanguin === g" (click)="reg.groupeSanguin = g">
+                    {{ g }}
+                  </button>
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="reg.role === 'MEDECIN'">
+              <div class="ma-field">
+                <label>Spécialité médicale *</label>
+                <select class="m-select" [(ngModel)]="reg.specialite" name="rSpec">
+                  <option value="">Choisir une spécialité...</option>
+                  <option *ngFor="let s of specialites" [value]="s">{{ s }}</option>
+                </select>
+              </div>
+
+              <div class="ma-grid-2">
+                <div class="ma-field">
+                  <label>Expérience (ans)</label>
+                  <input type="number" min="0" max="60" class="m-input" [(ngModel)]="reg.anneesExperience" name="rExp" />
+                </div>
+                <div class="ma-field">
+                  <label>Adresse cabinet *</label>
+                  <input type="text" class="m-input" [(ngModel)]="reg.adresseCabinet" name="rCab" placeholder="Ex : Lac 2, Tunis" />
+                </div>
+              </div>
+
+              <div class="ma-field">
+                <label>Diplôme médical (IA DocGuard) *</label>
+                <input type="file" #dipFile (change)="onDiplomaPicked($event)" accept=".pdf,.jpg,.jpeg,.png" hidden />
+                <button type="button" class="ma-upload-box" [class.picked]="!!diplomaFileName" (click)="dipFile.click()">
+                  <div class="ma-up-ic"><app-icon [name]="diplomaFileName ? 'check-circle' : 'upload'" [size]="20"></app-icon></div>
+                  <div style="flex:1;min-width:0">
+                    <strong>{{ diplomaFileName || 'Importer votre diplôme médical' }}</strong>
+                    <span>Format PDF, JPG ou PNG · Analyse IA instantanée</span>
+                  </div>
+                </button>
+              </div>
+            </ng-container>
           </div>
 
           <div class="ma-alert ma-err" *ngIf="errorMsg">
             <div>{{ errorMsg }}</div>
             <button *ngIf="networkError" type="button" class="ma-err-cfg" (click)="openServerSheet()">
-              Configurer l'URL Cloud ou IP du serveur
+              Vérifier le serveur cloud
             </button>
           </div>
           <div class="ma-alert ma-ok" *ngIf="successMsg">{{ successMsg }}</div>
 
-          <div class="ma-wiz-nav">
-            <button *ngIf="regStep > 1" type="button" class="m-btn m-btn-outline" style="flex:1" (click)="prevStep()">
-              <app-icon name="chevron-left" [size]="16"></app-icon>
-              <span>Précédent</span>
+          <!-- CLEAN BALANCED WIZARD FOOTER -->
+          <div class="ma-wiz-nav" [class.single]="regStep === 1">
+            <button *ngIf="regStep > 1" type="button" class="m-btn m-btn-outline ma-nav-back" (click)="prevStep()">
+              <app-icon name="chevron-left" [size]="17"></app-icon>
+              <span>Retour</span>
             </button>
-            <button *ngIf="regStep < 3" type="button" class="m-btn m-btn-primary" style="flex:2" (click)="nextStep()">
-              <span>Suivant ({{ regStep }}/3)</span>
-              <app-icon name="arrow-right" [size]="16"></app-icon>
+            <button *ngIf="regStep < 3" type="button" class="m-btn m-btn-primary ma-nav-next" (click)="nextStep()">
+              <span>Continuer</span>
+              <app-icon name="arrow-right" [size]="17"></app-icon>
             </button>
-            <button *ngIf="regStep === 3" type="button" class="m-btn m-btn-primary" style="flex:2" [disabled]="busy" (click)="onSignup()">
+            <button *ngIf="regStep === 3" type="button" class="m-btn m-btn-primary ma-nav-next" [disabled]="busy" (click)="onSignup()">
               <app-icon [name]="busy ? 'refresh' : 'check-circle'" [size]="17"></app-icon>
               <span>{{ busy ? 'Création...' : 'Créer mon compte' }}</span>
             </button>
           </div>
+
+          <div class="ma-footer-switch">
+            <span>Déjà inscrit ?</span>
+            <button type="button" (click)="switchMode('login')">Se connecter</button>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
 
-    <!-- SERVER HOST SHEET (CLOUD URL OR LAN IP / EMULATOR) -->
+    <!-- SERVER HOST SHEET -->
     <div class="m-sheet-backdrop" *ngIf="showServerSheet" (click)="showServerSheet = false">
       <div class="m-sheet" (click)="$event.stopPropagation()">
         <div class="m-sheet-handle"></div>
         <h3>Serveur Backend (Cloud ou Local)</h3>
         <p style="font-size:12.5px;color:var(--sh-text-muted);margin:4px 0 10px">
-          Collez une <strong>URL Cloud HTTPS</strong> (ex : <code>https://smarthealth-api.onrender.com</code>) pour être indépendant de votre PC, ou une IP Wi-Fi (<code>192.168.1.14</code>) / Émulateur (<code>10.0.2.2</code>).
+          Par défaut l'application utilise le serveur Cloud partagé. Vous pouvez basculer vers un serveur local Wi-Fi ou émulateur pour le développement.
         </p>
         <div class="ma-presets">
-          <button type="button" class="ma-preset" (click)="pickHostPreset('https://smarthealthcare-backend-lm9a.onrender.com')">Cloud Render (Indépendant)</button>
-          <button type="button" class="ma-preset" (click)="pickHostPreset('192.168.1.14')">Wi-Fi PC (192.168.1.14)</button>
-          <button type="button" class="ma-preset" (click)="pickHostPreset('10.0.2.2')">Émulateur (10.0.2.2)</button>
+          <button type="button" class="ma-preset" (click)="pickHostPreset('https://smarthealthcare-backend-lm9a.onrender.com')">Cloud Render</button>
+          <button type="button" class="ma-preset" (click)="pickHostPreset('192.168.1.14')">Wi-Fi PC</button>
+          <button type="button" class="ma-preset" (click)="pickHostPreset('10.0.2.2')">Émulateur</button>
         </div>
-        <input type="text" class="m-input" [(ngModel)]="serverHostInput" placeholder="https://mon-serveur.onrender.com ou 192.168.1.14" />
+        <input type="text" class="m-input" [(ngModel)]="serverHostInput" placeholder="https://smarthealthcare-backend-lm9a.onrender.com" />
         <p style="font-size:11.5px;color:var(--sh-primary);margin-top:8px;word-break:break-all">Actif : {{ currentApiUrl }}</p>
         <div *ngIf="serverTestMsg" class="ma-alert" [class.ma-ok]="serverTestOk" [class.ma-err]="!serverTestOk" style="margin-top:8px">
           {{ serverTestMsg }}
         </div>
-        <div style="display:flex;gap:8px;margin-top:14px">
-          <button type="button" class="m-btn m-btn-outline" style="flex:1" (click)="testServerHost()" [disabled]="testingServer">
+        <div style="display:grid;grid-template-columns:1fr auto 1.2fr;gap:8px;margin-top:14px">
+          <button type="button" class="m-btn m-btn-outline" (click)="testServerHost()" [disabled]="testingServer">
             {{ testingServer ? 'Test...' : 'Tester' }}
           </button>
           <button type="button" class="m-btn m-btn-outline" (click)="clearServerHost()">Auto</button>
-          <button type="button" class="m-btn m-btn-primary" style="flex:1.2" (click)="saveServerHost()">Enregistrer</button>
+          <button type="button" class="m-btn m-btn-primary" (click)="saveServerHost()">Enregistrer</button>
         </div>
       </div>
     </div>
   `,
   styles: [`
     :host{display:block;height:100%;overflow:hidden}
-    .ma-shell{
-      height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
-      background:#FFFFFF;display:flex;flex-direction:column;
-    }
+    .ma-shell{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:#FFFFFF;display:flex;flex-direction:column}
+
     .ma-hero{
       position:relative;overflow:hidden;flex-shrink:0;
-      background:linear-gradient(145deg,#3730A3 0%,#4F46E5 52%,#0EA5E9 100%);
-      color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) 20px 36px;
+      background:linear-gradient(135deg,#3730A3 0%,#4F46E5 52%,#0EA5E9 100%);
+      color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 38px;
     }
-    .ma-hero::before{content:'';position:absolute;width:210px;height:210px;right:-60px;top:-70px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
-    .ma-hero-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .ma-hero::before{content:'';position:absolute;width:220px;height:220px;right:-70px;top:-70px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+    .ma-hero-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
     .ma-brand{display:flex;align-items:center;gap:11px}
-    .ma-logo{width:44px;height:44px;border-radius:15px;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center}
-    .ma-brand-tag{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;opacity:.85}
-    .ma-brand h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+    .ma-logo{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center}
+    .ma-brand-tag{display:block;font-size:9px;font-weight:800;letter-spacing:.14em;opacity:.85}
+    .ma-brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
     .ma-hero-btns{display:flex;gap:7px}
-    .ma-ghost{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px)}
-    .ma-hero-sub{position:relative;z-index:2;margin:12px 0 18px;font-size:13px;color:rgba(255,255,255,.9);line-height:1.45}
-    .ma-seg{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:rgba(15,23,42,.2)}
-    .ma-seg button{border:none;min-height:42px;border-radius:12px;background:transparent;color:rgba(255,255,255,.85);font-weight:700;font-size:13.5px;cursor:pointer;transition:all .2s ease}
+    .ma-ghost{width:38px;height:38px;border-radius:12px;border:none;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px)}
+
+    .ma-seg{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border-radius:16px;background:rgba(15,23,42,.18)}
+    .ma-seg button{border:none;min-height:42px;border-radius:12px;background:transparent;color:rgba(255,255,255,.88);font-weight:700;font-size:13.5px;cursor:pointer;transition:all .2s ease}
     .ma-seg button.active{background:#FFFFFF;color:#4338CA;font-weight:800;box-shadow:0 6px 16px rgba(15,23,42,.16)}
 
     .ma-body{
-      position:relative;z-index:3;flex:1;width:100%;max-width:480px;margin:-20px auto 0;
-      background:#FFFFFF;border-radius:32px 32px 0 0;padding:24px 20px calc(38px + env(safe-area-inset-bottom,0px));
+      position:relative;z-index:3;flex:1;width:100%;max-width:480px;margin:-22px auto 0;
+      background:#FFFFFF;border-radius:30px 30px 0 0;padding:24px 20px calc(36px + env(safe-area-inset-bottom,0px));
     }
-    .ma-sheet-inner{display:flex;flex-direction:column;gap:15px}
-    .ma-head-copy h2,.ma-wiz-head h2,.ma-row-head h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.02em;color:#0F172A}
-    .ma-card-kicker{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--sh-primary);margin-bottom:3px}
-    .ma-desc{margin:3px 0 0;font-size:13.5px;color:var(--sh-text-muted)}
+    .ma-panel,.ma-stack{display:flex;flex-direction:column;gap:14px}
+    .ma-anim{animation:mFadeSlide .22s ease}
+    .ma-slide-anim{animation:maStepSlide .24s cubic-bezier(.22,1,.36,1)}
+    @keyframes maStepSlide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+
+    .ma-head-copy h2,.ma-row-head h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.02em;color:#0F172A}
+    .ma-desc{margin:3px 0 0;font-size:13px;color:var(--sh-text-muted);line-height:1.4}
 
     .ma-field{display:flex;flex-direction:column;gap:6px}
     .ma-field label{font-size:12.5px;font-weight:700;color:#334155}
     .ma-in-ic{position:relative;display:flex;align-items:center}
-    .ma-in-ic app-icon{position:absolute;left:14px;color:var(--sh-text-muted);pointer-events:none}
+    .ma-in-ic > app-icon{position:absolute;left:14px;color:var(--sh-text-muted);pointer-events:none}
     .ma-in-ic .m-input{padding-left:42px}
-    .ma-pw-wrap{position:relative}
-    .ma-pw-wrap .m-input{padding-right:44px}
-    .ma-pw-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--sh-text-muted);cursor:pointer;display:flex}
+    .ma-in-ic.has-end .m-input{padding-right:44px}
+    .ma-pw-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:none;border-radius:10px;background:transparent;color:var(--sh-text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
 
-    .ma-submit{width:100%;min-height:52px;border-radius:18px;font-size:15px;margin-top:2px}
-    .ma-alert{padding:11px 13px;border-radius:15px;font-size:12.5px;font-weight:700}
+    .ma-links{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .ma-link-btn{border:none;background:transparent;color:var(--sh-primary);font-size:13px;font-weight:700;cursor:pointer;padding:2px 0;display:inline-flex;align-items:center;gap:5px}
+    .ma-link-btn.muted{color:var(--sh-text-secondary)}
+
+    .ma-submit{width:100%;min-height:52px;border-radius:16px;font-size:15px}
+    .ma-alert{padding:11px 13px;border-radius:14px;font-size:12.5px;font-weight:700}
     .ma-err{background:var(--sh-rose-soft);color:#BE123C;border:1px solid #FECDD3}
     .ma-err-cfg{margin-top:8px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid #FDA4AF;background:#fff;color:#BE123C;font-weight:800;font-size:12px;cursor:pointer}
     .ma-ok{background:var(--sh-emerald-soft);color:#047857;border:1px solid #A7F3D0}
 
-    .ma-links{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 2px}
-    .ma-link-btn{border:none;background:transparent;color:var(--sh-primary);font-size:13px;font-weight:700;cursor:pointer;padding:2px 0}
-    .ma-cloud-note{margin:6px 0 0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--sh-text-muted);font-weight:600}
+    .ma-footer-switch{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:4px;font-size:13px;color:var(--sh-text-muted)}
+    .ma-footer-switch button{border:none;background:transparent;color:var(--sh-primary);font-weight:800;font-size:13px;cursor:pointer;padding:2px 4px}
+    .ma-cloud-note{margin:2px 0 0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--sh-text-muted);font-weight:600}
     .ma-dot-live{width:7px;height:7px;border-radius:50%;background:#10B981;box-shadow:0 0 8px rgba(16,185,129,.7)}
     .ma-presets{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
-    .ma-preset{padding:7px 11px;border-radius:999px;border:1px solid var(--sh-border);background:#F1F5F9;color:var(--sh-text);font-size:11.5px;font-weight:700;cursor:pointer}
+    .ma-preset{padding:7px 12px;border-radius:999px;border:1px solid var(--sh-border);background:#F1F5F9;color:var(--sh-text);font-size:12px;font-weight:700;cursor:pointer}
 
-    .ma-row-head{display:flex;align-items:center;gap:10px}
-    .ma-back-sm{width:38px;height:38px;border-radius:12px;border:none;background:#F1F5F9;color:#0F172A;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .ma-row-head{display:flex;align-items:center;gap:12px}
+    .ma-back-sm{width:40px;height:40px;border-radius:13px;border:none;background:#F1F5F9;color:#0F172A;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 
-    .ma-wiz-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-    .ma-wiz-dots{display:flex;gap:6px}
-    .ma-wiz-dots button{
-      width:30px;height:30px;border-radius:999px;border:none;background:#F1F5F9;
-      color:var(--sh-text-muted);font-size:12px;font-weight:800;cursor:pointer;transition:all .2s ease;
-    }
-    .ma-wiz-dots button.active{background:#4F46E5;color:#fff;box-shadow:0 6px 14px rgba(79,70,229,.35)}
-    .ma-wiz-dots button.done{background:#ECFDF5;color:#047857}
-    .ma-wiz-bar{height:6px;border-radius:999px;background:#EEF2FF;overflow:hidden}
-    .ma-wiz-bar div{height:100%;background:linear-gradient(90deg,#4F46E5,#0EA5E9);border-radius:999px;transition:width .3s cubic-bezier(.22,1,.36,1)}
-    .ma-wiz-viewport{overflow:hidden;width:100%}
-    .ma-wiz-track{display:flex;width:100%;transition:transform .32s cubic-bezier(.22,1,.36,1);align-items:flex-start}
-    .ma-wiz-slide{flex:0 0 100%;width:100%;display:flex;flex-direction:column;gap:13px;padding:2px 1px}
-    .ma-wiz-nav{display:flex;gap:10px;padding-top:6px}
+    /* CLEAN PRO STEPPER */
+    .ma-stepper{display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:18px;background:#F8FAFC}
+    .ma-step-tab{display:inline-flex;align-items:center;gap:6px;border:none;background:transparent;padding:4px 6px;border-radius:10px;font-size:12px;font-weight:700;color:#94A3B8;cursor:pointer;white-space:nowrap}
+    .ma-st-num{width:22px;height:22px;border-radius:999px;background:#E2E8F0;color:#64748B;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+    .ma-step-tab.active{color:#0F172A}
+    .ma-step-tab.active .ma-st-num{background:#4F46E5;color:#FFFFFF;box-shadow:0 4px 10px rgba(79,70,229,.35)}
+    .ma-step-tab.done{color:#047857}
+    .ma-step-tab.done .ma-st-num{background:#D1FAE5;color:#047857;font-size:9px}
+    .ma-st-line{flex:1;height:2px;border-radius:999px;background:#E2E8F0;transition:background .25s ease}
+    .ma-st-line.done{background:#10B981}
 
     .ma-role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .ma-role-card{
-      padding:14px;border-radius:20px;border:2px solid transparent;background:#F1F5F9;
-      display:flex;flex-direction:column;align-items:flex-start;gap:4px;cursor:pointer;text-align:left;color:var(--sh-text);transition:all .18s ease;
+      padding:14px;border-radius:20px;border:2px solid #E2E8F0;background:#FFFFFF;
+      display:flex;flex-direction:column;align-items:flex-start;gap:3px;cursor:pointer;text-align:left;color:var(--sh-text);transition:all .18s ease;
     }
-    .ma-rc-ic{width:38px;height:38px;border-radius:12px;background:#FFFFFF;color:#475569;display:flex;align-items:center;justify-content:center;margin-bottom:4px;box-shadow:0 4px 10px rgba(15,23,42,.06)}
-    .ma-role-card.active{border-color:#4F46E5;background:#EEF2FF;color:#3730A3}
+    .ma-role-top{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .ma-rc-ic{width:38px;height:38px;border-radius:12px;background:#F1F5F9;color:#475569;display:flex;align-items:center;justify-content:center}
+    .ma-radio{width:18px;height:18px;border-radius:50%;border:2px solid #CBD5E1;display:flex;align-items:center;justify-content:center}
+    .ma-radio span{width:8px;height:8px;border-radius:50%;background:#4F46E5}
+    .ma-role-card.active{border-color:#4F46E5;background:#EEF2FF}
     .ma-role-card.active .ma-rc-ic{background:#4F46E5;color:#fff}
+    .ma-role-card.active .ma-radio{border-color:#4F46E5}
+    .ma-role-card strong{font-size:14.5px;font-weight:800}
     .ma-role-card span{font-size:11.5px;color:var(--sh-text-muted)}
 
-    .ma-pill-pick{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-    .ma-pill-pick button{min-height:46px;border-radius:15px;border:2px solid transparent;background:#F1F5F9;font-weight:700;font-size:13.5px;cursor:pointer}
-    .ma-pill-pick button.active{border-color:#4F46E5;background:#EEF2FF;color:#4F46E5}
+    .ma-pill-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .ma-pill-pick button{min-height:46px;border-radius:15px;border:2px solid #E2E8F0;background:#FFFFFF;font-weight:700;font-size:13.5px;color:#334155;cursor:pointer;transition:all .16s ease}
+    .ma-pill-pick button.active{border-color:#4F46E5;background:#EEF2FF;color:#4338CA}
+
+    .ma-pw-badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px}
+    .ma-pw-badge.weak{background:#FFF1F2;color:#BE123C}
+    .ma-pw-badge.mid{background:#FFFBEB;color:#B45309}
+    .ma-pw-badge.good{background:#ECFDF5;color:#047857}
 
     .ma-blood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .ma-blood-grid button{min-height:44px;border-radius:13px;border:2px solid transparent;background:#F1F5F9;font-weight:800;font-size:13.5px;cursor:pointer}
+    .ma-blood-grid button{min-height:44px;border-radius:14px;border:2px solid #E2E8F0;background:#FFFFFF;font-weight:800;font-size:13.5px;color:#334155;cursor:pointer;transition:all .15s ease}
     .ma-blood-grid button.active{border-color:#F43F5E;background:#FFF1F2;color:#E11D48}
 
     .ma-upload-box{
-      width:100%;padding:15px;border-radius:18px;border:2px dashed #818CF8;background:#EEF2FF;
+      width:100%;padding:14px;border-radius:18px;border:2px dashed #818CF8;background:#EEF2FF;
       color:#3730A3;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;
     }
-    .ma-upload-box strong{display:block;font-size:13.5px}
+    .ma-upload-box.picked{border-style:solid;border-color:#10B981;background:#ECFDF5;color:#047857}
+    .ma-up-ic{width:40px;height:40px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .ma-upload-box strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ma-upload-box span{font-size:11.5px;color:var(--sh-text-muted)}
 
-    .ma-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .ma-grid-2{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
     @media(max-width:360px){.ma-grid-2{grid-template-columns:1fr}}
+
+    /* BALANCED UNIFORM NAV FOOTER */
+    .ma-wiz-nav{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;padding-top:4px}
+    .ma-wiz-nav.single{grid-template-columns:1fr}
+    .ma-nav-back,.ma-nav-next{min-height:50px;border-radius:16px;width:100%}
   `]
 })
 export class MobileAuthPage implements OnInit {
@@ -421,6 +493,7 @@ export class MobileAuthPage implements OnInit {
   loginEmail = '';
   loginPassword = '';
   showPw = false;
+  showRegPw = false;
   busy = false;
   errorMsg = '';
   successMsg = '';
@@ -476,12 +549,25 @@ export class MobileAuthPage implements OnInit {
     return environment.apiUrl;
   }
 
+  get pwStrengthLabel(): string {
+    const p = this.reg.motDePasse || '';
+    if (!p) return 'Requis';
+    let score = 0;
+    if (p.length >= 8) score++;
+    if (/[A-Z]/.test(p) && /[0-9]/.test(p)) score++;
+    if (/[^A-Za-z0-9]/.test(p)) score++;
+    return score >= 3 ? 'Sécurisé' : score === 2 ? 'Moyen' : 'Faible';
+  }
+
+  get pwStrengthClass(): string {
+    const l = this.pwStrengthLabel;
+    return l === 'Sécurisé' ? 'good' : l === 'Moyen' ? 'mid' : 'weak';
+  }
+
   private normalizeTarget(raw: string): string {
     const trimmed = raw.trim().replace(/\/+$/, '');
     if (!trimmed) return '';
-    if (/^https?:\/\//i.test(trimmed)) {
-      return trimmed;
-    }
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
     return trimmed.replace(/:\d+.*$/, '').replace(/\/.*$/, '').trim();
   }
 
@@ -505,7 +591,6 @@ export class MobileAuthPage implements OnInit {
 
   private async autoDetectReachableHost(): Promise<void> {
     if (typeof window === 'undefined') return;
-    // Wake up active server (Cloud Render default or user override)
     await this.probeHost(this.currentApiUrl, 12000);
   }
 
@@ -533,7 +618,7 @@ export class MobileAuthPage implements OnInit {
     const url = /^https?:\/\//i.test(clean) ? clean : `http://${clean}:8081`;
     this.serverTestMsg = ok
       ? `Connexion réussie à ${url}`
-      : `Impossible de joindre ${url}. Vérifiez l'adresse ou votre connexion Internet/Wi-Fi.`;
+      : `Impossible de joindre ${url}. Vérifiez l'adresse ou votre connexion Internet.`;
     this.cdr.detectChanges();
   }
 

@@ -81,6 +81,9 @@ import { CommonModule } from '@angular/common';
         <ng-container *ngSwitchCase="'arrow-right'"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></ng-container>
         <ng-container *ngSwitchCase="'award'"><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></ng-container>
         <ng-container *ngSwitchCase="'layers'"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></ng-container>
+        <ng-container *ngSwitchCase="'lock'"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></ng-container>
+        <ng-container *ngSwitchCase="'bar-chart'"><line x1="12" x2="12" y1="20" y2="10" /><line x1="18" x2="18" y1="20" y2="4" /><line x1="6" x2="6" y1="20" y2="16" /></ng-container>
+        <ng-container *ngSwitchCase="'pie-chart'"><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></ng-container>
         <ng-container *ngSwitchDefault><circle cx="12" cy="12" r="9" /></ng-container>
       </ng-container>
     </svg>
