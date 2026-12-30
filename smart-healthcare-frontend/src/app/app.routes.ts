@@ -8,6 +8,21 @@ export const routes: Routes = [
   { path: '',        component: LandingComponent, pathMatch: 'full' },
   { path: 'login',   component: LoginComponent },
   {
+    path: 'fonctionnalites',
+    loadComponent: () => import('./info/platform-info.component').then(m => m.PlatformInfoComponent),
+    data: { topic: 'fonctionnalites' }
+  },
+  {
+    path: 'portails',
+    loadComponent: () => import('./info/platform-info.component').then(m => m.PlatformInfoComponent),
+    data: { topic: 'portails' }
+  },
+  {
+    path: 'architecture-ia',
+    loadComponent: () => import('./info/platform-info.component').then(m => m.PlatformInfoComponent),
+    data: { topic: 'architecture-ia' }
+  },
+  {
     path: 'verify',
     loadComponent: () => import('./verify/verify-portal.component').then(m => m.VerifyPortalComponent)
   },

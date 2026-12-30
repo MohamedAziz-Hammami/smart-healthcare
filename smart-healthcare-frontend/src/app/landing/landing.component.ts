@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, PLATFORM_ID, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { IconComponent } from '../shared/components/icon/icon.component';
@@ -11,11 +11,31 @@ import { MedicalIllustrationComponent } from '../shared/components/medical-illus
   templateUrl: './landing.component.html',
   styleUrls: ['./landing.component.css']
 })
-export class LandingComponent implements OnInit {
+export class LandingComponent implements OnInit, OnDestroy {
   isLoggedIn = false;
   dashboardRoute = '/login';
   userName = '';
   mobileMenuOpen = false;
+  activeTelemetryIdx = 0;
+  private telemetryTimer: any;
+
+  readonly liveTelemetry = [
+    { title: 'Moteur IA actif', sub: '132 symptômes analysés en temps réel' },
+    { title: 'Ordonnances HMAC-SHA256', sub: 'QR & signature praticien vérifiables 1-clic' },
+    { title: 'Téléconsultation WebRTC', sub: 'Appels vidéo HD & dossiers livrés inter-confrères' },
+    { title: 'Hybride Local + Atlas', sub: 'Synchronisation clinique continue Web & Mobile' }
+  ];
+
+  readonly tickerItems = [
+    'Pré-diagnostic IA (41 pathologies)',
+    'Imagerie Médicale & Scanners',
+    'Signature Manuscrite Praticien',
+    'Ordonnances Scellées HMAC-SHA256',
+    'Livraison Dossiers Inter-Confrères',
+    'Téléconsultation WebRTC Temps Réel',
+    'Pilulier Interactif & Rappels E-mail',
+    'Passeport Santé Biométrique SH-ID'
+  ];
 
   readonly features = [
     {
@@ -85,11 +105,16 @@ export class LandingComponent implements OnInit {
 
   constructor(
     @Inject(PLATFORM_ID) private platformId: object,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
+    this.telemetryTimer = setInterval(() => {
+      this.activeTelemetryIdx = (this.activeTelemetryIdx + 1) % this.liveTelemetry.length;
+      this.cdr.detectChanges();
+    }, 3400);
     try {
       const token = localStorage.getItem('token');
       const rawUser = localStorage.getItem('user');
@@ -107,6 +132,10 @@ export class LandingComponent implements OnInit {
     } catch {
       this.isLoggedIn = false;
     }
+  }
+
+  ngOnDestroy(): void {
+    if (this.telemetryTimer) clearInterval(this.telemetryTimer);
   }
 
   goToAuth(tab: 'login' | 'signup' = 'login'): void {

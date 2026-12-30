@@ -20,6 +20,15 @@
           <app-icon [name]="showManualLookup ? 'x' : 'search'" [size]="15"></app-icon>
           <span>{{ showManualLookup ? 'Fermer recherche' : 'Autre code' }}</span>
         </button>
+        <a *ngIf="!fromQrParam" routerLink="/fonctionnalites" class="hc-btn hc-btn-ghost">
+          <span>Fonctionnalités</span>
+        </a>
+        <a *ngIf="!fromQrParam" routerLink="/portails" class="hc-btn hc-btn-ghost">
+          <span>Portails</span>
+        </a>
+        <a *ngIf="!fromQrParam" routerLink="/architecture-ia" class="hc-btn hc-btn-ghost">
+          <span>Architecture &amp; IA</span>
+        </a>
         <a *ngIf="!fromQrParam" routerLink="/" class="hc-btn hc-btn-ghost">
           <app-icon name="arrow-left" [size]="15"></app-icon>
           <span>Accueil</span>

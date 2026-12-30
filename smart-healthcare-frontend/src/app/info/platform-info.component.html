@@ -1,0 +1,274 @@
+<div class="pi-page">
+  <!-- Shared Top Navigation -->
+  <header class="pi-nav">
+    <div class="pi-container pi-nav-inner">
+      <a class="pi-brand" routerLink="/">
+        <span class="pi-brand-mark">
+          <app-icon name="heart-pulse" [size]="20" [strokeWidth]="2"></app-icon>
+        </span>
+        <span class="pi-brand-words">
+          <span class="pi-brand-title">Smart<strong>Healthcare</strong></span>
+          <span class="pi-brand-sub">Digital Health Platform</span>
+        </span>
+      </a>
+
+      <nav class="pi-links" [class.open]="mobileMenuOpen">
+        <a routerLink="/fonctionnalites" routerLinkActive="active" (click)="mobileMenuOpen = false">Fonctionnalités</a>
+        <a routerLink="/portails" routerLinkActive="active" (click)="mobileMenuOpen = false">Portails</a>
+        <a routerLink="/architecture-ia" routerLinkActive="active" (click)="mobileMenuOpen = false">Architecture &amp; IA</a>
+        <a routerLink="/verify" routerLinkActive="active" (click)="mobileMenuOpen = false">Vérifier QR</a>
+      </nav>
+
+      <div class="pi-actions">
+        <ng-container *ngIf="!isLoggedIn; else loggedTpl">
+          <button type="button" class="hc-btn hc-btn-ghost" (click)="goToAuth('login')">Se connecter</button>
+          <button type="button" class="hc-btn hc-btn-primary" (click)="goToAuth('signup')">
+            Créer un compte
+            <app-icon name="arrow-right" [size]="15"></app-icon>
+          </button>
+        </ng-container>
+        <ng-template #loggedTpl>
+          <button type="button" class="hc-btn hc-btn-primary" (click)="goToDashboard()">
+            <app-icon name="layout-dashboard" [size]="15"></app-icon>
+            <span>Mon espace</span>
+          </button>
+        </ng-template>
+        <button type="button" class="pi-mobile-toggle" (click)="mobileMenuOpen = !mobileMenuOpen" aria-label="Menu">
+          <app-icon [name]="mobileMenuOpen ? 'x' : 'menu'" [size]="20"></app-icon>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Topic Switcher + Breadcrumb -->
+  <section class="pi-hero">
+    <div class="pi-container">
+      <div class="pi-top-strip">
+        <a routerLink="/" class="pi-back-link">
+          <app-icon name="arrow-left" [size]="14"></app-icon>
+          <span>Retour à l'accueil</span>
+        </a>
+
+        <div class="pi-topic-pills">
+          <a routerLink="/fonctionnalites" [class.active]="topic === 'fonctionnalites'">
+            <app-icon name="sparkles" [size]="14"></app-icon>
+            <span>Fonctionnalités</span>
+          </a>
+          <a routerLink="/portails" [class.active]="topic === 'portails'">
+            <app-icon name="users" [size]="14"></app-icon>
+            <span>Portails</span>
+          </a>
+          <a routerLink="/architecture-ia" [class.active]="topic === 'architecture-ia'">
+            <app-icon name="brain-circuit" [size]="14"></app-icon>
+            <span>Architecture &amp; IA</span>
+          </a>
+          <a routerLink="/verify">
+            <app-icon name="shield-check" [size]="14"></app-icon>
+            <span>Vérifier QR</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- TOPIC 1 HERO -->
+      <div class="pi-hero-card" *ngIf="topic === 'fonctionnalites'">
+        <div class="pi-hero-copy">
+          <span class="pi-eyebrow">
+            <app-icon name="sparkles" [size]="14"></app-icon>
+            <span>SUITE CLINIQUE COMPLÈTE</span>
+          </span>
+          <h1>Des fonctionnalités pensées pour chaque étape du parcours de soins</h1>
+          <p>
+            Du pré-diagnostic intelligent jusqu'à l'observance quotidienne, SmartHealthcare connecte dossiers médicaux,
+            imagerie, prescriptions QR signées, téléconsultation WebRTC et collaboration entre médecins.
+          </p>
+          <div class="pi-hero-ctas">
+            <button type="button" class="hc-btn hc-btn-primary" (click)="goToAuth('signup')">
+              <span>Démarrer sur la plateforme</span>
+              <app-icon name="arrow-right" [size]="15"></app-icon>
+            </button>
+            <a routerLink="/verify" class="hc-btn hc-btn-outline">
+              <app-icon name="shield-check" [size]="15"></app-icon>
+              <span>Tester la vérification QR</span>
+            </a>
+          </div>
+        </div>
+        <div class="pi-hero-stats">
+          <div class="pi-kpi"><strong>6</strong><span>Modules intégrés</span></div>
+          <div class="pi-kpi"><strong>132</strong><span>Symptômes IA</span></div>
+          <div class="pi-kpi"><strong>Web + APK</strong><span>Temps réel STOMP</span></div>
+        </div>
+      </div>
+
+      <!-- TOPIC 2 HERO -->
+      <div class="pi-hero-card" *ngIf="topic === 'portails'">
+        <div class="pi-hero-copy">
+          <span class="pi-eyebrow">
+            <app-icon name="layers" [size]="14"></app-icon>
+            <span>ÉCOSYSTÈME TRI-PORTAIL</span>
+          </span>
+          <h1>Trois interfaces dédiées : Patient, Médecin &amp; Administrateur</h1>
+          <p>
+            Chaque utilisateur dispose d'outils ciblés, sécurisés par rôle JWT, disponibles à la fois sur le portail Web
+            et l'application mobile Android.
+          </p>
+          <div class="pi-hero-ctas">
+            <button type="button" class="hc-btn hc-btn-primary" (click)="goToAuth('signup')">
+              <span>Créer un compte</span>
+              <app-icon name="arrow-right" [size]="15"></app-icon>
+            </button>
+            <button type="button" class="hc-btn hc-btn-outline" (click)="goToAuth('login')">
+              <span>Espace membre</span>
+            </button>
+          </div>
+        </div>
+        <div class="pi-hero-stats">
+          <div class="pi-kpi"><strong>Patient</strong><span>Pilulier &amp; Passeport QR</span></div>
+          <div class="pi-kpi"><strong>Médecin</strong><span>SOAP IA &amp; Dossiers Livrés</span></div>
+          <div class="pi-kpi"><strong>Admin</strong><span>Audit Diplômes IA</span></div>
+        </div>
+      </div>
+
+      <!-- TOPIC 3 HERO -->
+      <div class="pi-hero-card" *ngIf="topic === 'architecture-ia'">
+        <div class="pi-hero-copy">
+          <span class="pi-eyebrow">
+            <app-icon name="brain-circuit" [size]="14"></app-icon>
+            <span>ARCHITECTURE HYBRIDE &amp; INTELLIGENCE ARTIFICIELLE</span>
+          </span>
+          <h1>Infrastructure cloud hybride, cryptographie médicale &amp; moteurs ML</h1>
+          <p>
+            SmartHealthcare associe Spring Boot 3, un microservice Flask Machine Learning, une signalisation WebRTC
+            temps réel et une synchronisation bidirectionnelle MongoDB Local ↔ Cloud Atlas.
+          </p>
+          <div class="pi-hero-ctas">
+            <a routerLink="/verify" class="hc-btn hc-btn-primary">
+              <app-icon name="shield-check" [size]="15"></app-icon>
+              <span>Inspecter un sceau HMAC-SHA256</span>
+            </a>
+            <a routerLink="/fonctionnalites" class="hc-btn hc-btn-outline">
+              <span>Voir les modules cliniques</span>
+            </a>
+          </div>
+        </div>
+        <div class="pi-hero-stats">
+          <div class="pi-kpi"><strong>41</strong><span>Pathologies Random Forest</span></div>
+          <div class="pi-kpi"><strong>HMAC-256</strong><span>Ordonnances scellées</span></div>
+          <div class="pi-kpi"><strong>Bi-Sync</strong><span>Mongo Local ↔ Atlas</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BODY CONTENT PER TOPIC -->
+  <main class="pi-main pi-container">
+    <!-- 1. FONCTIONNALITES -->
+    <ng-container *ngIf="topic === 'fonctionnalites'">
+      <div class="pi-filter-bar">
+        <button type="button" [class.active]="activeFeatureFilter === 'all'" (click)="activeFeatureFilter = 'all'">Tous les modules (6)</button>
+        <button type="button" [class.active]="activeFeatureFilter === 'ai'" (click)="activeFeatureFilter = 'ai'">IA &amp; Triage</button>
+        <button type="button" [class.active]="activeFeatureFilter === 'clinical'" (click)="activeFeatureFilter = 'clinical'">Dossier, Ordonnance &amp; QR</button>
+        <button type="button" [class.active]="activeFeatureFilter === 'collab'" (click)="activeFeatureFilter = 'collab'">Télémédecine &amp; Confrères</button>
+      </div>
+
+      <div class="pi-feat-grid">
+        <article class="hc-card hc-card-hover pi-feat-card" *ngFor="let f of filteredFeatures">
+          <div class="pi-fc-top">
+            <div class="pi-fc-ic"><app-icon [name]="f.icon" [size]="22"></app-icon></div>
+            <span class="pi-fc-badge">{{ f.badge }}</span>
+          </div>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.summary }}</p>
+          <ul class="pi-check-list">
+            <li *ngFor="let h of f.highlights">
+              <app-icon name="check-circle" [size]="15"></app-icon>
+              <span>{{ h }}</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </ng-container>
+
+    <!-- 2. PORTAILS -->
+    <ng-container *ngIf="topic === 'portails'">
+      <div class="pi-portals-grid">
+        <article class="hc-card hc-card-hover pi-portal-card" *ngFor="let p of portalDetails">
+          <div class="pi-pc-head" [ngClass]="'tone-' + p.tone">
+            <div class="pi-pc-ic"><app-icon [name]="p.icon" [size]="24"></app-icon></div>
+            <div>
+              <h2>{{ p.role }}</h2>
+              <p>{{ p.tagline }}</p>
+            </div>
+          </div>
+
+          <div class="pi-pc-body">
+            <div class="pi-pc-kpis">
+              <div class="pi-pc-kpi" *ngFor="let m of p.metrics">
+                <span>{{ m.label }}</span>
+                <strong>{{ m.value }}</strong>
+              </div>
+            </div>
+
+            <h4>Parcours &amp; capacités clés</h4>
+            <ul class="pi-check-list">
+              <li *ngFor="let w of p.workflows">
+                <app-icon name="check-circle" [size]="15"></app-icon>
+                <span>{{ w }}</span>
+              </li>
+            </ul>
+
+            <button type="button" class="hc-btn hc-btn-primary pi-pc-btn" (click)="goToAuth(p.ctaTab)">
+              <span>{{ p.ctaLabel }}</span>
+              <app-icon name="arrow-right" [size]="15"></app-icon>
+            </button>
+          </div>
+        </article>
+      </div>
+    </ng-container>
+
+    <!-- 3. ARCHITECTURE & IA -->
+    <ng-container *ngIf="topic === 'architecture-ia'">
+      <div class="pi-arch-grid">
+        <article class="hc-card hc-card-hover pi-arch-card" *ngFor="let a of architectureLayers">
+          <div class="pi-arch-head">
+            <div class="pi-fc-ic"><app-icon [name]="a.icon" [size]="21"></app-icon></div>
+            <span class="pi-arch-step">{{ a.layer }}</span>
+          </div>
+          <h3>{{ a.stack }}</h3>
+          <p>{{ a.detail }}</p>
+        </article>
+      </div>
+
+      <section class="hc-card pi-sec-matrix">
+        <div class="pi-sec-head">
+          <app-icon name="lock" [size]="20"></app-icon>
+          <div>
+            <h2>Couche de Sécurité, Cryptographie &amp; Confiance Clinique</h2>
+            <p>Conçue pour garantir l'authenticité des prescriptions et la protection des données de santé.</p>
+          </div>
+        </div>
+        <div class="pi-sec-grid">
+          <div class="pi-sec-item" *ngFor="let s of securityControls">
+            <app-icon name="shield-check" [size]="18"></app-icon>
+            <div>
+              <strong>{{ s.title }}</strong>
+              <p>{{ s.desc }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+  </main>
+
+  <footer class="pi-footer">
+    <div class="pi-container pi-footer-inner">
+      <span>© 2026 SmartHealthcare — Plateforme de santé connectée</span>
+      <div class="pi-footer-links">
+        <a routerLink="/">Accueil</a>
+        <a routerLink="/fonctionnalites">Fonctionnalités</a>
+        <a routerLink="/portails">Portails</a>
+        <a routerLink="/architecture-ia">Architecture &amp; IA</a>
+        <a routerLink="/verify">Vérifier QR</a>
+      </div>
+    </div>
+  </footer>
+</div>

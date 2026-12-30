@@ -25,6 +25,43 @@ export class TableauDeBordComponent implements OnInit {
   totalPatients: number = 0;
   todayLabel: string = '';
 
+  // Analytics & Charts state
+  allPrescriptions: any[] = [];
+  deliveredReceivedCount: number = 0;
+  chartRange: 'months' | 'days' = 'months';
+  hoveredPointIdx: number = -1;
+  hoveredSegmentKey: string | null = null;
+
+  trendPoints: Array<{
+    label: string;
+    totalRdv: number;
+    confirmed: number;
+    rxCount: number;
+    x: number;
+    yRdv: number;
+    yRx: number;
+  }> = [];
+  rdvLinePath: string = '';
+  rdvAreaPath: string = '';
+  rxLinePath: string = '';
+  trendMax: number = 10;
+  trendPeakLabel: string = '—';
+  trendPeakCount: number = 0;
+
+  donutSegments: Array<{
+    key: string;
+    label: string;
+    count: number;
+    pct: number;
+    color: string;
+    dashArray: string;
+    dashOffset: number;
+  }> = [];
+  readonly donutCircumference = 2 * Math.PI * 56;
+
+  weekdayBars: Array<{ label: string; count: number; pct: number; heightPct: number; isPeak: boolean }> = [];
+  peakWeekdayLabel: string = '—';
+
   showAbsenceModal: boolean = false;
   showAbsenceSuccess: boolean = false;
   absenceModalRdv: any = null;
@@ -101,10 +138,211 @@ export class TableauDeBordComponent implements OnInit {
           this.pendingCount = this.allRdvs.filter(r => r.statut === 'EN_ATTENTE').length;
           this.confirmedCount = this.allRdvs.filter(r => r.statut === 'CONFIRME').length;
           this.totalPatients = new Set(this.allRdvs.map(r => r.patientId)).size;
+          this.recomputeAnalytics();
           this.cdr.detectChanges();
         },
         error: () => {}
       });
+
+    this.http.get<any[]>(`${environment.apiUrl}/api/prescriptions/medecin/${this.medecinId}`)
+      .subscribe({
+        next: (list) => {
+          this.allPrescriptions = (list || []).filter(p => p.type !== 'draft_suggestion');
+          this.recomputeAnalytics();
+          this.cdr.detectChanges();
+        },
+        error: () => {}
+      });
+
+    this.http.get<any[]>(`${environment.apiUrl}/api/delivered-dossiers/received/${this.medecinId}`)
+      .subscribe({
+        next: (list) => {
+          this.deliveredReceivedCount = (list || []).length;
+          this.cdr.detectChanges();
+        },
+        error: () => {}
+      });
+  }
+
+  setChartRange(mode: 'months' | 'days') {
+    this.chartRange = mode;
+    this.hoveredPointIdx = -1;
+    this.buildTrendChart();
+  }
+
+  goToSection(section: string) {
+    this.navigateTo.emit(section);
+  }
+
+  private recomputeAnalytics() {
+    this.buildTrendChart();
+    this.buildDonutChart();
+    this.buildWeekdayBars();
+  }
+
+  private buildTrendChart() {
+    const now = new Date();
+    const moisShort = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+    const buckets: Array<{ key: string; label: string; totalRdv: number; confirmed: number; rxCount: number }> = [];
+
+    if (this.chartRange === 'months') {
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        buckets.push({ key: ym, label: moisShort[d.getMonth()], totalRdv: 0, confirmed: 0, rxCount: 0 });
+      }
+      for (const r of this.allRdvs) {
+        const ym = (r.date || '').slice(0, 7);
+        const b = buckets.find(x => x.key === ym);
+        if (b) {
+          b.totalRdv++;
+          if (r.statut === 'CONFIRME') b.confirmed++;
+        }
+      }
+      for (const p of this.allPrescriptions) {
+        const ym = (p.date || '').slice(0, 7);
+        const b = buckets.find(x => x.key === ym);
+        if (b) b.rxCount++;
+      }
+    } else {
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        buckets.push({ key: ymd, label: `${d.getDate()} ${moisShort[d.getMonth()]}`, totalRdv: 0, confirmed: 0, rxCount: 0 });
+      }
+      for (const r of this.allRdvs) {
+        const ymd = (r.date || '').slice(0, 10);
+        const b = buckets.find(x => x.key === ymd);
+        if (b) {
+          b.totalRdv++;
+          if (r.statut === 'CONFIRME') b.confirmed++;
+        }
+      }
+      for (const p of this.allPrescriptions) {
+        const ymd = (p.date || '').slice(0, 10);
+        const b = buckets.find(x => x.key === ymd);
+        if (b) b.rxCount++;
+      }
+    }
+
+    const maxVal = Math.max(4, ...buckets.map(b => Math.max(b.totalRdv, b.rxCount)));
+    this.trendMax = Math.ceil(maxVal * 1.15);
+
+    const w = 560;
+    const hTop = 20;
+    const hBottom = 175;
+    const padL = 36;
+    const plotW = w - padL - 20;
+    const stepX = buckets.length > 1 ? plotW / (buckets.length - 1) : plotW;
+
+    this.trendPoints = buckets.map((b, i) => {
+      const x = Math.round(padL + i * stepX);
+      const yRdv = Math.round(hBottom - (b.totalRdv / this.trendMax) * (hBottom - hTop));
+      const yRx = Math.round(hBottom - (b.rxCount / this.trendMax) * (hBottom - hTop));
+      return { ...b, x, yRdv, yRx };
+    });
+
+    const peak = [...buckets].sort((a, b) => b.totalRdv - a.totalRdv)[0];
+    this.trendPeakLabel = peak ? peak.label : '—';
+    this.trendPeakCount = peak ? peak.totalRdv : 0;
+
+    this.rdvLinePath = this.toSmoothPath(this.trendPoints.map(p => ({ x: p.x, y: p.yRdv })));
+    this.rxLinePath = this.toSmoothPath(this.trendPoints.map(p => ({ x: p.x, y: p.yRx })));
+    if (this.trendPoints.length > 0 && this.rdvLinePath) {
+      const firstX = this.trendPoints[0].x;
+      const lastX = this.trendPoints[this.trendPoints.length - 1].x;
+      this.rdvAreaPath = `${this.rdvLinePath} L ${lastX} ${hBottom} L ${firstX} ${hBottom} Z`;
+    } else {
+      this.rdvAreaPath = '';
+    }
+  }
+
+  private toSmoothPath(pts: Array<{ x: number; y: number }>): string {
+    if (!pts.length) return '';
+    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const cx = (p0.x + p1.x) / 2;
+      d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+    return d;
+  }
+
+  private buildDonutChart() {
+    const total = this.allRdvs.length;
+    const confirmed = this.allRdvs.filter(r => r.statut === 'CONFIRME').length;
+    const pending = this.allRdvs.filter(r => r.statut === 'EN_ATTENTE').length;
+    const cancelled = this.allRdvs.filter(r => r.statut === 'ANNULE').length;
+    const absent = this.allRdvs.filter(r => r.statut === 'ABSENT').length;
+
+    const raw = [
+      { key: 'CONFIRME', label: 'Confirmés', count: confirmed, color: '#0F9D58' },
+      { key: 'EN_ATTENTE', label: 'En attente', count: pending, color: '#F59E0B' },
+      { key: 'ANNULE', label: 'Annulés', count: cancelled, color: '#EF4444' },
+      { key: 'ABSENT', label: 'Absents', count: absent, color: '#64748B' }
+    ];
+
+    let accOffset = 0;
+    this.donutSegments = raw.map(s => {
+      const frac = total > 0 ? s.count / total : 0;
+      const len = frac * this.donutCircumference;
+      const seg = {
+        ...s,
+        pct: total > 0 ? Math.round(frac * 100) : 0,
+        dashArray: `${len.toFixed(2)} ${this.donutCircumference.toFixed(2)}`,
+        dashOffset: -accOffset
+      };
+      accOffset += len;
+      return seg;
+    });
+  }
+
+  private buildWeekdayBars() {
+    const labels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    for (const r of this.allRdvs) {
+      if (!r.date) continue;
+      const d = new Date(r.date);
+      if (isNaN(d.getTime())) continue;
+      const idx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+      counts[idx]++;
+    }
+    const max = Math.max(1, ...counts);
+    const maxVal = Math.max(...counts);
+    this.weekdayBars = labels.map((label, i) => {
+      const pct = Math.round((counts[i] / max) * 100);
+      return {
+        label,
+        count: counts[i],
+        pct,
+        heightPct: counts[i] > 0 ? Math.max(12, pct) : 4,
+        isPeak: maxVal > 0 && counts[i] === maxVal
+      };
+    });
+    const peakItem = this.weekdayBars.find(b => b.isPeak);
+    this.peakWeekdayLabel = peakItem ? `${peakItem.label} (${peakItem.count})` : '—';
+  }
+
+  getActiveDonutCenter(): { value: string; label: string } {
+    if (this.hoveredSegmentKey) {
+      const seg = this.donutSegments.find(s => s.key === this.hoveredSegmentKey);
+      if (seg) return { value: `${seg.pct}%`, label: `${seg.label} (${seg.count})` };
+    }
+    return { value: this.getConfirmationRate(), label: 'Confirmés' };
+  }
+
+  getActiveRxRate(): number {
+    if (!this.allPrescriptions.length) return 0;
+    const active = this.allPrescriptions.filter(p => (p.status || 'ACTIVE') === 'ACTIVE').length;
+    return Math.round((active / this.allPrescriptions.length) * 100);
+  }
+
+  getAttendanceRate(): number {
+    const finished = this.confirmedCount + this.allRdvs.filter(r => r.statut === 'ABSENT').length;
+    if (!finished) return 100;
+    return Math.round((this.confirmedCount / finished) * 100);
   }
 
   getGreeting(): string {

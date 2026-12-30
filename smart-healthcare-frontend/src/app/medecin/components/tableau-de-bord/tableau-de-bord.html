@@ -88,6 +88,185 @@
     </div>
   </section>
 
+  <!-- EXECUTIVE CLINICAL ANALYTICS CHARTS -->
+  <section class="tdb-charts-grid">
+    <!-- CHART 1: MULTI-SERIES SVG CURVE (RDV & ORDONNANCES) -->
+    <div class="hc-card tdb-chart-card tdb-chart-wide">
+      <div class="tdb-chart-head">
+        <div>
+          <span class="tdb-chart-kicker">ANALYTIQUE DU CABINET</span>
+          <h3>Évolution des Consultations &amp; Prescriptions</h3>
+        </div>
+        <div class="tdb-chart-controls">
+          <div class="tdb-seg">
+            <button type="button" [class.active]="chartRange === 'months'" (click)="setChartRange('months')">6 mois</button>
+            <button type="button" [class.active]="chartRange === 'days'" (click)="setChartRange('days')">7 jours</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tdb-chart-legend-bar">
+        <div class="tdb-legend-items">
+          <span class="tdb-leg"><i class="dot-blue"></i>Consultations ({{ allRdvs.length }})</span>
+          <span class="tdb-leg"><i class="dot-teal"></i>Ordonnances ({{ allPrescriptions.length }})</span>
+        </div>
+        <div class="tdb-hover-chip" *ngIf="hoveredPointIdx >= 0 && trendPoints[hoveredPointIdx] as hp; else peakSummaryTpl">
+          <strong>{{ hp.label }}</strong> : {{ hp.totalRdv }} RDV ({{ hp.confirmed }} conf.) · {{ hp.rxCount }} ord.
+        </div>
+        <ng-template #peakSummaryTpl>
+          <div class="tdb-hover-chip muted">Pic : <strong>{{ trendPeakLabel }}</strong> ({{ trendPeakCount }} RDV)</div>
+        </ng-template>
+      </div>
+
+      <div class="tdb-svg-stage">
+        <svg viewBox="0 0 580 205" class="tdb-trend-svg" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="tdbAreaBlue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1565C0" stop-opacity="0.26" />
+              <stop offset="100%" stop-color="#1565C0" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+
+          <!-- Horizontal grid lines + labels -->
+          <g class="grid-lines">
+            <line x1="36" y1="20" x2="560" y2="20" stroke="#E2E8F0" stroke-dasharray="4 4" />
+            <text x="6" y="24" font-size="10" fill="#94A3B8">{{ trendMax }}</text>
+            <line x1="36" y1="98" x2="560" y2="98" stroke="#E2E8F0" stroke-dasharray="4 4" />
+            <text x="6" y="102" font-size="10" fill="#94A3B8">{{ (trendMax / 2) | number:'1.0-0' }}</text>
+            <line x1="36" y1="175" x2="560" y2="175" stroke="#CBD5E1" />
+            <text x="12" y="179" font-size="10" fill="#94A3B8">0</text>
+          </g>
+
+          <!-- Gradient area + Smooth Curves -->
+          <path *ngIf="rdvAreaPath" [attr.d]="rdvAreaPath" fill="url(#tdbAreaBlue)"></path>
+          <path *ngIf="rdvLinePath" [attr.d]="rdvLinePath" fill="none" stroke="#1565C0" stroke-width="3" stroke-linecap="round" class="tdb-curve-anim"></path>
+          <path *ngIf="rxLinePath" [attr.d]="rxLinePath" fill="none" stroke="#00A6A6" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round"></path>
+
+          <!-- Points & Hover guide -->
+          <g *ngFor="let pt of trendPoints; let i = index">
+            <line *ngIf="hoveredPointIdx === i" [attr.x1]="pt.x" y1="18" [attr.x2]="pt.x" y2="175" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="3 3" />
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.yRx" r="4" fill="#FFFFFF" stroke="#00A6A6" stroke-width="2.2"></circle>
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.yRdv" [attr.r]="hoveredPointIdx === i ? 6.5 : 4.5" fill="#FFFFFF" stroke="#1565C0" stroke-width="2.8"></circle>
+            <text [attr.x]="pt.x" y="196" text-anchor="middle" font-size="11" font-weight="600" [attr.fill]="hoveredPointIdx === i ? '#1565C0' : '#64748B'">{{ pt.label }}</text>
+            <rect [attr.x]="pt.x - 28" y="10" width="56" height="190" fill="transparent" style="cursor: pointer"
+                  (mouseenter)="hoveredPointIdx = i" (mouseleave)="hoveredPointIdx = -1"></rect>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CHART 2: STATUS DONUT CHART -->
+    <div class="hc-card tdb-chart-card">
+      <div class="tdb-chart-head">
+        <div>
+          <span class="tdb-chart-kicker">STATUTS DES RDV</span>
+          <h3>Répartition Clinique</h3>
+        </div>
+        <span class="hc-badge hc-badge-info">{{ allRdvs.length }} total</span>
+      </div>
+
+      <div class="tdb-donut-wrap">
+        <div class="tdb-donut-svg-box">
+          <svg viewBox="0 0 150 150" class="tdb-donut-svg">
+            <circle cx="75" cy="75" r="56" fill="none" stroke="#EEF2F7" stroke-width="16"></circle>
+            <g transform="rotate(-90 75 75)">
+              <circle *ngFor="let seg of donutSegments"
+                      cx="75" cy="75" r="56" fill="none"
+                      [attr.stroke]="seg.color"
+                      [attr.stroke-width]="hoveredSegmentKey === seg.key ? 19 : 16"
+                      [attr.stroke-dasharray]="seg.dashArray"
+                      [attr.stroke-dashoffset]="seg.dashOffset"
+                      stroke-linecap="butt"
+                      style="transition: stroke-width 0.16s ease, opacity 0.16s ease; cursor: pointer"
+                      [style.opacity]="hoveredSegmentKey && hoveredSegmentKey !== seg.key ? 0.35 : 1"
+                      (mouseenter)="hoveredSegmentKey = seg.key"
+                      (mouseleave)="hoveredSegmentKey = null"></circle>
+            </g>
+          </svg>
+          <div class="tdb-donut-center">
+            <strong>{{ getActiveDonutCenter().value }}</strong>
+            <span>{{ getActiveDonutCenter().label }}</span>
+          </div>
+        </div>
+
+        <div class="tdb-donut-legend">
+          <div class="tdb-dl-row"
+               *ngFor="let seg of donutSegments"
+               [class.active]="hoveredSegmentKey === seg.key"
+               (mouseenter)="hoveredSegmentKey = seg.key"
+               (mouseleave)="hoveredSegmentKey = null">
+            <span class="tdb-dl-left">
+              <i [style.background]="seg.color"></i>
+              <span>{{ seg.label }}</span>
+            </span>
+            <strong>{{ seg.count }} <small>({{ seg.pct }}%)</small></strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEEKDAY CADENCE & CLINICAL PERFORMANCE -->
+  <section class="tdb-perf-grid">
+    <div class="hc-card tdb-chart-card">
+      <div class="tdb-chart-head">
+        <div>
+          <span class="tdb-chart-kicker">CHARGE PAR JOUR</span>
+          <h3>Cadence Hebdomadaire (Lun – Dim)</h3>
+        </div>
+        <span class="hc-badge hc-badge-teal">Pic : {{ peakWeekdayLabel }}</span>
+      </div>
+
+      <div class="tdb-bars-stage">
+        <div class="tdb-bar-col" *ngFor="let b of weekdayBars">
+          <span class="tdb-bar-val">{{ b.count }}</span>
+          <div class="tdb-bar-track">
+            <div class="tdb-bar-fill" [class.peak]="b.isPeak" [style.height.%]="b.heightPct"></div>
+          </div>
+          <span class="tdb-bar-lbl" [class.peak]="b.isPeak">{{ b.label }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hc-card tdb-chart-card tdb-kpis-mini-card">
+      <div class="tdb-chart-head">
+        <div>
+          <span class="tdb-chart-kicker">PERFORMANCE &amp; COLLABORATION</span>
+          <h3>Indicateurs Opérationnels</h3>
+        </div>
+      </div>
+
+      <div class="tdb-perf-list">
+        <div class="tdb-perf-row">
+          <div class="tdb-pr-top">
+            <span>Assiduité des patients</span>
+            <strong>{{ getAttendanceRate() }}%</strong>
+          </div>
+          <div class="tdb-pr-bar"><div class="tdb-pr-fill green" [style.width.%]="getAttendanceRate()"></div></div>
+        </div>
+
+        <div class="tdb-perf-row">
+          <div class="tdb-pr-top">
+            <span>Ordonnances actives</span>
+            <strong>{{ getActiveRxRate() }}% ({{ allPrescriptions.length }})</strong>
+          </div>
+          <div class="tdb-pr-bar"><div class="tdb-pr-fill blue" [style.width.%]="getActiveRxRate()"></div></div>
+        </div>
+
+        <div class="tdb-quick-links">
+          <button type="button" class="tdb-ql-btn" (click)="goToSection('prescriptions')">
+            <app-icon name="pill" [size]="15"></app-icon>
+            <span>Prescriptions ({{ allPrescriptions.length }})</span>
+          </button>
+          <button type="button" class="tdb-ql-btn teal" (click)="goToSection('dossiers-livres')">
+            <app-icon name="inbox" [size]="15"></app-icon>
+            <span>Dossiers Livrés ({{ deliveredReceivedCount }})</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- TWO COLUMN AGENDA -->
   <section class="tdb-two-col">
     <div class="hc-card tdb-panel">

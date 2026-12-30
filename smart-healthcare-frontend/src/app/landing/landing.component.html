@@ -13,10 +13,10 @@
       </a>
 
       <nav class="nav-links" [class.open]="mobileMenuOpen">
-        <a href="#features" (click)="mobileMenuOpen = false">Fonctionnalités</a>
-        <a href="#portals" (click)="mobileMenuOpen = false">Portails</a>
-        <a href="#security" (click)="mobileMenuOpen = false">Architecture & IA</a>
-        <a routerLink="/verify" (click)="mobileMenuOpen = false">Vérifier QR</a>
+        <a routerLink="/fonctionnalites" routerLinkActive="active" (click)="mobileMenuOpen = false">Fonctionnalités</a>
+        <a routerLink="/portails" routerLinkActive="active" (click)="mobileMenuOpen = false">Portails</a>
+        <a routerLink="/architecture-ia" routerLinkActive="active" (click)="mobileMenuOpen = false">Architecture &amp; IA</a>
+        <a routerLink="/verify" routerLinkActive="active" (click)="mobileMenuOpen = false">Vérifier QR</a>
       </nav>
 
       <div class="nav-actions">
@@ -90,19 +90,43 @@
       </div>
 
       <div class="hero-visual">
+        <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+        <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
         <div class="hero-card-frame">
+          <div class="hero-top-badge">
+            <app-icon name="shield-check" [size]="14"></app-icon>
+            <span>QR Signé &amp; WebRTC HD</span>
+          </div>
           <app-medical-illustration variant="hero"></app-medical-illustration>
           <div class="hero-floating-pill">
             <span class="pill-dot"></span>
-            <div>
-              <strong>Moteur IA actif</strong>
-              <span>132 symptômes analysés en temps réel</span>
+            <div class="pill-copy">
+              <strong>{{ liveTelemetry[activeTelemetryIdx].title }}</strong>
+              <span>{{ liveTelemetry[activeTelemetryIdx].sub }}</span>
             </div>
           </div>
         </div>
       </div>
     </div>
   </section>
+
+  <!-- Animated Clinical Capabilities Ticker -->
+  <div class="ticker-band" aria-label="Capacités de la plateforme">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span class="ticker-chip" *ngFor="let item of tickerItems">
+          <span class="ticker-dot"></span>
+          <span>{{ item }}</span>
+        </span>
+      </div>
+      <div class="ticker-group" aria-hidden="true">
+        <span class="ticker-chip" *ngFor="let item of tickerItems">
+          <span class="ticker-dot"></span>
+          <span>{{ item }}</span>
+        </span>
+      </div>
+    </div>
+  </div>
 
   <!-- Features Grid -->
   <section id="features" class="features-section">
@@ -111,6 +135,10 @@
         <span class="section-tag">Capacités cliniques</span>
         <h2>Conçu pour la précision médicale et la simplicité d’usage</h2>
         <p>Chaque module est pensé pour fluidifier le parcours de soins, de la première évaluation jusqu’au suivi de prescription.</p>
+        <a routerLink="/fonctionnalites" class="section-explore-link">
+          <span>Explorer toutes les fonctionnalités</span>
+          <app-icon name="arrow-right" [size]="15"></app-icon>
+        </a>
       </div>
 
       <div class="features-grid">
@@ -132,6 +160,10 @@
         <span class="section-tag">Écosystème unifié</span>
         <h2>Trois portails dédiés, un seul dossier de confiance</h2>
         <p>Une interface adaptée à chaque rôle pour garantir confidentialité, réactivité et clarté opérationnelle.</p>
+        <a routerLink="/portails" class="section-explore-link">
+          <span>Découvrir les 3 portails en détail</span>
+          <app-icon name="arrow-right" [size]="15"></app-icon>
+        </a>
       </div>
 
       <div class="portals-grid">
@@ -176,10 +208,10 @@
           </p>
         </div>
         <div class="trust-actions">
-          <button type="button" class="hc-btn hc-btn-secondary btn-lg" (click)="goToAuth('signup')">
-            Créer un compte
+          <a routerLink="/architecture-ia" class="hc-btn hc-btn-secondary btn-lg">
+            <span>Architecture &amp; IA</span>
             <app-icon name="arrow-right" [size]="16"></app-icon>
-          </button>
+          </a>
           <button type="button" class="hc-btn trust-ghost-btn btn-lg" (click)="goToAuth('login')">
             Se connecter
           </button>
@@ -201,8 +233,10 @@
         </div>
       </div>
       <div class="footer-links">
-        <a href="#features">Fonctionnalités</a>
-        <a href="#portals">Portails</a>
+        <a routerLink="/fonctionnalites">Fonctionnalités</a>
+        <a routerLink="/portails">Portails</a>
+        <a routerLink="/architecture-ia">Architecture &amp; IA</a>
+        <a routerLink="/verify">Vérifier QR</a>
         <a routerLink="/login">Connexion</a>
       </div>
       <div class="footer-copy">
