@@ -52,6 +52,7 @@ import { environment } from '../../../environments/environment';
         <app-medecin-home-tab *ngIf="tab === 'home'"
           [medecinId]="medecinId" [userNom]="userNom" [specialite]="specialite"
           (chatPatient)="onChatPatient($event)"
+          (openTab)="tab = $event"
           (openPatientsTab)="onOpenPatients($event)">
         </app-medecin-home-tab>
 
@@ -221,7 +222,10 @@ export class MedecinShellPage implements OnInit, OnDestroy {
   loadUnreadChat(): void {
     this.rt.listConversations().subscribe({
       next: list => {
-        this.unreadChat = (list || []).reduce((acc, c) => acc + (c.unreadForMedecin || 0), 0);
+        this.unreadChat = (list || []).reduce((acc, c) => {
+          const unread = c.patientId === this.medecinId ? (c.unreadForPatient || 0) : (c.unreadForMedecin || 0);
+          return acc + unread;
+        }, 0);
         this.cdr.detectChanges();
       },
       error: () => {}

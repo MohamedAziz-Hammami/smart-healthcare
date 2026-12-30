@@ -91,6 +91,7 @@ public class ChatController {
         List<Map<String, Object>> result = new ArrayList<>();
         for (User doc : doctors) {
             if (!"ACTIF".equalsIgnoreCase(doc.getStatut())) continue;
+            if ("MEDECIN".equalsIgnoreCase(caller.getRole()) && doc.getId().equals(caller.getId())) continue;
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", doc.getId());
             item.put("nom", doc.getNom());
@@ -136,20 +137,43 @@ public class ChatController {
 
         List<ChatConversation> list;
         if ("MEDECIN".equalsIgnoreCase(caller.getRole())) {
-            list = conversationRepository.findByMedecinIdOrderByLastMessageAtDesc(caller.getId());
+            Map<String, ChatConversation> merged = new LinkedHashMap<>();
+            for (ChatConversation c : conversationRepository.findByMedecinIdOrderByLastMessageAtDesc(caller.getId())) {
+                merged.put(c.getId(), c);
+            }
+            for (ChatConversation c : conversationRepository.findByPatientIdOrderByLastMessageAtDesc(caller.getId())) {
+                merged.putIfAbsent(c.getId(), c);
+            }
+            list = new ArrayList<>(merged.values());
+            list.sort((a, b) -> String.valueOf(b.getLastMessageAt() != null ? b.getLastMessageAt() : "")
+                    .compareTo(String.valueOf(a.getLastMessageAt() != null ? a.getLastMessageAt() : "")));
         } else if ("PATIENT".equalsIgnoreCase(caller.getRole())) {
             list = conversationRepository.findByPatientIdOrderByLastMessageAtDesc(caller.getId());
         } else {
             list = conversationRepository.findAll();
         }
 
-        // Refresh partner names/specialties cleanly in case profile changed
+        // Refresh partner names/specialties & infer PEER_MEDECIN when both participants are doctors
         for (ChatConversation c : list) {
-            userRepository.findById(c.getPatientId()).ifPresent(p -> c.setPatientNom(p.getNom()));
-            userRepository.findById(c.getMedecinId()).ifPresent(m -> {
-                c.setMedecinNom(m.getNom());
-                if (m.getSpecialite() != null) c.setMedecinSpecialite(m.getSpecialite());
-            });
+            User pUser = userRepository.findById(c.getPatientId()).orElse(null);
+            User mUser = userRepository.findById(c.getMedecinId()).orElse(null);
+            if (pUser != null) {
+                c.setPatientNom(pUser.getNom());
+                if ("MEDECIN".equalsIgnoreCase(pUser.getRole())) {
+                    c.setPatientSpecialite(pUser.getSpecialite() != null ? pUser.getSpecialite() : "Médecine Générale");
+                }
+            }
+            if (mUser != null) {
+                c.setMedecinNom(mUser.getNom());
+                if (mUser.getSpecialite() != null) c.setMedecinSpecialite(mUser.getSpecialite());
+            }
+            if (pUser != null && mUser != null
+                    && "MEDECIN".equalsIgnoreCase(pUser.getRole())
+                    && "MEDECIN".equalsIgnoreCase(mUser.getRole())) {
+                c.setConversationType("PEER_MEDECIN");
+            } else if (c.getConversationType() == null) {
+                c.setConversationType("PATIENT_MEDECIN");
+            }
         }
         return ResponseEntity.ok(list);
     }
@@ -159,49 +183,98 @@ public class ChatController {
         User caller = getAuthenticatedUser();
         if (caller == null) return ResponseEntity.status(401).body(Map.of("message", "Authentification requise."));
 
+        String rawPartnerId = body.get("partnerId");
         String patientId = body.get("patientId");
         String medecinId = body.get("medecinId");
 
-        if ("PATIENT".equalsIgnoreCase(caller.getRole())) {
-            patientId = caller.getId();
+        // Resolve peer when a doctor opens either a patient chat or a peer doctor chat
+        String firstId;
+        String secondId;
+        if (rawPartnerId != null && !rawPartnerId.isBlank()) {
+            firstId = caller.getId();
+            secondId = rawPartnerId.trim();
+        } else if ("PATIENT".equalsIgnoreCase(caller.getRole())) {
+            firstId = caller.getId();
+            secondId = medecinId;
         } else if ("MEDECIN".equalsIgnoreCase(caller.getRole())) {
-            medecinId = caller.getId();
+            String other = (patientId != null && !patientId.equals(caller.getId())) ? patientId : medecinId;
+            firstId = caller.getId();
+            secondId = other;
+        } else {
+            firstId = patientId;
+            secondId = medecinId;
         }
 
-        if (patientId == null || patientId.isBlank() || medecinId == null || medecinId.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Identifiant patient et médecin requis."));
+        if (firstId == null || firstId.isBlank() || secondId == null || secondId.isBlank() || firstId.equals(secondId)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Deux participants distincts sont requis."));
         }
 
-        Optional<User> patientOpt = userRepository.findById(patientId);
-        Optional<User> medecinOpt = userRepository.findById(medecinId);
-        if (patientOpt.isEmpty() || medecinOpt.isEmpty()) {
+        Optional<User> u1Opt = userRepository.findById(firstId);
+        Optional<User> u2Opt = userRepository.findById(secondId);
+        if (u1Opt.isEmpty() || u2Opt.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("message", "Participant introuvable."));
         }
 
-        User patient = patientOpt.get();
-        User medecin = medecinOpt.get();
-        if (!"PATIENT".equalsIgnoreCase(patient.getRole()) || !"MEDECIN".equalsIgnoreCase(medecin.getRole())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Les conversations ont lieu uniquement entre un patient et un médecin."));
-        }
-        if ("BANNI".equalsIgnoreCase(patient.getStatut()) || "BANNI".equalsIgnoreCase(medecin.getStatut())) {
+        User u1 = u1Opt.get();
+        User u2 = u2Opt.get();
+        if ("BANNI".equalsIgnoreCase(u1.getStatut()) || "BANNI".equalsIgnoreCase(u2.getStatut())) {
             return ResponseEntity.status(403).body(Map.of("message", "Impossible d'ouvrir une discussion avec un compte banni."));
         }
 
-        Optional<ChatConversation> existing = conversationRepository.findByPatientIdAndMedecinId(patientId, medecinId);
+        boolean u1Doc = "MEDECIN".equalsIgnoreCase(u1.getRole());
+        boolean u2Doc = "MEDECIN".equalsIgnoreCase(u2.getRole());
+        boolean u1Pat = "PATIENT".equalsIgnoreCase(u1.getRole());
+        boolean u2Pat = "PATIENT".equalsIgnoreCase(u2.getRole());
+
+        boolean isPeerDoctors = u1Doc && u2Doc;
+        boolean isPatientDoctor = (u1Pat && u2Doc) || (u1Doc && u2Pat);
+        if (!isPeerDoctors && !isPatientDoctor) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Conversations autorisées entre Patient-Médecin ou entre Confrères Médecins."));
+        }
+
+        User slot1;
+        User slot2;
+        if (isPatientDoctor) {
+            slot1 = u1Pat ? u1 : u2;
+            slot2 = u1Doc ? u1 : u2;
+        } else {
+            // Canonical ordering for peer doctors so either side finds the exact same thread
+            if (u1.getId().compareTo(u2.getId()) <= 0) {
+                slot1 = u1;
+                slot2 = u2;
+            } else {
+                slot1 = u2;
+                slot2 = u1;
+            }
+        }
+
+        Optional<ChatConversation> existing = conversationRepository.findByPatientIdAndMedecinId(slot1.getId(), slot2.getId());
+        if (existing.isEmpty() && isPeerDoctors) {
+            existing = conversationRepository.findByPatientIdAndMedecinId(slot2.getId(), slot1.getId());
+        }
         if (existing.isPresent()) {
-            return ResponseEntity.ok(existing.get());
+            ChatConversation found = existing.get();
+            found.setConversationType(isPeerDoctors ? "PEER_MEDECIN" : "PATIENT_MEDECIN");
+            if (isPeerDoctors) {
+                found.setPatientSpecialite(slot1.getSpecialite() != null ? slot1.getSpecialite() : "Médecine Générale");
+            }
+            return ResponseEntity.ok(found);
         }
 
         String now = LocalDateTime.now().toString();
         ChatConversation conv = new ChatConversation();
-        conv.setPatientId(patient.getId());
-        conv.setPatientNom(patient.getNom());
-        conv.setMedecinId(medecin.getId());
-        conv.setMedecinNom(medecin.getNom());
-        conv.setMedecinSpecialite(medecin.getSpecialite() != null ? medecin.getSpecialite() : "Médecine Générale");
+        conv.setPatientId(slot1.getId());
+        conv.setPatientNom(slot1.getNom());
+        if (isPeerDoctors) {
+            conv.setPatientSpecialite(slot1.getSpecialite() != null ? slot1.getSpecialite() : "Médecine Générale");
+        }
+        conv.setMedecinId(slot2.getId());
+        conv.setMedecinNom(slot2.getNom());
+        conv.setMedecinSpecialite(slot2.getSpecialite() != null ? slot2.getSpecialite() : "Médecine Générale");
+        conv.setConversationType(isPeerDoctors ? "PEER_MEDECIN" : "PATIENT_MEDECIN");
         conv.setCreatedAt(now);
         conv.setLastMessageAt(now);
-        conv.setLastMessagePreview("Nouvelle conversation sécurisée");
+        conv.setLastMessagePreview(isPeerDoctors ? "Échange confraternel sécurisé" : "Nouvelle conversation sécurisée");
         conv.setUnreadForPatient(0);
         conv.setUnreadForMedecin(0);
 

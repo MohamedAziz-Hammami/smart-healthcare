@@ -233,6 +233,35 @@
   color: var(--hc-text-secondary);
 }
 
+.empty-state {
+  padding: 44px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--hc-text-muted);
+}
+
+.empty-state h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--hc-text);
+}
+
+.empty-state p {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  color: var(--hc-text-muted);
+}
+
+.empty-illus {
+  width: 140px;
+  max-width: 100%;
+  margin: 0 auto 4px;
+}
+
 .rdv-list {
   display: flex;
   flex-direction: column;

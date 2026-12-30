@@ -13,9 +13,11 @@ public class ChatConversation {
 
     private String patientId;
     private String patientNom;
+    private String patientSpecialite;
     private String medecinId;
     private String medecinNom;
     private String medecinSpecialite;
+    private String conversationType; // PATIENT_MEDECIN | PEER_MEDECIN
 
     private String lastMessagePreview;
     private String lastMessageAt;

@@ -37,11 +37,13 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('messagesViewport') messagesViewport!: ElementRef<HTMLDivElement>;
 
   leftTab: 'conversations' | 'directory' = 'conversations';
+  directoryAudience: 'patients' | 'doctors' = 'patients';
   searchQuery: string = '';
   selectedSpecialty: string = '';
 
   conversations: any[] = [];
   directoryUsers: any[] = [];
+  doctorDirectory: any[] = [];
   selectedConversation: any = null;
   messages: any[] = [];
 
@@ -158,13 +160,27 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   loadDirectory(): void {
-    const obs = this.role === 'PATIENT'
-      ? this.messaging.getAvailableDoctors()
-      : this.messaging.getAvailablePatients();
+    if (this.role === 'PATIENT') {
+      this.messaging.getAvailableDoctors().subscribe({
+        next: list => {
+          this.directoryUsers = list || [];
+          this.cdr.detectChanges();
+        },
+        error: () => {}
+      });
+      return;
+    }
 
-    obs.subscribe({
+    this.messaging.getAvailablePatients().subscribe({
       next: list => {
         this.directoryUsers = list || [];
+        this.cdr.detectChanges();
+      },
+      error: () => {}
+    });
+    this.messaging.getAvailableDoctors().subscribe({
+      next: docs => {
+        this.doctorDirectory = (docs || []).filter(d => d.id !== this.userId);
         this.cdr.detectChanges();
       },
       error: () => {}
@@ -209,10 +225,8 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
 
   openConversationWith(partnerId: string): void {
     if (!partnerId) return;
-    const patientId = this.role === 'PATIENT' ? this.userId : partnerId;
-    const medecinId = this.role === 'PATIENT' ? partnerId : this.userId;
 
-    this.messaging.openConversation(patientId, medecinId).subscribe({
+    this.messaging.openConversationWithPartner(partnerId).subscribe({
       next: conv => {
         this.mergeConversation(conv);
         this.leftTab = 'conversations';
@@ -241,7 +255,7 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
         this.messages = msgs || [];
         this.loadingMessages = false;
         this.preloadAttachments(this.messages);
-        if (this.role === 'PATIENT') conv.unreadForPatient = 0;
+        if (this.userId === conv.patientId) conv.unreadForPatient = 0;
         else conv.unreadForMedecin = 0;
         this.emitUnreadTotal();
         this.scrollToBottomSoon();
@@ -405,10 +419,14 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
   startCall(mode: 'VIDEO' | 'AUDIO'): void {
     const conv = this.selectedConversation;
     if (!conv) return;
-    const partnerId = this.role === 'PATIENT' ? conv.medecinId : conv.patientId;
-    const partnerNom = this.role === 'PATIENT' ? conv.medecinNom : conv.patientNom;
-    const partnerRole = this.role === 'PATIENT' ? 'MEDECIN' : 'PATIENT';
-    const partnerSpecialite = this.role === 'PATIENT' ? (conv.medecinSpecialite || '') : '';
+    const isPeer = this.isPeerMedecin(conv);
+    const partnerIsSlot2 = this.userId === conv.patientId;
+    const partnerId = partnerIsSlot2 ? conv.medecinId : conv.patientId;
+    const partnerNom = partnerIsSlot2 ? conv.medecinNom : conv.patientNom;
+    const partnerRole = isPeer || partnerIsSlot2 ? 'MEDECIN' : 'PATIENT';
+    const partnerSpecialite = isPeer
+      ? ((partnerIsSlot2 ? conv.medecinSpecialite : conv.patientSpecialite) || 'Médecin confrère')
+      : (partnerIsSlot2 ? (conv.medecinSpecialite || '') : '');
     this.videoCall.startCallWithPartner({
       conversationId: conv.id,
       partnerId,
@@ -457,20 +475,30 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
     return this.conversations.reduce((acc, c) => acc + this.getUnreadForMe(c), 0);
   }
 
+  isPeerMedecin(conv: any): boolean {
+    return conv?.conversationType === 'PEER_MEDECIN';
+  }
+
   getUnreadForMe(conv: any): number {
     if (!conv) return 0;
-    return this.role === 'PATIENT' ? (conv.unreadForPatient || 0) : (conv.unreadForMedecin || 0);
+    return this.userId === conv.patientId ? (conv.unreadForPatient || 0) : (conv.unreadForMedecin || 0);
   }
 
   getPartnerName(conv: any): string {
     if (!conv) return '';
-    return this.role === 'PATIENT'
-      ? `Dr. ${conv.medecinNom || 'Médecin'}`
-      : (conv.patientNom || 'Patient');
+    const partnerIsSlot2 = this.userId === conv.patientId;
+    const raw = (partnerIsSlot2 ? conv.medecinNom : conv.patientNom) || (this.role === 'PATIENT' || this.isPeerMedecin(conv) ? 'Médecin' : 'Patient');
+    const clean = raw.replace(/^Dr\.\s*/i, '').trim();
+    return (this.role === 'PATIENT' || this.isPeerMedecin(conv)) ? `Dr. ${clean}` : clean;
   }
 
   getPartnerSubtitle(conv: any): string {
     if (!conv) return '';
+    if (this.isPeerMedecin(conv)) {
+      const partnerIsSlot2 = this.userId === conv.patientId;
+      const spec = partnerIsSlot2 ? conv.medecinSpecialite : conv.patientSpecialite;
+      return `Confrère · ${spec || 'Médecine Générale'}`;
+    }
     return this.role === 'PATIENT'
       ? (conv.medecinSpecialite || 'Médecine Générale')
       : 'Patient SmartHealthcare';
@@ -491,9 +519,17 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
     );
   }
 
+  get activeDirectorySource(): any[] {
+    if (this.role === 'MEDECIN' && this.directoryAudience === 'doctors') {
+      return this.doctorDirectory;
+    }
+    return this.directoryUsers;
+  }
+
   get availableSpecialties(): string[] {
     const set = new Set<string>();
-    for (const u of this.directoryUsers) {
+    const src = this.role === 'MEDECIN' ? this.doctorDirectory : this.directoryUsers;
+    for (const u of src) {
       if (u.specialite) set.add(u.specialite);
     }
     return Array.from(set).sort();
@@ -501,11 +537,12 @@ export class MessagingCenterComponent implements OnInit, OnChanges, OnDestroy {
 
   get filteredDirectory(): any[] {
     const q = this.searchQuery.trim().toLowerCase();
-    return this.directoryUsers.filter(u => {
+    const showingDoctors = this.role === 'PATIENT' || this.directoryAudience === 'doctors';
+    return this.activeDirectorySource.filter(u => {
       const matchName = !q ||
         (u.nom || '').toLowerCase().includes(q) ||
         (u.specialite || '').toLowerCase().includes(q);
-      const matchSpec = !this.selectedSpecialty || u.specialite === this.selectedSpecialty;
+      const matchSpec = !showingDoctors || !this.selectedSpecialty || u.specialite === this.selectedSpecialty;
       return matchName && matchSpec;
     });
   }

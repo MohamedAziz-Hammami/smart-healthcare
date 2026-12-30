@@ -24,16 +24,6 @@ import { environment } from '../../../environments/environment';
           <app-icon name="chevron-left" [size]="16"></app-icon>
           <span>{{ view === 'forgot' ? 'Connexion' : (mode === 'register' && regStep > 1 ? 'Étape ' + (regStep - 1) : 'Découvrir') }}</span>
         </button>
-
-        <div class="au-nav-tools">
-          <button type="button" class="au-tool-btn" (click)="router.navigate(['/verify'])" aria-label="Scanner QR">
-            <app-icon name="qr-code" [size]="17"></app-icon>
-          </button>
-          <button type="button" class="au-tool-btn" (click)="openServerSheet()" aria-label="Serveur Cloud">
-            <app-icon name="wifi" [size]="16"></app-icon>
-            <span class="au-status-dot" [class.ok]="cloudOnline === true" [class.err]="cloudOnline === false"></span>
-          </button>
-        </div>
       </header>
 
       <!-- MAIN SCROLLABLE BODY -->
@@ -362,34 +352,6 @@ import { environment } from '../../../environments/environment';
         </div>
       </footer>
     </div>
-
-    <!-- CLOUD SERVER CONFIG BOTTOM SHEET -->
-    <div class="m-sheet-backdrop" *ngIf="showServerSheet" (click)="showServerSheet = false">
-      <div class="m-sheet" (click)="$event.stopPropagation()">
-        <div class="m-sheet-handle"></div>
-        <h3 style="margin:0 0 6px;font-size:17px;font-weight:800">Connexion Cloud &amp; Serveur</h3>
-        <p style="margin:0 0 14px;font-size:12.5px;color:#64748B">
-          Par défaut l'application utilise le serveur Cloud partagé (MongoDB Atlas + Render) afin de synchroniser Web et Mobile en direct.
-        </p>
-
-        <div class="au-field" style="margin-bottom:12px">
-          <label for="srv-url">URL du serveur API</label>
-          <input id="srv-url" type="text" class="m-input" [(ngModel)]="serverInput"
-            placeholder="https://smarthealthcare-backend-lm9a.onrender.com" />
-        </div>
-
-        <div class="au-srv-presets">
-          <button type="button" class="m-btn m-btn-outline m-btn-sm" (click)="useDefaultCloud()">Cloud Officiel</button>
-          <button type="button" class="m-btn m-btn-outline m-btn-sm" (click)="testServerPing()">Tester ping</button>
-        </div>
-
-        <div class="au-srv-status" *ngIf="pingMessage">{{ pingMessage }}</div>
-
-        <button type="button" class="m-btn m-btn-primary" style="width:100%;margin-top:14px" (click)="saveServerUrl()">
-          Enregistrer cette configuration
-        </button>
-      </div>
-    </div>
   `,
   styles: [`
     :host{display:block;height:100%;overflow:hidden}
@@ -409,18 +371,6 @@ import { environment } from '../../../environments/environment';
       border-radius:999px;border:1px solid #E2E8F0;background:#F8FAFC;
       color:#0F172A;font-size:12.5px;font-weight:700;cursor:pointer;
     }
-    .au-nav-tools{display:flex;align-items:center;gap:8px}
-    .au-tool-btn{
-      position:relative;width:38px;height:38px;border-radius:12px;
-      border:1px solid #E2E8F0;background:#FFFFFF;color:#334155;
-      display:flex;align-items:center;justify-content:center;cursor:pointer;
-    }
-    .au-status-dot{
-      position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:999px;
-      background:#94A3B8;border:1.5px solid #FFFFFF;
-    }
-    .au-status-dot.ok{background:#10B981}
-    .au-status-dot.err{background:#E11D48}
 
     .au-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .au-container{max-width:440px;margin:0 auto;padding:12px 20px 28px;display:flex;flex-direction:column;gap:18px}
@@ -604,12 +554,6 @@ import { environment } from '../../../environments/environment';
     }
     .au-dock-inner.single{grid-template-columns:1fr}
     .au-dock-inner .m-btn{width:100%;min-height:50px}
-
-    .au-srv-presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .au-srv-status{
-      margin-top:10px;padding:10px 12px;border-radius:12px;
-      background:#F8FAFC;border:1px solid #E2E8F0;font-size:12px;font-weight:600;color:#0F172A;
-    }
   `]
 })
 export class MobileAuthPage implements OnInit {
@@ -621,11 +565,6 @@ export class MobileAuthPage implements OnInit {
   diplomaUploading = false;
   diplomaFileName = '';
   confirmPassword = '';
-
-  cloudOnline: boolean | null = null;
-  showServerSheet = false;
-  serverInput = environment.apiUrl;
-  pingMessage = '';
 
   toast: { type: 'success' | 'error' | 'info'; text: string } | null = null;
 
@@ -683,7 +622,6 @@ export class MobileAuthPage implements OnInit {
       if (u.role === 'PATIENT') this.router.navigate(['/patient']);
       else if (u.role === 'MEDECIN') this.router.navigate(['/medecin']);
     }
-    this.checkCloudHealth();
   }
 
   get passwordStrength(): number {
@@ -919,50 +857,6 @@ export class MobileAuthPage implements OnInit {
         this.cdr.detectChanges();
       }
     });
-  }
-
-  checkCloudHealth(): void {
-    this.http.get(`${environment.apiUrl}/api/system-config/global`).subscribe({
-      next: () => { this.cloudOnline = true; this.cdr.detectChanges(); },
-      error: () => { this.cloudOnline = false; this.cdr.detectChanges(); }
-    });
-  }
-
-  openServerSheet(): void {
-    this.serverInput = environment.apiUrl;
-    this.pingMessage = '';
-    this.showServerSheet = true;
-  }
-
-  useDefaultCloud(): void {
-    this.serverInput = 'https://smarthealthcare-backend-lm9a.onrender.com';
-  }
-
-  testServerPing(): void {
-    const clean = (this.serverInput || '').trim().replace(/\/+$/, '');
-    this.pingMessage = 'Test en cours...';
-    const target = /^https?:\/\//i.test(clean) ? clean : `http://${clean}:8081`;
-    this.http.get<any>(`${target}/api/system-config/global`).subscribe({
-      next: () => {
-        this.pingMessage = 'Serveur Cloud actif et synchronisé (HTTP 200 OK).';
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.pingMessage = 'Serveur injoignable ou en cours de démarrage (Render Cold Start 30s).';
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  saveServerUrl(): void {
-    const clean = (this.serverInput || '').trim().replace(/\/+$/, '');
-    if (clean && typeof localStorage !== 'undefined') {
-      localStorage.setItem('sh_server_host', clean);
-      localStorage.setItem('sh_cloud_v1', '1');
-    }
-    this.showServerSheet = false;
-    this.checkCloudHealth();
-    this.notify('success', 'Serveur mis à jour : ' + environment.apiUrl);
   }
 
   private notify(type: 'success' | 'error' | 'info', text: string): void {

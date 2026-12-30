@@ -9,7 +9,7 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="med-illus" [ngSwitch]="variant">
+    <div class="med-illus" [attr.data-variant]="variant" [ngSwitch]="variant">
       <!-- Hero Medical Platform Illustration -->
       <svg *ngSwitchCase="'hero'" viewBox="0 0 520 400" fill="none" xmlns="http://www.w3.org/2000/svg" class="illus-svg">
         <defs>
@@ -93,6 +93,12 @@ import { CommonModule } from '@angular/common';
       align-items: center;
       justify-content: center;
       width: 100%;
+    }
+    .med-illus[data-variant="empty"] .illus-svg {
+      max-width: 150px;
+    }
+    .med-illus[data-variant="ai"] .illus-svg {
+      max-width: 112px;
     }
     .illus-svg {
       width: 100%;

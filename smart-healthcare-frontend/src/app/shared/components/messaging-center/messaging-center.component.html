@@ -28,7 +28,24 @@
                 [class.active]="leftTab === 'directory'"
                 (click)="leftTab = 'directory'">
           <app-icon [name]="role === 'PATIENT' ? 'stethoscope' : 'users'" [size]="14"></app-icon>
-          <span>{{ role === 'PATIENT' ? 'Médecins' : 'Patients' }}</span>
+          <span>{{ role === 'PATIENT' ? 'Médecins' : 'Annuaire' }}</span>
+        </button>
+      </div>
+
+      <div class="mc-mode-tabs" *ngIf="leftTab === 'directory' && role === 'MEDECIN'" style="margin-top:8px">
+        <button type="button"
+                class="mc-tab"
+                [class.active]="directoryAudience === 'patients'"
+                (click)="directoryAudience = 'patients'">
+          <app-icon name="users" [size]="13"></app-icon>
+          <span>Patients ({{ directoryUsers.length }})</span>
+        </button>
+        <button type="button"
+                class="mc-tab"
+                [class.active]="directoryAudience === 'doctors'"
+                (click)="directoryAudience = 'doctors'">
+          <app-icon name="stethoscope" [size]="13"></app-icon>
+          <span>Confrères ({{ doctorDirectory.length }})</span>
         </button>
       </div>
 
@@ -36,13 +53,13 @@
         <app-icon name="search" [size]="15"></app-icon>
         <input type="text"
                [(ngModel)]="searchQuery"
-               [placeholder]="role === 'PATIENT' ? 'Rechercher un médecin ou spécialité...' : 'Rechercher un patient...'" />
+               [placeholder]="role === 'PATIENT' || (leftTab === 'directory' && directoryAudience === 'doctors') ? 'Rechercher un médecin ou spécialité...' : 'Rechercher un contact...'" />
         <button type="button" class="mc-clear-x" *ngIf="searchQuery" (click)="searchQuery = ''" aria-label="Effacer">
           <app-icon name="x" [size]="13"></app-icon>
         </button>
       </div>
 
-      <select *ngIf="leftTab === 'directory' && role === 'PATIENT' && availableSpecialties.length > 0"
+      <select *ngIf="leftTab === 'directory' && (role === 'PATIENT' || directoryAudience === 'doctors') && availableSpecialties.length > 0"
               class="hc-select mc-spec-select"
               [(ngModel)]="selectedSpecialty">
         <option value="">Toutes les spécialités</option>
@@ -93,8 +110,8 @@
       <div class="mc-dir-item" *ngFor="let u of filteredDirectory">
         <div class="mc-avatar alt">{{ getInitials(u.nom) }}</div>
         <div class="mc-dir-body">
-          <strong>{{ role === 'PATIENT' ? 'Dr. ' + u.nom : u.nom }}</strong>
-          <span>{{ role === 'PATIENT' ? (u.specialite || 'Médecine Générale') : (u.telephone || 'Patient vérifié') }}</span>
+          <strong>{{ (role === 'PATIENT' || directoryAudience === 'doctors') ? 'Dr. ' + u.nom.replace('Dr. ', '') : u.nom }}</strong>
+          <span>{{ (role === 'PATIENT' || directoryAudience === 'doctors') ? (u.specialite || 'Médecine Générale') : (u.telephone || 'Patient vérifié') }}</span>
         </div>
         <button type="button" class="mc-chat-cta" (click)="openConversationWith(u.id)">
           <app-icon name="message-square" [size]="14"></app-icon>

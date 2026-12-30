@@ -221,6 +221,12 @@ export class MessagingRealtimeService implements OnDestroy {
     });
   }
 
+  openConversationWithPartner(partnerId: string): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/api/chat/conversations/open`, {
+      partnerId
+    });
+  }
+
   getMessages(conversationId: string): Observable<any[]> {
     return this.http.get<any[]>(`${environment.apiUrl}/api/chat/conversations/${conversationId}/messages`);
   }

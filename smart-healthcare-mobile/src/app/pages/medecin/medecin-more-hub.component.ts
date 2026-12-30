@@ -110,9 +110,9 @@ import { environment } from '../../../environments/environment';
   `,
   styles: [`
     .mmh-wrap{display:flex;flex-direction:column;gap:14px}
-    .mmh-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:#E2E8F0}
-    .mmh-seg button{border:none;min-height:40px;border-radius:12px;background:transparent;font-weight:700;font-size:13px;color:#475569;cursor:pointer;transition:all .18s ease}
-    .mmh-seg button.active{background:#FFFFFF;color:#4F46E5;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+    .mmh-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#F1F5F9;border:1px solid #E2E8F0}
+    .mmh-seg button{border:none;min-height:40px;border-radius:10px;background:transparent;font-weight:700;font-size:13px;color:#64748B;cursor:pointer;transition:all .18s ease}
+    .mmh-seg button.active{background:#FFFFFF;color:#0F62FE;font-weight:800;box-shadow:0 2px 8px rgba(15,23,42,.08)}
     .mmh-box{padding:18px;display:flex;flex-direction:column;gap:11px}
     .mmh-box h3,.mmh-box h4{margin:0;font-size:16px;font-weight:800}
     .mmh-alert{display:flex;gap:9px;padding:11px;border-radius:14px;background:var(--sh-rose-soft);color:var(--sh-rose);font-size:12.5px;border:1px solid #FECDD3}

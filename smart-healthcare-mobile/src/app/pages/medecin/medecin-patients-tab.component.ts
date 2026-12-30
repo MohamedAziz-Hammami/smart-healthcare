@@ -161,22 +161,22 @@ import { environment } from '../../../environments/environment';
   `,
   styles: [`
     .mpt-wrap{display:flex;flex-direction:column;gap:14px}
-    .mpt-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-radius:16px;background:#E2E8F0}
-    .mpt-seg button{border:none;min-height:38px;border-radius:11px;background:transparent;font-weight:700;font-size:12px;color:#475569;cursor:pointer;transition:all .18s ease}
-    .mpt-seg button.active{background:#FFFFFF;color:#4F46E5;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.08)}
-    .mpt-seg2{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:14px;background:#F1F5F9;margin-top:8px}
-    .mpt-seg2 button{border:none;min-height:36px;border-radius:10px;background:transparent;font-weight:700;font-size:12px;color:#64748B;cursor:pointer}
-    .mpt-seg2 button.active{background:#FFFFFF;color:#4F46E5;font-weight:800;box-shadow:0 2px 8px rgba(15,23,42,.08)}
-    .mpt-search{display:flex;align-items:center;gap:9px;padding:0 15px;height:46px;border-radius:16px;background:#fff;border:none;color:var(--sh-text-muted);box-shadow:var(--sh-shadow-sm)}
+    .mpt-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:#F1F5F9;border:1px solid #E2E8F0}
+    .mpt-seg button{border:none;min-height:38px;border-radius:10px;background:transparent;font-weight:700;font-size:12px;color:#64748B;cursor:pointer;transition:all .18s ease}
+    .mpt-seg button.active{background:#FFFFFF;color:#0F62FE;font-weight:800;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+    .mpt-seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:#F1F5F9;border:1px solid #E2E8F0;margin-top:8px}
+    .mpt-seg2 button{border:none;min-height:36px;border-radius:9px;background:transparent;font-weight:700;font-size:12px;color:#64748B;cursor:pointer}
+    .mpt-seg2 button.active{background:#FFFFFF;color:#0F62FE;font-weight:800;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+    .mpt-search{display:flex;align-items:center;gap:9px;padding:0 15px;height:46px;border-radius:14px;background:#fff;border:1px solid #E2E8F0;color:var(--sh-text-muted);box-shadow:var(--sh-shadow-sm)}
     .mpt-search input{border:none;outline:none;flex:1;font-size:14px;background:transparent}
     .mpt-row{padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer}
-    .mpt-av{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#4F46E5,#0EA5E9);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+    .mpt-av{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#0F62FE,#0284C7);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
     .mpt-row strong{display:block;font-size:15px;font-weight:800}
     .mpt-row span{font-size:12px;color:var(--sh-text-muted)}
     .mpt-empty{padding:28px;text-align:center;color:var(--sh-text-muted)}
     .mpt-ren,.mpt-rx{padding:15px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
-    .mpt-chip{border:1px solid rgba(15,23,42,.08);background:#fff;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
-    .mpt-chip.active{background:#060B16;border-color:#060B16;color:#00E5C0}
+    .mpt-chip{border:1px solid #E2E8F0;background:#fff;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;color:#475569;white-space:nowrap;cursor:pointer}
+    .mpt-chip.active{background:#0F62FE;border-color:#0F62FE;color:#FFFFFF}
     .mpt-allergy-alert{display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:12px;background:var(--sh-rose-soft);color:var(--sh-rose);font-size:12px;margin-top:6px;border:1px solid #FECDD3}
   `]
 })
@@ -210,6 +210,8 @@ export class MedecinPatientsTabComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['intent'] && this.intent) {
       if (this.intent.sub === 'renewals') this.sub = 'renewals';
+      else if (this.intent.sub === 'presc') this.sub = 'presc';
+      else if (this.intent.sub === 'patients') this.sub = 'patients';
       else if (this.intent.patientId) {
         this.openPatientSheet({ id: this.intent.patientId, nom: this.intent.patientNom || 'Patient' });
         if (this.intent.prefillMeds) this.rxForm.medsText = this.intent.prefillMeds;
