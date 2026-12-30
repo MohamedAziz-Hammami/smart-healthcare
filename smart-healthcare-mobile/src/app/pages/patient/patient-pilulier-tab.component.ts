@@ -179,7 +179,7 @@ import { environment } from '../../../environments/environment';
   `,
   styles: [`
     .mp-wrap{display:flex;flex-direction:column;gap:14px}
-    .mp-hero{position:relative;overflow:hidden;padding:20px 18px;border-radius:28px;background:linear-gradient(135deg,#0F766E 0%,#0D9488 45%,#0EA5E9 100%);color:#fff;box-shadow:0 20px 44px -12px rgba(13,148,136,.38);display:flex;flex-direction:column;gap:13px}
+    .mp-hero{position:relative;overflow:hidden;padding:20px 18px;border-radius:24px;background:linear-gradient(145deg,#0B4F4A 0%,#0D9488 55%,#0F62FE 100%);color:#fff;box-shadow:0 18px 40px -14px rgba(13,148,136,.36);display:flex;flex-direction:column;gap:13px}
     .mp-hero::before{content:'';position:absolute;width:180px;height:180px;right:-40px;top:-60px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
     .mp-hero-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px}
     .mp-eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#CCFBF1}

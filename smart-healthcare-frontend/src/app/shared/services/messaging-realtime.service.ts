@@ -69,15 +69,11 @@ export class MessagingRealtimeService implements OnDestroy {
   }
 
   private getWsUrl(): string {
-    const host =
-      typeof window !== 'undefined' && window.location?.hostname
-        ? window.location.hostname
-        : 'localhost';
-    const proto =
-      typeof window !== 'undefined' && window.location?.protocol === 'https:'
-        ? 'wss'
-        : 'ws';
-    return `${proto}://${host}:8081/ws`;
+    if ((environment as any).wsUrl) {
+      return (environment as any).wsUrl;
+    }
+    const base = (environment.apiUrl || 'http://localhost:8081').replace(/\/+$/, '');
+    return `${base.replace(/^http/, 'ws')}/ws`;
   }
 
   ensureConnected(userId?: string, isAdmin = false): void {

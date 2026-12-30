@@ -12,859 +12,961 @@ import { environment } from '../../../environments/environment';
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent],
   template: `
-    <div class="ma-shell">
-      <header class="ma-hero">
-        <div class="ma-hero-top">
-          <div class="ma-brand">
-            <div class="ma-logo"><app-icon name="heart-pulse" [size]="21"></app-icon></div>
-            <div>
-              <span class="ma-brand-tag">SANTÉ CONNECTÉE</span>
-              <h1>SmartHealthCare</h1>
-            </div>
-          </div>
-          <div class="ma-hero-btns">
-            <button type="button" class="ma-ghost" (click)="goWelcome()" aria-label="Présentation">
-              <app-icon name="layers" [size]="17"></app-icon>
-            </button>
-            <button type="button" class="ma-ghost" (click)="goVerify()" aria-label="Scanner QR">
-              <app-icon name="qr-code" [size]="17"></app-icon>
-            </button>
-            <button type="button" class="ma-ghost" (click)="openServerSheet()" aria-label="Serveur API">
-              <app-icon name="settings" [size]="17"></app-icon>
-            </button>
-          </div>
-        </div>
+    <div class="m-toast" [ngClass]="'m-toast-' + toast.type" *ngIf="toast">
+      <app-icon [name]="toast.type === 'error' ? 'alert-circle' : 'check-circle'" [size]="16"></app-icon>
+      <span>{{ toast.text }}</span>
+    </div>
 
-        <div class="ma-seg" *ngIf="mode !== 'forgot'">
-          <button type="button" [class.active]="mode === 'login'" (click)="switchMode('login')">Connexion</button>
-          <button type="button" [class.active]="mode === 'signup'" (click)="switchMode('signup')">Créer un compte</button>
+    <div class="au-page">
+      <!-- CLEAN MINIMALIST TOP NAV BAR (NO BULKY BANNER) -->
+      <header class="au-nav">
+        <button type="button" class="au-back-pill" (click)="handleTopBack()">
+          <app-icon name="chevron-left" [size]="16"></app-icon>
+          <span>{{ view === 'forgot' ? 'Connexion' : (mode === 'register' && regStep > 1 ? 'Étape ' + (regStep - 1) : 'Découvrir') }}</span>
+        </button>
+
+        <div class="au-nav-tools">
+          <button type="button" class="au-tool-btn" (click)="router.navigate(['/verify'])" aria-label="Scanner QR">
+            <app-icon name="qr-code" [size]="17"></app-icon>
+          </button>
+          <button type="button" class="au-tool-btn" (click)="openServerSheet()" aria-label="Serveur Cloud">
+            <app-icon name="wifi" [size]="16"></app-icon>
+            <span class="au-status-dot" [class.ok]="cloudOnline === true" [class.err]="cloudOnline === false"></span>
+          </button>
         </div>
       </header>
 
-      <main class="ma-body">
-        <!-- ================= LOGIN ================= -->
-        <form *ngIf="mode === 'login'" class="ma-panel ma-anim" (ngSubmit)="onLogin()">
-          <div class="ma-head-copy">
-            <h2>Bon retour</h2>
-            <p class="ma-desc">Connectez-vous pour accéder à votre espace Patient ou Médecin.</p>
-          </div>
-
-          <div class="ma-field">
-            <label>Adresse e-mail</label>
-            <div class="ma-in-ic">
-              <app-icon name="mail" [size]="17"></app-icon>
-              <input type="email" class="m-input" [(ngModel)]="loginEmail" name="loginEmail" placeholder="exemple@email.com" autocomplete="email" required />
+      <!-- MAIN SCROLLABLE BODY -->
+      <div class="au-scroll">
+        <div class="au-container">
+          <!-- BRAND + EDITORIAL HEADING -->
+          <div class="au-brand-head">
+            <div class="au-mark">
+              <app-icon name="heart-pulse" [size]="22"></app-icon>
+            </div>
+            <div class="au-brand-text">
+              <span class="au-kicker">SMARTHEALTHCARE CLOUD</span>
+              <h1 *ngIf="view === 'auth' && mode === 'login'">Content de vous revoir</h1>
+              <h1 *ngIf="view === 'auth' && mode === 'register'">Créer votre compte</h1>
+              <h1 *ngIf="view === 'forgot'">Réinitialiser l'accès</h1>
+              <p *ngIf="view === 'auth' && mode === 'login'">Connectez-vous pour accéder à votre espace patient ou cabinet médical.</p>
+              <p *ngIf="view === 'auth' && mode === 'register'">Inscription rapide en 3 étapes · Données synchronisées Web &amp; Mobile.</p>
+              <p *ngIf="view === 'forgot'">Recevez un jeton sécurisé et définissez un nouveau mot de passe.</p>
             </div>
           </div>
 
-          <div class="ma-field">
-            <label>Mot de passe</label>
-            <div class="ma-in-ic has-end">
-              <app-icon name="lock" [size]="17"></app-icon>
-              <input [type]="showPw ? 'text' : 'password'" class="m-input" [(ngModel)]="loginPassword" name="loginPassword" placeholder="Votre mot de passe" autocomplete="current-password" required />
-              <button type="button" class="ma-pw-btn" (click)="showPw = !showPw" aria-label="Afficher">
-                <app-icon [name]="showPw ? 'eye-off' : 'eye'" [size]="17"></app-icon>
-              </button>
-            </div>
+          <!-- CRISP PILL SEGMENTED SWITCH -->
+          <div class="au-seg" *ngIf="view === 'auth'">
+            <button type="button" [class.active]="mode === 'login'" (click)="switchMode('login')">Se connecter</button>
+            <button type="button" [class.active]="mode === 'register'" (click)="switchMode('register')">Créer un compte</button>
           </div>
 
-          <div class="ma-links">
-            <button type="button" class="ma-link-btn" (click)="switchMode('forgot')">Mot de passe oublié ?</button>
-            <button type="button" class="ma-link-btn muted" (click)="goVerify()">
-              <app-icon name="qr-code" [size]="14"></app-icon>
-              <span>Vérifier QR</span>
-            </button>
-          </div>
-
-          <div class="ma-alert ma-err" *ngIf="errorMsg">
-            <div>{{ errorMsg }}</div>
-            <button *ngIf="networkError" type="button" class="ma-err-cfg" (click)="openServerSheet()">
-              Vérifier le serveur cloud
-            </button>
-          </div>
-          <div class="ma-alert ma-ok" *ngIf="successMsg">{{ successMsg }}</div>
-
-          <button type="submit" class="m-btn m-btn-primary ma-submit" [disabled]="busy">
-            <span>{{ busy ? 'Connexion en cours...' : 'Se connecter' }}</span>
-            <app-icon [name]="busy ? 'refresh' : 'arrow-right'" [size]="18"></app-icon>
-          </button>
-
-          <div class="ma-footer-switch">
-            <span>Nouveau sur SmartHealthCare ?</span>
-            <button type="button" (click)="switchMode('signup')">Ouvrir un compte</button>
-          </div>
-
-          <p class="ma-cloud-note">
-            <span class="ma-dot-live"></span> Chiffrement TLS &amp; Synchronisation Cloud
-          </p>
-        </form>
-
-        <!-- ================= FORGOT PASSWORD ================= -->
-        <div *ngIf="mode === 'forgot'" class="ma-panel ma-anim">
-          <div class="ma-row-head">
-            <button type="button" class="ma-back-sm" (click)="switchMode('login')">
-              <app-icon name="chevron-left" [size]="18"></app-icon>
-            </button>
-            <div>
-              <h2>Récupération</h2>
-              <p class="ma-desc">Réinitialisez votre mot de passe en toute sécurité</p>
-            </div>
-          </div>
-
-          <div *ngIf="!resetTokenReceived" class="ma-stack">
-            <div class="ma-field">
-              <label>Adresse e-mail du compte</label>
-              <div class="ma-in-ic">
-                <app-icon name="mail" [size]="17"></app-icon>
-                <input type="email" class="m-input" [(ngModel)]="forgotEmail" placeholder="votre@email.com" />
-              </div>
-            </div>
-            <div class="ma-alert ma-err" *ngIf="errorMsg">{{ errorMsg }}</div>
-            <button type="button" class="m-btn m-btn-primary ma-submit" [disabled]="busy" (click)="requestReset()">
-              <span>Envoyer le code de récupération</span>
-            </button>
-          </div>
-
-          <div *ngIf="resetTokenReceived" class="ma-stack">
-            <div class="ma-field">
-              <label>Jeton de récupération</label>
-              <input type="text" class="m-input" [(ngModel)]="resetToken" />
-            </div>
-            <div class="ma-field">
-              <label>Nouveau mot de passe</label>
-              <input type="password" class="m-input" [(ngModel)]="resetNewPw" placeholder="Min. 6 caractères" />
-            </div>
-            <div class="ma-alert ma-err" *ngIf="errorMsg">{{ errorMsg }}</div>
-            <div class="ma-alert ma-ok" *ngIf="successMsg">{{ successMsg }}</div>
-            <button type="button" class="m-btn m-btn-success ma-submit" [disabled]="busy" (click)="confirmReset()">
-              <span>Mettre à jour le mot de passe</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- ================= CLEAN 3-STEP SLIDING SIGNUP ================= -->
-        <div *ngIf="mode === 'signup'" class="ma-panel">
-          <div class="ma-stepper">
-            <button type="button" class="ma-step-tab" [class.active]="regStep === 1" [class.done]="regStep > 1" (click)="jumpStep(1)">
-              <span class="ma-st-num">{{ regStep > 1 ? 'OK' : '1' }}</span>
-              <span>Profil</span>
-            </button>
-            <div class="ma-st-line" [class.done]="regStep > 1"></div>
-            <button type="button" class="ma-step-tab" [class.active]="regStep === 2" [class.done]="regStep > 2" (click)="jumpStep(2)">
-              <span class="ma-st-num">{{ regStep > 2 ? 'OK' : '2' }}</span>
-              <span>Sécurité</span>
-            </button>
-            <div class="ma-st-line" [class.done]="regStep > 2"></div>
-            <button type="button" class="ma-step-tab" [class.active]="regStep === 3" (click)="jumpStep(3)">
-              <span class="ma-st-num">3</span>
-              <span>{{ reg.role === 'MEDECIN' ? 'Cabinet' : 'Santé' }}</span>
-            </button>
-          </div>
-
-          <div class="ma-head-copy" style="margin-bottom:2px">
-            <h2>{{ regStep === 1 ? 'Créons votre profil' : regStep === 2 ? 'Identité & accès' : reg.role === 'MEDECIN' ? 'Cabinet & Diplôme IA' : 'Informations santé' }}</h2>
-            <p class="ma-desc">{{ regStep === 1 ? 'Choisissez votre rôle et vos coordonnées de contact.' : regStep === 2 ? 'Renseignez votre date de naissance et mot de passe.' : reg.role === 'MEDECIN' ? 'Vérification automatique de votre diplôme par DocGuard IA.' : 'Ces informations facilitent votre prise en charge médicale.' }}</p>
-          </div>
-
-          <!-- STEP 1 -->
-          <div *ngIf="regStep === 1" class="ma-stack ma-slide-anim">
-            <div class="ma-role-grid">
-              <button type="button" class="ma-role-card" [class.active]="reg.role === 'PATIENT'" (click)="reg.role = 'PATIENT'">
-                <div class="ma-role-top">
-                  <div class="ma-rc-ic"><app-icon name="user" [size]="18"></app-icon></div>
-                  <span class="ma-radio"><span *ngIf="reg.role === 'PATIENT'"></span></span>
-                </div>
-                <strong>Patient</strong>
-                <span>RDV, Pilulier &amp; IA</span>
-              </button>
-              <button type="button" class="ma-role-card" [class.active]="reg.role === 'MEDECIN'" (click)="reg.role = 'MEDECIN'">
-                <div class="ma-role-top">
-                  <div class="ma-rc-ic"><app-icon name="stethoscope" [size]="18"></app-icon></div>
-                  <span class="ma-radio"><span *ngIf="reg.role === 'MEDECIN'"></span></span>
-                </div>
-                <strong>Médecin</strong>
-                <span>Agenda, Rx &amp; Appels</span>
-              </button>
-            </div>
-
-            <div class="ma-field">
-              <label>Nom complet *</label>
-              <div class="ma-in-ic">
-                <app-icon name="user" [size]="17"></app-icon>
-                <input type="text" class="m-input" [(ngModel)]="reg.nom" name="rNom" placeholder="Ex : Ahmed Ben Salah" />
+          <!-- ================= LOGIN VIEW ================= -->
+          <form *ngIf="view === 'auth' && mode === 'login'" (ngSubmit)="submitLogin()" class="au-form">
+            <div class="au-field">
+              <label for="login-email">Adresse e-mail</label>
+              <div class="au-input-wrap">
+                <span class="au-lead-ic"><app-icon name="mail" [size]="17"></app-icon></span>
+                <input id="login-email" type="email" [(ngModel)]="loginForm.email" name="email"
+                  placeholder="nom@exemple.com" autocomplete="email" required />
               </div>
             </div>
 
-            <div class="ma-field">
-              <label>Adresse e-mail *</label>
-              <div class="ma-in-ic">
-                <app-icon name="mail" [size]="17"></app-icon>
-                <input type="email" class="m-input" [(ngModel)]="reg.email" name="rEmail" placeholder="email@exemple.com" />
+            <div class="au-field">
+              <div class="au-lbl-row">
+                <label for="login-pass">Mot de passe</label>
+                <button type="button" class="au-link-sm" (click)="openForgot()">Mot de passe oublié ?</button>
               </div>
-            </div>
-
-            <div class="ma-field">
-              <label>Téléphone *</label>
-              <div class="ma-in-ic">
-                <app-icon name="phone" [size]="17"></app-icon>
-                <input type="tel" class="m-input" [(ngModel)]="reg.telephone" name="rTel" placeholder="+216 XX XXX XXX" />
-              </div>
-            </div>
-          </div>
-
-          <!-- STEP 2 -->
-          <div *ngIf="regStep === 2" class="ma-stack ma-slide-anim">
-            <div class="ma-field">
-              <label>Sexe *</label>
-              <div class="ma-pill-pick">
-                <button type="button" [class.active]="reg.sexe === 'Homme'" (click)="reg.sexe = 'Homme'">Homme</button>
-                <button type="button" [class.active]="reg.sexe === 'Femme'" (click)="reg.sexe = 'Femme'">Femme</button>
-              </div>
-            </div>
-
-            <div class="ma-field">
-              <label>Date de naissance (18+ ans) *</label>
-              <div class="ma-in-ic">
-                <app-icon name="calendar" [size]="17"></app-icon>
-                <input type="date" class="m-input" [(ngModel)]="reg.dateNaissance" name="rDob" />
-              </div>
-            </div>
-
-            <div class="ma-field">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <label>Mot de passe *</label>
-                <span class="ma-pw-badge" [ngClass]="pwStrengthClass">{{ pwStrengthLabel }}</span>
-              </div>
-              <div class="ma-in-ic has-end">
-                <app-icon name="lock" [size]="17"></app-icon>
-                <input [type]="showRegPw ? 'text' : 'password'" class="m-input" [(ngModel)]="reg.motDePasse" name="rPw" placeholder="Min. 8 car., Maj, chiffre, symbole" />
-                <button type="button" class="ma-pw-btn" (click)="showRegPw = !showRegPw">
-                  <app-icon [name]="showRegPw ? 'eye-off' : 'eye'" [size]="17"></app-icon>
+              <div class="au-input-wrap">
+                <span class="au-lead-ic"><app-icon name="lock" [size]="17"></app-icon></span>
+                <input id="login-pass" [type]="showPass ? 'text' : 'password'" [(ngModel)]="loginForm.motDePasse" name="motDePasse"
+                  placeholder="Votre mot de passe" autocomplete="current-password" required />
+                <button type="button" class="au-eye-btn" (click)="showPass = !showPass" aria-label="Afficher le mot de passe">
+                  <app-icon [name]="showPass ? 'eye-off' : 'eye'" [size]="17"></app-icon>
                 </button>
               </div>
             </div>
 
-            <div class="ma-field">
-              <label>Confirmer le mot de passe *</label>
-              <div class="ma-in-ic">
-                <app-icon name="shield-check" [size]="17"></app-icon>
-                <input [type]="showRegPw ? 'text' : 'password'" class="m-input" [(ngModel)]="reg.confirmPw" name="rPw2" placeholder="Ressaisir le mot de passe" />
+            <button type="submit" class="m-btn m-btn-primary au-submit" [disabled]="loading">
+              <span>{{ loading ? 'Connexion en cours...' : 'Se connecter' }}</span>
+              <app-icon name="arrow-right" [size]="18" *ngIf="!loading"></app-icon>
+            </button>
+
+            <div class="au-trust-strip">
+              <div class="au-trust-item">
+                <app-icon name="shield-check" [size]="15"></app-icon>
+                <span>Connexion TLS &amp; JWT chiffrée</span>
+              </div>
+              <button type="button" class="au-qr-link" (click)="router.navigate(['/verify'])">
+                <app-icon name="qr-code" [size]="15"></app-icon>
+                <span>Vérifier QR Pharmacie</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- ================= SIGNUP 3-STEP WIZARD ================= -->
+          <div *ngIf="view === 'auth' && mode === 'register'" class="au-wizard">
+            <!-- CLEAN STEPPER HEADER -->
+            <div class="au-stepper">
+              <div class="au-step" [class.active]="regStep === 1" [class.done]="regStep > 1" (click)="regStep > 1 && goToStep(1)">
+                <span class="au-step-num">
+                  <app-icon *ngIf="regStep > 1" name="check" [size]="12"></app-icon>
+                  <ng-container *ngIf="regStep <= 1">1</ng-container>
+                </span>
+                <span class="au-step-lbl">Profil</span>
+              </div>
+              <div class="au-step-line" [class.done]="regStep > 1"></div>
+              <div class="au-step" [class.active]="regStep === 2" [class.done]="regStep > 2" (click)="regStep > 2 && goToStep(2)">
+                <span class="au-step-num">
+                  <app-icon *ngIf="regStep > 2" name="check" [size]="12"></app-icon>
+                  <ng-container *ngIf="regStep <= 2">2</ng-container>
+                </span>
+                <span class="au-step-lbl">Détails</span>
+              </div>
+              <div class="au-step-line" [class.done]="regStep > 2"></div>
+              <div class="au-step" [class.active]="regStep === 3">
+                <span class="au-step-num">3</span>
+                <span class="au-step-lbl">Sécurité</span>
               </div>
             </div>
-          </div>
 
-          <!-- STEP 3 -->
-          <div *ngIf="regStep === 3" class="ma-stack ma-slide-anim">
-            <ng-container *ngIf="reg.role === 'PATIENT'">
-              <div class="ma-field">
-                <label>Ville / Adresse *</label>
-                <div class="ma-in-ic">
-                  <app-icon name="map-pin" [size]="17"></app-icon>
-                  <input type="text" class="m-input" [(ngModel)]="reg.adresse" name="rAdr" placeholder="Ex : Tunis, Centre Urbain" />
-                </div>
-              </div>
-              <div class="ma-field">
-                <label>Groupe sanguin</label>
-                <div class="ma-blood-grid">
-                  <button type="button" *ngFor="let g of bloodGroups" [class.active]="reg.groupeSanguin === g" (click)="reg.groupeSanguin = g">
-                    {{ g }}
+            <!-- STEP 1: ROLE + IDENTITE -->
+            <div *ngIf="regStep === 1" class="au-step-pane">
+              <div class="au-field">
+                <label>Je m'inscris en tant que</label>
+                <div class="au-role-grid">
+                  <button type="button" class="au-role-card" [class.active]="regForm.role === 'PATIENT'" (click)="regForm.role = 'PATIENT'">
+                    <div class="au-role-top">
+                      <div class="au-role-ic blue"><app-icon name="user" [size]="20"></app-icon></div>
+                      <span class="au-role-check" *ngIf="regForm.role === 'PATIENT'"><app-icon name="check" [size]="12"></app-icon></span>
+                    </div>
+                    <strong>Patient</strong>
+                    <span>RDV, Pilulier &amp; IA</span>
+                  </button>
+
+                  <button type="button" class="au-role-card" [class.active]="regForm.role === 'MEDECIN'" (click)="regForm.role = 'MEDECIN'">
+                    <div class="au-role-top">
+                      <div class="au-role-ic teal"><app-icon name="stethoscope" [size]="20"></app-icon></div>
+                      <span class="au-role-check teal" *ngIf="regForm.role === 'MEDECIN'"><app-icon name="check" [size]="12"></app-icon></span>
+                    </div>
+                    <strong>Médecin</strong>
+                    <span>Cabinet &amp; Ordonnances</span>
                   </button>
                 </div>
               </div>
-            </ng-container>
 
-            <ng-container *ngIf="reg.role === 'MEDECIN'">
-              <div class="ma-field">
-                <label>Spécialité médicale *</label>
-                <select class="m-select" [(ngModel)]="reg.specialite" name="rSpec">
-                  <option value="">Choisir une spécialité...</option>
-                  <option *ngFor="let s of specialites" [value]="s">{{ s }}</option>
-                </select>
-              </div>
-
-              <div class="ma-grid-2">
-                <div class="ma-field">
-                  <label>Expérience (ans)</label>
-                  <input type="number" min="0" max="60" class="m-input" [(ngModel)]="reg.anneesExperience" name="rExp" />
-                </div>
-                <div class="ma-field">
-                  <label>Adresse cabinet *</label>
-                  <input type="text" class="m-input" [(ngModel)]="reg.adresseCabinet" name="rCab" placeholder="Ex : Lac 2, Tunis" />
+              <div class="au-field">
+                <label for="reg-nom">Nom complet</label>
+                <div class="au-input-wrap">
+                  <span class="au-lead-ic"><app-icon name="user" [size]="17"></app-icon></span>
+                  <input id="reg-nom" type="text" [(ngModel)]="regForm.nom" name="nom"
+                    [placeholder]="regForm.role === 'MEDECIN' ? 'Ex : Dr. Nadia Ben Ali' : 'Ex : Karim Trabelsi'" />
                 </div>
               </div>
 
-              <div class="ma-field">
-                <label>Diplôme médical (IA DocGuard) *</label>
-                <input type="file" #dipFile (change)="onDiplomaPicked($event)" accept=".pdf,.jpg,.jpeg,.png" hidden />
-                <button type="button" class="ma-upload-box" [class.picked]="!!diplomaFileName" (click)="dipFile.click()">
-                  <div class="ma-up-ic"><app-icon [name]="diplomaFileName ? 'check-circle' : 'upload'" [size]="20"></app-icon></div>
-                  <div style="flex:1;min-width:0">
-                    <strong>{{ diplomaFileName || 'Importer votre diplôme médical' }}</strong>
-                    <span>Format PDF, JPG ou PNG · Analyse IA instantanée</span>
+              <div class="au-two-col">
+                <div class="au-field">
+                  <label>Genre</label>
+                  <div class="au-gender-seg">
+                    <button type="button" [class.active]="regForm.sexe === 'Homme'" (click)="regForm.sexe = 'Homme'">Homme</button>
+                    <button type="button" [class.active]="regForm.sexe === 'Femme'" (click)="regForm.sexe = 'Femme'">Femme</button>
                   </div>
-                </button>
+                </div>
+                <div class="au-field">
+                  <label for="reg-dob">Naissance</label>
+                  <input id="reg-dob" type="date" class="m-input au-compact-input" [(ngModel)]="regForm.dateNaissance" name="dateNaissance" />
+                </div>
               </div>
+            </div>
+
+            <!-- STEP 2: CONTACT + MEDICAL / PRO -->
+            <div *ngIf="regStep === 2" class="au-step-pane">
+              <div class="au-field">
+                <label for="reg-email">Adresse e-mail professionnelle ou personnelle</label>
+                <div class="au-input-wrap">
+                  <span class="au-lead-ic"><app-icon name="mail" [size]="17"></app-icon></span>
+                  <input id="reg-email" type="email" [(ngModel)]="regForm.email" name="regEmail" placeholder="nom@exemple.com" />
+                </div>
+              </div>
+
+              <div class="au-field">
+                <label for="reg-tel">Numéro de téléphone</label>
+                <div class="au-input-wrap">
+                  <span class="au-lead-ic"><app-icon name="phone" [size]="17"></app-icon></span>
+                  <input id="reg-tel" type="tel" [(ngModel)]="regForm.telephone" name="telephone" placeholder="+216 XX XXX XXX" />
+                </div>
+              </div>
+
+              <!-- PATIENT BRANCH -->
+              <ng-container *ngIf="regForm.role === 'PATIENT'">
+                <div class="au-field">
+                  <label>Groupe sanguin <span class="au-opt">(optionnel)</span></label>
+                  <div class="au-blood-grid">
+                    <button type="button" class="au-blood-chip" *ngFor="let g of bloodGroups"
+                      [class.active]="regForm.groupeSanguin === g" (click)="regForm.groupeSanguin = regForm.groupeSanguin === g ? '' : g">
+                      {{ g }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="au-field">
+                  <label for="reg-adr">Ville / Adresse</label>
+                  <div class="au-input-wrap">
+                    <span class="au-lead-ic"><app-icon name="map-pin" [size]="17"></app-icon></span>
+                    <input id="reg-adr" type="text" [(ngModel)]="regForm.adresse" name="adresse" placeholder="Ex : Tunis, Les Berges du Lac" />
+                  </div>
+                </div>
+              </ng-container>
+
+              <!-- MEDECIN BRANCH -->
+              <ng-container *ngIf="regForm.role === 'MEDECIN'">
+                <div class="au-two-col">
+                  <div class="au-field">
+                    <label for="reg-spec">Spécialité</label>
+                    <select id="reg-spec" class="m-select au-compact-input" [(ngModel)]="regForm.specialite" name="specialite">
+                      <option value="">Choisir...</option>
+                      <option *ngFor="let s of specialites" [value]="s">{{ s }}</option>
+                    </select>
+                  </div>
+                  <div class="au-field">
+                    <label for="reg-exp">Expérience (ans)</label>
+                    <input id="reg-exp" type="number" min="0" max="60" class="m-input au-compact-input"
+                      [(ngModel)]="regForm.anneesExperience" name="anneesExperience" placeholder="Ex : 8" />
+                  </div>
+                </div>
+
+                <div class="au-field">
+                  <label for="reg-cab">Adresse du cabinet</label>
+                  <div class="au-input-wrap">
+                    <span class="au-lead-ic"><app-icon name="map-pin" [size]="17"></app-icon></span>
+                    <input id="reg-cab" type="text" [(ngModel)]="regForm.adresseCabinet" name="adresseCabinet" placeholder="Ex : Centre Médical Pasteur, Tunis" />
+                  </div>
+                </div>
+
+                <div class="au-field">
+                  <label>Diplôme ou carte professionnelle <span class="au-opt">(analyse IA)</span></label>
+                  <label class="au-upload-zone" [class.uploaded]="!!regForm.documentProfessionnel">
+                    <input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="onDiplomaSelected($event)" hidden />
+                    <div class="au-upload-ic">
+                      <app-icon [name]="regForm.documentProfessionnel ? 'check-circle' : 'upload'" [size]="20"></app-icon>
+                    </div>
+                    <div class="au-upload-txt">
+                      <strong>{{ diplomaUploading ? 'Envoi sécurisé en cours...' : (diplomaFileName || 'Importer votre diplôme') }}</strong>
+                      <span>{{ regForm.documentProfessionnel ? 'Document vérifié et prêt pour validation' : 'Formats PDF, JPG ou PNG · Max 8 Mo' }}</span>
+                    </div>
+                  </label>
+                </div>
+              </ng-container>
+            </div>
+
+            <!-- STEP 3: SECURITY -->
+            <div *ngIf="regStep === 3" class="au-step-pane">
+              <div class="au-summary-card">
+                <div class="au-sum-av" [class.teal]="regForm.role === 'MEDECIN'">
+                  {{ (regForm.nom || 'U')[0].toUpperCase() }}
+                </div>
+                <div class="au-sum-meta">
+                  <strong>{{ regForm.role === 'MEDECIN' ? 'Dr. ' : '' }}{{ regForm.nom }}</strong>
+                  <span>{{ regForm.email }} · {{ regForm.role === 'MEDECIN' ? (regForm.specialite || 'Médecin') : 'Compte Patient' }}</span>
+                </div>
+                <span class="m-pill" [ngClass]="regForm.role === 'MEDECIN' ? 'm-pill-teal' : 'm-pill-blue'">
+                  {{ regForm.role === 'MEDECIN' ? 'Praticien' : 'Patient' }}
+                </span>
+              </div>
+
+              <div class="au-field">
+                <label for="reg-pass">Mot de passe</label>
+                <div class="au-input-wrap">
+                  <span class="au-lead-ic"><app-icon name="lock" [size]="17"></app-icon></span>
+                  <input id="reg-pass" [type]="showPass ? 'text' : 'password'" [(ngModel)]="regForm.motDePasse" name="regPass"
+                    placeholder="Minimum 6 caractères" autocomplete="new-password" />
+                  <button type="button" class="au-eye-btn" (click)="showPass = !showPass">
+                    <app-icon [name]="showPass ? 'eye-off' : 'eye'" [size]="17"></app-icon>
+                  </button>
+                </div>
+                <div class="au-strength-bars">
+                  <span [class.on]="passwordStrength >= 1" [class.strong]="passwordStrength >= 3"></span>
+                  <span [class.on]="passwordStrength >= 2" [class.strong]="passwordStrength >= 3"></span>
+                  <span [class.on]="passwordStrength >= 3" [class.strong]="passwordStrength >= 3"></span>
+                  <span [class.on]="passwordStrength >= 4" [class.strong]="passwordStrength >= 4"></span>
+                </div>
+              </div>
+
+              <div class="au-field">
+                <label for="reg-pass2">Confirmer le mot de passe</label>
+                <div class="au-input-wrap">
+                  <span class="au-lead-ic"><app-icon name="shield-check" [size]="17"></app-icon></span>
+                  <input id="reg-pass2" [type]="showPass ? 'text' : 'password'" [(ngModel)]="confirmPassword" name="confirmPassword"
+                    placeholder="Retapez votre mot de passe" autocomplete="new-password" />
+                </div>
+                <span class="au-match-msg" *ngIf="confirmPassword" [class.ok]="confirmPassword === regForm.motDePasse" [class.bad]="confirmPassword !== regForm.motDePasse">
+                  {{ confirmPassword === regForm.motDePasse ? 'Les mots de passe correspondent.' : 'Les mots de passe ne correspondent pas.' }}
+                </span>
+              </div>
+
+              <div class="au-info-box" *ngIf="regForm.role === 'MEDECIN'">
+                <app-icon name="info" [size]="16"></app-icon>
+                <span>Votre diplôme sera vérifié par notre modèle IA puis validé par l'administrateur avant l'activation du cabinet.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= FORGOT PASSWORD VIEW ================= -->
+          <div *ngIf="view === 'forgot'" class="au-form">
+            <div class="au-field">
+              <label for="fp-email">Adresse e-mail du compte</label>
+              <div class="au-input-wrap">
+                <span class="au-lead-ic"><app-icon name="mail" [size]="17"></app-icon></span>
+                <input id="fp-email" type="email" [(ngModel)]="forgotEmail" name="forgotEmail" placeholder="nom@exemple.com" />
+              </div>
+            </div>
+
+            <button type="button" class="m-btn m-btn-outline au-submit" (click)="sendForgotToken()" [disabled]="loading">
+              <span>{{ loading ? 'Génération...' : 'Générer un jeton de réinitialisation' }}</span>
+            </button>
+
+            <ng-container *ngIf="resetStage === 2">
+              <div class="au-field">
+                <label for="fp-token">Jeton reçu</label>
+                <input id="fp-token" type="text" class="m-input" [(ngModel)]="resetToken" name="resetToken" placeholder="Collez le jeton" />
+              </div>
+              <div class="au-field">
+                <label for="fp-newpass">Nouveau mot de passe</label>
+                <input id="fp-newpass" type="password" class="m-input" [(ngModel)]="resetNewPassword" name="resetNewPassword" placeholder="Minimum 6 caractères" />
+              </div>
+              <button type="button" class="m-btn m-btn-primary au-submit" (click)="submitResetPassword()" [disabled]="loading">
+                <span>Valider le nouveau mot de passe</span>
+              </button>
             </ng-container>
-          </div>
-
-          <div class="ma-alert ma-err" *ngIf="errorMsg">
-            <div>{{ errorMsg }}</div>
-            <button *ngIf="networkError" type="button" class="ma-err-cfg" (click)="openServerSheet()">
-              Vérifier le serveur cloud
-            </button>
-          </div>
-          <div class="ma-alert ma-ok" *ngIf="successMsg">{{ successMsg }}</div>
-
-          <!-- CLEAN BALANCED WIZARD FOOTER -->
-          <div class="ma-wiz-nav" [class.single]="regStep === 1">
-            <button *ngIf="regStep > 1" type="button" class="m-btn m-btn-outline ma-nav-back" (click)="prevStep()">
-              <app-icon name="chevron-left" [size]="17"></app-icon>
-              <span>Retour</span>
-            </button>
-            <button *ngIf="regStep < 3" type="button" class="m-btn m-btn-primary ma-nav-next" (click)="nextStep()">
-              <span>Continuer</span>
-              <app-icon name="arrow-right" [size]="17"></app-icon>
-            </button>
-            <button *ngIf="regStep === 3" type="button" class="m-btn m-btn-primary ma-nav-next" [disabled]="busy" (click)="onSignup()">
-              <app-icon [name]="busy ? 'refresh' : 'check-circle'" [size]="17"></app-icon>
-              <span>{{ busy ? 'Création...' : 'Créer mon compte' }}</span>
-            </button>
-          </div>
-
-          <div class="ma-footer-switch">
-            <span>Déjà inscrit ?</span>
-            <button type="button" (click)="switchMode('login')">Se connecter</button>
           </div>
         </div>
-      </main>
+      </div>
+
+      <!-- ORGANIZED DOCKED ACTION FOOTER FOR SIGNUP WIZARD -->
+      <footer class="au-wizard-dock" *ngIf="view === 'auth' && mode === 'register'">
+        <div class="au-dock-inner" [class.single]="regStep === 1">
+          <button *ngIf="regStep > 1" type="button" class="m-btn m-btn-outline" (click)="prevRegStep()" [disabled]="loading">
+            <app-icon name="chevron-left" [size]="17"></app-icon>
+            <span>Précédent</span>
+          </button>
+
+          <button *ngIf="regStep < 3" type="button" class="m-btn m-btn-primary" (click)="nextRegStep()">
+            <span>Continuer</span>
+            <app-icon name="arrow-right" [size]="17"></app-icon>
+          </button>
+
+          <button *ngIf="regStep === 3" type="button" class="m-btn m-btn-primary" (click)="submitRegister()" [disabled]="loading || diplomaUploading">
+            <span>{{ loading ? 'Création...' : 'Créer mon compte' }}</span>
+            <app-icon name="check-circle" [size]="17" *ngIf="!loading"></app-icon>
+          </button>
+        </div>
+      </footer>
     </div>
 
-    <!-- SERVER HOST SHEET -->
+    <!-- CLOUD SERVER CONFIG BOTTOM SHEET -->
     <div class="m-sheet-backdrop" *ngIf="showServerSheet" (click)="showServerSheet = false">
       <div class="m-sheet" (click)="$event.stopPropagation()">
         <div class="m-sheet-handle"></div>
-        <h3>Serveur Backend (Cloud ou Local)</h3>
-        <p style="font-size:12.5px;color:var(--sh-text-muted);margin:4px 0 10px">
-          Par défaut l'application utilise le serveur Cloud partagé. Vous pouvez basculer vers un serveur local Wi-Fi ou émulateur pour le développement.
+        <h3 style="margin:0 0 6px;font-size:17px;font-weight:800">Connexion Cloud &amp; Serveur</h3>
+        <p style="margin:0 0 14px;font-size:12.5px;color:#64748B">
+          Par défaut l'application utilise le serveur Cloud partagé (MongoDB Atlas + Render) afin de synchroniser Web et Mobile en direct.
         </p>
-        <div class="ma-presets">
-          <button type="button" class="ma-preset" (click)="pickHostPreset('https://smarthealthcare-backend-lm9a.onrender.com')">Cloud Render</button>
-          <button type="button" class="ma-preset" (click)="pickHostPreset('192.168.1.14')">Wi-Fi PC</button>
-          <button type="button" class="ma-preset" (click)="pickHostPreset('10.0.2.2')">Émulateur</button>
+
+        <div class="au-field" style="margin-bottom:12px">
+          <label for="srv-url">URL du serveur API</label>
+          <input id="srv-url" type="text" class="m-input" [(ngModel)]="serverInput"
+            placeholder="https://smarthealthcare-backend-lm9a.onrender.com" />
         </div>
-        <input type="text" class="m-input" [(ngModel)]="serverHostInput" placeholder="https://smarthealthcare-backend-lm9a.onrender.com" />
-        <p style="font-size:11.5px;color:var(--sh-primary);margin-top:8px;word-break:break-all">Actif : {{ currentApiUrl }}</p>
-        <div *ngIf="serverTestMsg" class="ma-alert" [class.ma-ok]="serverTestOk" [class.ma-err]="!serverTestOk" style="margin-top:8px">
-          {{ serverTestMsg }}
+
+        <div class="au-srv-presets">
+          <button type="button" class="m-btn m-btn-outline m-btn-sm" (click)="useDefaultCloud()">Cloud Officiel</button>
+          <button type="button" class="m-btn m-btn-outline m-btn-sm" (click)="testServerPing()">Tester ping</button>
         </div>
-        <div style="display:grid;grid-template-columns:1fr auto 1.2fr;gap:8px;margin-top:14px">
-          <button type="button" class="m-btn m-btn-outline" (click)="testServerHost()" [disabled]="testingServer">
-            {{ testingServer ? 'Test...' : 'Tester' }}
-          </button>
-          <button type="button" class="m-btn m-btn-outline" (click)="clearServerHost()">Auto</button>
-          <button type="button" class="m-btn m-btn-primary" (click)="saveServerHost()">Enregistrer</button>
-        </div>
+
+        <div class="au-srv-status" *ngIf="pingMessage">{{ pingMessage }}</div>
+
+        <button type="button" class="m-btn m-btn-primary" style="width:100%;margin-top:14px" (click)="saveServerUrl()">
+          Enregistrer cette configuration
+        </button>
       </div>
     </div>
   `,
   styles: [`
     :host{display:block;height:100%;overflow:hidden}
-    .ma-shell{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:#FFFFFF;display:flex;flex-direction:column}
-
-    .ma-hero{
-      position:relative;overflow:hidden;flex-shrink:0;
-      background:linear-gradient(135deg,#3730A3 0%,#4F46E5 52%,#0EA5E9 100%);
-      color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 38px;
+    .au-page{
+      height:100%;display:flex;flex-direction:column;
+      background:radial-gradient(circle at 92% 4%, rgba(15,98,254,.07), transparent 44%), #FFFFFF;
+      overflow:hidden;
     }
-    .ma-hero::before{content:'';position:absolute;width:220px;height:220px;right:-70px;top:-70px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
-    .ma-hero-top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-    .ma-brand{display:flex;align-items:center;gap:11px}
-    .ma-logo{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center}
-    .ma-brand-tag{display:block;font-size:9px;font-weight:800;letter-spacing:.14em;opacity:.85}
-    .ma-brand h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
-    .ma-hero-btns{display:flex;gap:7px}
-    .ma-ghost{width:38px;height:38px;border-radius:12px;border:none;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px)}
 
-    .ma-seg{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border-radius:16px;background:rgba(15,23,42,.18)}
-    .ma-seg button{border:none;min-height:42px;border-radius:12px;background:transparent;color:rgba(255,255,255,.88);font-weight:700;font-size:13.5px;cursor:pointer;transition:all .2s ease}
-    .ma-seg button.active{background:#FFFFFF;color:#4338CA;font-weight:800;box-shadow:0 6px 16px rgba(15,23,42,.16)}
-
-    .ma-body{
-      position:relative;z-index:3;flex:1;width:100%;max-width:480px;margin:-22px auto 0;
-      background:#FFFFFF;border-radius:30px 30px 0 0;padding:24px 20px calc(36px + env(safe-area-inset-bottom,0px));
+    .au-nav{
+      display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+      padding:calc(14px + env(safe-area-inset-top,0px)) 18px 8px;
+      background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
     }
-    .ma-panel,.ma-stack{display:flex;flex-direction:column;gap:14px}
-    .ma-anim{animation:mFadeSlide .22s ease}
-    .ma-slide-anim{animation:maStepSlide .24s cubic-bezier(.22,1,.36,1)}
-    @keyframes maStepSlide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
-
-    .ma-head-copy h2,.ma-row-head h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.02em;color:#0F172A}
-    .ma-desc{margin:3px 0 0;font-size:13px;color:var(--sh-text-muted);line-height:1.4}
-
-    .ma-field{display:flex;flex-direction:column;gap:6px}
-    .ma-field label{font-size:12.5px;font-weight:700;color:#334155}
-    .ma-in-ic{position:relative;display:flex;align-items:center}
-    .ma-in-ic > app-icon{position:absolute;left:14px;color:var(--sh-text-muted);pointer-events:none}
-    .ma-in-ic .m-input{padding-left:42px}
-    .ma-in-ic.has-end .m-input{padding-right:44px}
-    .ma-pw-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:none;border-radius:10px;background:transparent;color:var(--sh-text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
-
-    .ma-links{display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .ma-link-btn{border:none;background:transparent;color:var(--sh-primary);font-size:13px;font-weight:700;cursor:pointer;padding:2px 0;display:inline-flex;align-items:center;gap:5px}
-    .ma-link-btn.muted{color:var(--sh-text-secondary)}
-
-    .ma-submit{width:100%;min-height:52px;border-radius:16px;font-size:15px}
-    .ma-alert{padding:11px 13px;border-radius:14px;font-size:12.5px;font-weight:700}
-    .ma-err{background:var(--sh-rose-soft);color:#BE123C;border:1px solid #FECDD3}
-    .ma-err-cfg{margin-top:8px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid #FDA4AF;background:#fff;color:#BE123C;font-weight:800;font-size:12px;cursor:pointer}
-    .ma-ok{background:var(--sh-emerald-soft);color:#047857;border:1px solid #A7F3D0}
-
-    .ma-footer-switch{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:4px;font-size:13px;color:var(--sh-text-muted)}
-    .ma-footer-switch button{border:none;background:transparent;color:var(--sh-primary);font-weight:800;font-size:13px;cursor:pointer;padding:2px 4px}
-    .ma-cloud-note{margin:2px 0 0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--sh-text-muted);font-weight:600}
-    .ma-dot-live{width:7px;height:7px;border-radius:50%;background:#10B981;box-shadow:0 0 8px rgba(16,185,129,.7)}
-    .ma-presets{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
-    .ma-preset{padding:7px 12px;border-radius:999px;border:1px solid var(--sh-border);background:#F1F5F9;color:var(--sh-text);font-size:12px;font-weight:700;cursor:pointer}
-
-    .ma-row-head{display:flex;align-items:center;gap:12px}
-    .ma-back-sm{width:40px;height:40px;border-radius:13px;border:none;background:#F1F5F9;color:#0F172A;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-
-    /* CLEAN PRO STEPPER */
-    .ma-stepper{display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:18px;background:#F8FAFC}
-    .ma-step-tab{display:inline-flex;align-items:center;gap:6px;border:none;background:transparent;padding:4px 6px;border-radius:10px;font-size:12px;font-weight:700;color:#94A3B8;cursor:pointer;white-space:nowrap}
-    .ma-st-num{width:22px;height:22px;border-radius:999px;background:#E2E8F0;color:#64748B;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
-    .ma-step-tab.active{color:#0F172A}
-    .ma-step-tab.active .ma-st-num{background:#4F46E5;color:#FFFFFF;box-shadow:0 4px 10px rgba(79,70,229,.35)}
-    .ma-step-tab.done{color:#047857}
-    .ma-step-tab.done .ma-st-num{background:#D1FAE5;color:#047857;font-size:9px}
-    .ma-st-line{flex:1;height:2px;border-radius:999px;background:#E2E8F0;transition:background .25s ease}
-    .ma-st-line.done{background:#10B981}
-
-    .ma-role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .ma-role-card{
-      padding:14px;border-radius:20px;border:2px solid #E2E8F0;background:#FFFFFF;
-      display:flex;flex-direction:column;align-items:flex-start;gap:3px;cursor:pointer;text-align:left;color:var(--sh-text);transition:all .18s ease;
+    .au-back-pill{
+      display:inline-flex;align-items:center;gap:5px;padding:7px 12px 7px 9px;
+      border-radius:999px;border:1px solid #E2E8F0;background:#F8FAFC;
+      color:#0F172A;font-size:12.5px;font-weight:700;cursor:pointer;
     }
-    .ma-role-top{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-    .ma-rc-ic{width:38px;height:38px;border-radius:12px;background:#F1F5F9;color:#475569;display:flex;align-items:center;justify-content:center}
-    .ma-radio{width:18px;height:18px;border-radius:50%;border:2px solid #CBD5E1;display:flex;align-items:center;justify-content:center}
-    .ma-radio span{width:8px;height:8px;border-radius:50%;background:#4F46E5}
-    .ma-role-card.active{border-color:#4F46E5;background:#EEF2FF}
-    .ma-role-card.active .ma-rc-ic{background:#4F46E5;color:#fff}
-    .ma-role-card.active .ma-radio{border-color:#4F46E5}
-    .ma-role-card strong{font-size:14.5px;font-weight:800}
-    .ma-role-card span{font-size:11.5px;color:var(--sh-text-muted)}
-
-    .ma-pill-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .ma-pill-pick button{min-height:46px;border-radius:15px;border:2px solid #E2E8F0;background:#FFFFFF;font-weight:700;font-size:13.5px;color:#334155;cursor:pointer;transition:all .16s ease}
-    .ma-pill-pick button.active{border-color:#4F46E5;background:#EEF2FF;color:#4338CA}
-
-    .ma-pw-badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px}
-    .ma-pw-badge.weak{background:#FFF1F2;color:#BE123C}
-    .ma-pw-badge.mid{background:#FFFBEB;color:#B45309}
-    .ma-pw-badge.good{background:#ECFDF5;color:#047857}
-
-    .ma-blood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .ma-blood-grid button{min-height:44px;border-radius:14px;border:2px solid #E2E8F0;background:#FFFFFF;font-weight:800;font-size:13.5px;color:#334155;cursor:pointer;transition:all .15s ease}
-    .ma-blood-grid button.active{border-color:#F43F5E;background:#FFF1F2;color:#E11D48}
-
-    .ma-upload-box{
-      width:100%;padding:14px;border-radius:18px;border:2px dashed #818CF8;background:#EEF2FF;
-      color:#3730A3;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;
+    .au-nav-tools{display:flex;align-items:center;gap:8px}
+    .au-tool-btn{
+      position:relative;width:38px;height:38px;border-radius:12px;
+      border:1px solid #E2E8F0;background:#FFFFFF;color:#334155;
+      display:flex;align-items:center;justify-content:center;cursor:pointer;
     }
-    .ma-upload-box.picked{border-style:solid;border-color:#10B981;background:#ECFDF5;color:#047857}
-    .ma-up-ic{width:40px;height:40px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-    .ma-upload-box strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .ma-upload-box span{font-size:11.5px;color:var(--sh-text-muted)}
+    .au-status-dot{
+      position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:999px;
+      background:#94A3B8;border:1.5px solid #FFFFFF;
+    }
+    .au-status-dot.ok{background:#10B981}
+    .au-status-dot.err{background:#E11D48}
 
-    .ma-grid-2{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
-    @media(max-width:360px){.ma-grid-2{grid-template-columns:1fr}}
+    .au-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .au-container{max-width:440px;margin:0 auto;padding:12px 20px 28px;display:flex;flex-direction:column;gap:18px}
 
-    /* BALANCED UNIFORM NAV FOOTER */
-    .ma-wiz-nav{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;padding-top:4px}
-    .ma-wiz-nav.single{grid-template-columns:1fr}
-    .ma-nav-back,.ma-nav-next{min-height:50px;border-radius:16px;width:100%}
+    .au-brand-head{display:flex;flex-direction:column;gap:12px}
+    .au-mark{
+      width:44px;height:44px;border-radius:14px;
+      background:linear-gradient(135deg,#0F62FE 0%,#0284C7 100%);
+      color:#FFFFFF;display:flex;align-items:center;justify-content:center;
+      box-shadow:0 10px 24px -8px rgba(15,98,254,.55);
+    }
+    .au-kicker{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#0F62FE;margin-bottom:4px}
+    .au-brand-text h1{margin:0 0 4px;font-size:24px;font-weight:800;letter-spacing:-.025em;color:#0F172A;line-height:1.15}
+    .au-brand-text p{margin:0;font-size:13px;line-height:1.45;color:#64748B}
+
+    .au-seg{
+      display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;
+      border-radius:14px;background:#F1F5F9;border:1px solid #E2E8F0;
+    }
+    .au-seg button{
+      border:none;border-radius:10px;padding:10px 12px;font-family:inherit;
+      font-size:13px;font-weight:700;color:#64748B;background:transparent;cursor:pointer;
+      transition:all .18s ease;
+    }
+    .au-seg button.active{
+      background:#FFFFFF;color:#0F172A;
+      box-shadow:0 2px 8px rgba(15,23,42,.08);
+    }
+
+    .au-form,.au-wizard{display:flex;flex-direction:column;gap:15px}
+    .au-step-pane{display:flex;flex-direction:column;gap:14px;animation:mFadeSlide .2s ease}
+
+    .au-field{display:flex;flex-direction:column;gap:6px}
+    .au-field label{font-size:12.5px;font-weight:700;color:#1E293B}
+    .au-opt{font-weight:500;color:#94A3B8}
+    .au-lbl-row{display:flex;align-items:center;justify-content:space-between}
+    .au-link-sm{border:none;background:none;padding:0;font-family:inherit;font-size:12px;font-weight:700;color:#0F62FE;cursor:pointer}
+
+    .au-input-wrap{
+      position:relative;display:flex;align-items:center;
+      height:50px;border-radius:14px;border:1.5px solid #CBD5E1;background:#FFFFFF;
+      transition:border-color .18s ease, box-shadow .18s ease;
+    }
+    .au-input-wrap:focus-within{
+      border-color:#0F62FE;box-shadow:0 0 0 4px rgba(15,98,254,.11);
+    }
+    .au-lead-ic{
+      width:42px;height:100%;display:flex;align-items:center;justify-content:center;
+      color:#64748B;flex-shrink:0;
+    }
+    .au-input-wrap input{
+      flex:1;min-width:0;height:100%;border:none;outline:none;background:transparent;
+      font-family:inherit;font-size:14px;font-weight:500;color:#0F172A;padding-right:12px;
+    }
+    .au-input-wrap input::placeholder{color:#94A3B8;font-weight:400}
+    .au-eye-btn{
+      width:42px;height:100%;border:none;background:transparent;color:#64748B;
+      display:flex;align-items:center;justify-content:center;cursor:pointer;
+    }
+
+    .au-compact-input{min-height:46px;padding:9px 12px;font-size:13.5px}
+    .au-submit{width:100%;min-height:52px;margin-top:4px;font-size:14.5px}
+
+    .au-trust-strip{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      padding-top:10px;border-top:1px solid #F1F5F9;margin-top:4px;
+    }
+    .au-trust-item{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#64748B}
+    .au-qr-link{
+      display:inline-flex;align-items:center;gap:5px;border:none;background:#EDF5FF;
+      color:#0043CE;padding:6px 11px;border-radius:999px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;
+    }
+
+    /* STEPPER */
+    .au-stepper{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      padding:10px 12px;border-radius:14px;background:#F8FAFC;border:1px solid #E2E8F0;
+    }
+    .au-step{display:flex;align-items:center;gap:6px;cursor:default}
+    .au-step.done{cursor:pointer}
+    .au-step-num{
+      width:24px;height:24px;border-radius:999px;font-size:11.5px;font-weight:800;
+      display:flex;align-items:center;justify-content:center;
+      background:#E2E8F0;color:#64748B;transition:all .2s ease;
+    }
+    .au-step.active .au-step-num{background:#0F62FE;color:#FFFFFF;box-shadow:0 4px 12px rgba(15,98,254,.35)}
+    .au-step.done .au-step-num{background:#059669;color:#FFFFFF}
+    .au-step-lbl{font-size:12px;font-weight:700;color:#64748B}
+    .au-step.active .au-step-lbl,.au-step.done .au-step-lbl{color:#0F172A}
+    .au-step-line{flex:1;height:2px;border-radius:99px;background:#E2E8F0}
+    .au-step-line.done{background:#059669}
+
+    /* ROLE CARDS */
+    .au-role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .au-role-card{
+      text-align:left;padding:13px;border-radius:16px;border:1.5px solid #E2E8F0;
+      background:#FFFFFF;display:flex;flex-direction:column;gap:4px;cursor:pointer;
+      transition:all .18s ease;
+    }
+    .au-role-card.active{border-color:#0F62FE;background:#F5F9FF;box-shadow:0 8px 20px -10px rgba(15,98,254,.35)}
+    .au-role-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+    .au-role-ic{
+      width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    }
+    .au-role-ic.blue{background:#EDF5FF;color:#0F62FE}
+    .au-role-ic.teal{background:#CCFBF1;color:#0F766E}
+    .au-role-check{
+      width:20px;height:20px;border-radius:999px;background:#0F62FE;color:#fff;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .au-role-check.teal{background:#0D9488}
+    .au-role-card strong{font-size:14px;font-weight:800;color:#0F172A}
+    .au-role-card span{font-size:11.5px;color:#64748B}
+
+    .au-two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .au-gender-seg{
+      display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;height:46px;
+      border-radius:14px;background:#F1F5F9;border:1px solid #E2E8F0;
+    }
+    .au-gender-seg button{
+      border:none;border-radius:10px;background:transparent;color:#64748B;
+      font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+    }
+    .au-gender-seg button.active{background:#FFFFFF;color:#0F172A;box-shadow:0 2px 6px rgba(15,23,42,.08)}
+
+    .au-blood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+    .au-blood-chip{
+      height:38px;border-radius:11px;border:1.5px solid #E2E8F0;background:#FFFFFF;
+      font-family:inherit;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer;
+    }
+    .au-blood-chip.active{border-color:#0F62FE;background:#EDF5FF;color:#0043CE}
+
+    .au-upload-zone{
+      display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;
+      border:1.5px dashed #94A3B8;background:#F8FAFC;cursor:pointer;transition:all .18s ease;
+    }
+    .au-upload-zone.uploaded{border-style:solid;border-color:#059669;background:#ECFDF5}
+    .au-upload-ic{
+      width:40px;height:40px;border-radius:12px;background:#FFFFFF;border:1px solid #E2E8F0;
+      color:#0F62FE;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    }
+    .au-upload-zone.uploaded .au-upload-ic{color:#059669;border-color:#A7F3D0}
+    .au-upload-txt strong{display:block;font-size:13px;color:#0F172A}
+    .au-upload-txt span{display:block;font-size:11.5px;color:#64748B}
+
+    .au-summary-card{
+      display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:16px;
+      background:#F8FAFC;border:1px solid #E2E8F0;
+    }
+    .au-sum-av{
+      width:38px;height:38px;border-radius:12px;background:#0F62FE;color:#fff;
+      font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    }
+    .au-sum-av.teal{background:#0D9488}
+    .au-sum-meta{flex:1;min-width:0}
+    .au-sum-meta strong{display:block;font-size:13.5px;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .au-sum-meta span{display:block;font-size:11.5px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    .au-strength-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:2px}
+    .au-strength-bars span{height:4px;border-radius:99px;background:#E2E8F0;transition:background .2s ease}
+    .au-strength-bars span.on{background:#F59E0B}
+    .au-strength-bars span.strong{background:#059669}
+
+    .au-match-msg{font-size:11.5px;font-weight:600}
+    .au-match-msg.ok{color:#059669}
+    .au-match-msg.bad{color:#E11D48}
+
+    .au-info-box{
+      display:flex;align-items:flex-start;gap:9px;padding:12px;border-radius:14px;
+      background:#F0FDFA;border:1px solid #99F6E4;color:#0F766E;font-size:12px;font-weight:600;
+    }
+
+    /* DOCKED ORGANIZED FOOTER BUTTONS */
+    .au-wizard-dock{
+      position:relative;z-index:20;
+      flex-shrink:0;background:#FFFFFF;border-top:1px solid #E2E8F0;
+      padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));
+    }
+    .au-dock-inner{
+      max-width:440px;margin:0 auto;display:grid;grid-template-columns:1fr 1.6fr;gap:10px;
+    }
+    .au-dock-inner.single{grid-template-columns:1fr}
+    .au-dock-inner .m-btn{width:100%;min-height:50px}
+
+    .au-srv-presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .au-srv-status{
+      margin-top:10px;padding:10px 12px;border-radius:12px;
+      background:#F8FAFC;border:1px solid #E2E8F0;font-size:12px;font-weight:600;color:#0F172A;
+    }
   `]
 })
 export class MobileAuthPage implements OnInit {
-  mode: 'login' | 'signup' | 'forgot' = 'login';
-  regStep: 1 | 2 | 3 = 1;
+  view: 'auth' | 'forgot' = 'auth';
+  mode: 'login' | 'register' = 'login';
+  regStep = 1;
+  showPass = false;
+  loading = false;
+  diplomaUploading = false;
+  diplomaFileName = '';
+  confirmPassword = '';
 
-  loginEmail = '';
-  loginPassword = '';
-  showPw = false;
-  showRegPw = false;
-  busy = false;
-  errorMsg = '';
-  successMsg = '';
-  networkError = false;
+  cloudOnline: boolean | null = null;
+  showServerSheet = false;
+  serverInput = environment.apiUrl;
+  pingMessage = '';
+
+  toast: { type: 'success' | 'error' | 'info'; text: string } | null = null;
+
+  loginForm = { email: '', motDePasse: '' };
+
+  regForm: any = {
+    role: 'PATIENT',
+    nom: '',
+    sexe: 'Homme',
+    dateNaissance: '',
+    email: '',
+    telephone: '',
+    adresse: '',
+    groupeSanguin: '',
+    specialite: '',
+    anneesExperience: '',
+    adresseCabinet: '',
+    documentProfessionnel: '',
+    motDePasse: ''
+  };
 
   forgotEmail = '';
-  resetTokenReceived = false;
+  resetStage = 1;
   resetToken = '';
-  resetNewPw = '';
+  resetNewPassword = '';
 
-  reg: any = {
-    role: 'PATIENT', nom: '', email: '', telephone: '', sexe: '', dateNaissance: '',
-    motDePasse: '', confirmPw: '', adresse: '', groupeSanguin: '',
-    specialite: '', anneesExperience: 5, adresseCabinet: ''
-  };
-  diplomaFile: File | null = null;
-  diplomaFileName = '';
-
-  showServerSheet = false;
-  serverHostInput = '';
-  testingServer = false;
-  serverTestMsg = '';
-  serverTestOk = false;
-
-  readonly bloodGroups = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+  readonly bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   readonly specialites = [
-    'Cardiologie', 'Dermatologie', 'Endocrinologie', 'Gastro-entérologie',
-    'Gynécologie', 'Médecine générale', 'Neurologie', 'Ophtalmologie',
-    'ORL', 'Orthopédie', 'Pédiatrie', 'Pneumologie', 'Psychiatrie', 'Rhumatologie', 'Urologie'
+    'Médecine Générale',
+    'Cardiologie',
+    'Dermatologie',
+    'Pédiatrie',
+    'Gynécologie',
+    'Neurologie',
+    'Ophtalmologie',
+    'Orthopédie',
+    'ORL',
+    'Pneumologie',
+    'Gastro-entérologie',
+    'Endocrinologie',
+    'Psychiatrie',
+    'Radiologie'
   ];
 
   constructor(
     private http: HttpClient,
-    private router: Router,
     private session: AuthSessionService,
+    public router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    if (typeof localStorage !== 'undefined') {
-      this.serverHostInput = localStorage.getItem('sh_server_host') || '';
+    const u = this.session.current;
+    if (u?.token) {
+      if (u.role === 'PATIENT') this.router.navigate(['/patient']);
+      else if (u.role === 'MEDECIN') this.router.navigate(['/medecin']);
     }
-    const existing = this.session.current;
-    if (existing?.token) {
-      if (existing.role === 'PATIENT') this.router.navigate(['/patient']);
-      else if (existing.role === 'MEDECIN') this.router.navigate(['/medecin']);
+    this.checkCloudHealth();
+  }
+
+  get passwordStrength(): number {
+    const p = this.regForm.motDePasse || '';
+    let s = 0;
+    if (p.length >= 6) s++;
+    if (p.length >= 8) s++;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+    if (/[0-9!@#$%^&*]/.test(p)) s++;
+    return s;
+  }
+
+  switchMode(next: 'login' | 'register'): void {
+    this.mode = next;
+    this.view = 'auth';
+    this.regStep = 1;
+  }
+
+  handleTopBack(): void {
+    if (this.view === 'forgot') {
+      this.view = 'auth';
       return;
     }
-    void this.autoDetectReachableHost();
-  }
-
-  get currentApiUrl(): string {
-    return environment.apiUrl;
-  }
-
-  get pwStrengthLabel(): string {
-    const p = this.reg.motDePasse || '';
-    if (!p) return 'Requis';
-    let score = 0;
-    if (p.length >= 8) score++;
-    if (/[A-Z]/.test(p) && /[0-9]/.test(p)) score++;
-    if (/[^A-Za-z0-9]/.test(p)) score++;
-    return score >= 3 ? 'Sécurisé' : score === 2 ? 'Moyen' : 'Faible';
-  }
-
-  get pwStrengthClass(): string {
-    const l = this.pwStrengthLabel;
-    return l === 'Sécurisé' ? 'good' : l === 'Moyen' ? 'mid' : 'weak';
-  }
-
-  private normalizeTarget(raw: string): string {
-    const trimmed = raw.trim().replace(/\/+$/, '');
-    if (!trimmed) return '';
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    return trimmed.replace(/:\d+.*$/, '').replace(/\/.*$/, '').trim();
-  }
-
-  private buildProbeUrl(target: string): string {
-    return /^https?:\/\//i.test(target)
-      ? `${target}/api/system-config`
-      : `http://${target}:8081/api/system-config`;
-  }
-
-  private async probeHost(target: string, timeoutMs = 2000): Promise<boolean> {
-    try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), timeoutMs);
-      const res = await fetch(this.buildProbeUrl(target), { signal: ctrl.signal });
-      clearTimeout(t);
-      return res.ok;
-    } catch {
-      return false;
+    if (this.mode === 'register' && this.regStep > 1) {
+      this.regStep--;
+      return;
     }
-  }
-
-  private async autoDetectReachableHost(): Promise<void> {
-    if (typeof window === 'undefined') return;
-    await this.probeHost(this.currentApiUrl, 12000);
-  }
-
-  openServerSheet(): void {
-    this.serverTestMsg = '';
-    this.serverHostInput = (typeof localStorage !== 'undefined' ? localStorage.getItem('sh_server_host') : '') || '';
-    this.showServerSheet = true;
-    this.cdr.detectChanges();
-  }
-
-  pickHostPreset(host: string): void {
-    this.serverHostInput = host;
-    this.serverTestMsg = '';
-    this.cdr.detectChanges();
-  }
-
-  async testServerHost(): Promise<void> {
-    const clean = this.normalizeTarget(this.serverHostInput) || 'https://smarthealthcare-backend-lm9a.onrender.com';
-    this.serverHostInput = clean;
-    this.testingServer = true;
-    this.serverTestMsg = '';
-    const ok = await this.probeHost(clean, 15000);
-    this.testingServer = false;
-    this.serverTestOk = ok;
-    const url = /^https?:\/\//i.test(clean) ? clean : `http://${clean}:8081`;
-    this.serverTestMsg = ok
-      ? `Connexion réussie à ${url}`
-      : `Impossible de joindre ${url}. Vérifiez l'adresse ou votre connexion Internet.`;
-    this.cdr.detectChanges();
-  }
-
-  switchMode(m: 'login' | 'signup' | 'forgot'): void {
-    this.mode = m;
-    if (m === 'signup') this.regStep = 1;
-    this.errorMsg = '';
-    this.networkError = false;
-    this.successMsg = '';
-    this.cdr.detectChanges();
-  }
-
-  goVerify(): void {
-    this.router.navigate(['/verify']);
-  }
-
-  goWelcome(): void {
     this.router.navigate(['/welcome']);
   }
 
-  saveServerHost(): void {
-    const clean = this.normalizeTarget(this.serverHostInput);
-    if (clean) localStorage.setItem('sh_server_host', clean);
-    else localStorage.removeItem('sh_server_host');
-    this.serverHostInput = clean;
-    this.networkError = false;
-    this.errorMsg = '';
-    this.showServerSheet = false;
-    this.cdr.detectChanges();
+  openForgot(): void {
+    this.forgotEmail = this.loginForm.email || '';
+    this.resetStage = 1;
+    this.view = 'forgot';
   }
 
-  clearServerHost(): void {
-    this.serverHostInput = '';
-    localStorage.removeItem('sh_server_host');
-    this.showServerSheet = false;
-    void this.autoDetectReachableHost();
-    this.cdr.detectChanges();
+  goToStep(s: number): void {
+    this.regStep = s;
   }
 
-  jumpStep(st: number): void {
-    if (st <= this.regStep) {
-      this.regStep = st as 1 | 2 | 3;
-      this.errorMsg = '';
-    }
+  prevRegStep(): void {
+    if (this.regStep > 1) this.regStep--;
   }
 
-  prevStep(): void {
-    this.errorMsg = '';
-    if (this.regStep > 1) this.regStep = (this.regStep - 1) as 1 | 2 | 3;
-  }
-
-  nextStep(): void {
-    this.errorMsg = '';
+  nextRegStep(): void {
     if (this.regStep === 1) {
-      if (!this.reg.nom.trim() || !this.reg.email.trim() || !this.reg.telephone.trim()) {
-        this.errorMsg = 'Veuillez remplir nom, e-mail et téléphone.';
+      if (!this.regForm.nom?.trim()) {
+        this.notify('error', 'Veuillez saisir votre nom complet.');
         return;
       }
       this.regStep = 2;
       return;
     }
     if (this.regStep === 2) {
-      if (!this.reg.sexe || !this.reg.dateNaissance || !this.reg.motDePasse) {
-        this.errorMsg = 'Veuillez choisir le sexe, la date de naissance et le mot de passe.';
+      if (!this.regForm.email?.trim() || !this.regForm.email.includes('@')) {
+        this.notify('error', 'Veuillez saisir une adresse e-mail valide.');
         return;
       }
-      if (this.reg.motDePasse !== this.reg.confirmPw) {
-        this.errorMsg = 'Les mots de passe ne correspondent pas.';
+      if (!this.regForm.telephone?.trim()) {
+        this.notify('error', 'Veuillez renseigner votre numéro de téléphone.');
+        return;
+      }
+      if (this.regForm.role === 'MEDECIN' && !this.regForm.specialite) {
+        this.notify('error', 'Veuillez sélectionner votre spécialité médicale.');
         return;
       }
       this.regStep = 3;
     }
   }
 
-  onLogin(): void {
-    this.errorMsg = '';
-    this.networkError = false;
-    this.successMsg = '';
-    if (!this.loginEmail.trim() || !this.loginPassword) {
-      this.errorMsg = 'Veuillez saisir votre e-mail et mot de passe.';
+  submitLogin(): void {
+    const email = (this.loginForm.email || '').trim();
+    const motDePasse = this.loginForm.motDePasse || '';
+    if (!email || !motDePasse) {
+      this.notify('error', 'E-mail et mot de passe requis.');
       return;
     }
-    this.busy = true;
-    this.http.post<any>(`${environment.apiUrl}/api/auth/login`, {
-      email: this.loginEmail.trim(),
-      motDePasse: this.loginPassword
-    }).subscribe({
+
+    this.loading = true;
+    this.http.post<any>(`${environment.apiUrl}/api/auth/login`, { email, motDePasse }).subscribe({
       next: res => {
-        this.busy = false;
-        if (!res?.success) {
-          this.errorMsg = res?.message || 'Identifiants invalides.';
-          this.cdr.detectChanges();
-          return;
-        }
-        if (res.role === 'ADMIN') {
-          this.errorMsg = 'L’espace Administrateur est réservé au portail web desktop.';
+        this.loading = false;
+        if (!res?.success || !res?.token) {
+          this.notify('error', res?.message || 'E-mail ou mot de passe incorrect.');
           this.cdr.detectChanges();
           return;
         }
         this.session.setSession(res);
-        this.router.navigate([res.role === 'MEDECIN' ? '/medecin' : '/patient']);
-      },
-      error: err => {
-        this.busy = false;
-        this.networkError = !err?.status || err.status === 0;
-        this.errorMsg = err?.error?.message || 'Impossible de joindre le serveur (' + environment.apiUrl + ').';
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  requestReset(): void {
-    this.errorMsg = '';
-    if (!this.forgotEmail.trim()) {
-      this.errorMsg = 'Saisissez votre adresse e-mail.';
-      return;
-    }
-    this.busy = true;
-    this.http.post<any>(`${environment.apiUrl}/api/password-reset/forgot`, { email: this.forgotEmail.trim() }).subscribe({
-      next: res => {
-        this.busy = false;
-        if (res?.resetToken) {
-          this.resetToken = res.resetToken;
-          this.resetTokenReceived = true;
-        } else {
-          this.errorMsg = res?.message || 'Aucun compte associé.';
+        const role = (res.role || '').toUpperCase();
+        if (role === 'MEDECIN') this.router.navigate(['/medecin']);
+        else if (role === 'PATIENT') this.router.navigate(['/patient']);
+        else {
+          this.notify('info', 'Ce compte Administrateur est géré depuis le portail web.');
+          this.session.logout();
         }
         this.cdr.detectChanges();
       },
       error: err => {
-        this.busy = false;
-        this.errorMsg = err?.error?.message || 'Erreur lors de la demande.';
+        this.loading = false;
+        this.notify('error', err?.error?.message || 'Identifiants invalides ou serveur injoignable.');
         this.cdr.detectChanges();
       }
     });
   }
 
-  confirmReset(): void {
-    this.errorMsg = '';
-    if (!this.resetToken.trim() || this.resetNewPw.length < 6) {
-      this.errorMsg = 'Jeton et mot de passe (min 6 caractères) requis.';
-      return;
-    }
-    this.busy = true;
-    this.http.post<any>(`${environment.apiUrl}/api/password-reset/reset`, {
-      token: this.resetToken.trim(),
-      newPassword: this.resetNewPw
-    }).subscribe({
-      next: res => {
-        this.busy = false;
-        if (res?.success) {
-          this.successMsg = 'Mot de passe modifié. Connectez-vous !';
-          setTimeout(() => this.switchMode('login'), 1500);
-        } else {
-          this.errorMsg = res?.message || 'Échec de la réinitialisation.';
-        }
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.busy = false;
-        this.errorMsg = 'Jeton invalide ou expiré.';
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  onDiplomaPicked(ev: Event): void {
+  onDiplomaSelected(ev: Event): void {
     const input = ev.target as HTMLInputElement;
-    const f = input.files?.[0];
-    if (!f) return;
-    this.diplomaFile = f;
-    this.diplomaFileName = f.name;
-    this.cdr.detectChanges();
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.diplomaUploading = true;
+    this.diplomaFileName = file.name;
+    const fd = new FormData();
+    fd.append('file', file);
+
+    this.http.post<any>(`${environment.apiUrl}/api/auth/upload-diploma`, fd).subscribe({
+      next: res => {
+        this.diplomaUploading = false;
+        this.regForm.documentProfessionnel = res?.url || '';
+        this.notify('success', 'Diplôme téléversé avec succès.');
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.diplomaUploading = false;
+        this.diplomaFileName = '';
+        this.notify('error', err?.error?.message || 'Échec du téléversement du diplôme.');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
-  onSignup(): void {
-    this.errorMsg = '';
-    this.networkError = false;
-    this.successMsg = '';
-    if (this.reg.role === 'MEDECIN' && (!this.reg.specialite || !this.reg.adresseCabinet || !this.diplomaFile)) {
-      this.errorMsg = 'Spécialité, cabinet et diplôme médical requis pour un médecin.';
+  submitRegister(): void {
+    if ((this.regForm.motDePasse || '').length < 6) {
+      this.notify('error', 'Le mot de passe doit contenir au moins 6 caractères.');
+      return;
+    }
+    if (this.regForm.motDePasse !== this.confirmPassword) {
+      this.notify('error', 'Les mots de passe ne correspondent pas.');
       return;
     }
 
-    this.busy = true;
-    if (this.reg.role === 'MEDECIN' && this.diplomaFile) {
-      const fd = new FormData();
-      fd.append('file', this.diplomaFile);
-      this.http.post<any>(`${environment.apiUrl}/api/auth/upload-diploma`, fd).subscribe({
-        next: up => this.submitRegistration(up?.url || up?.fileUrl || ''),
-        error: err => {
-          this.busy = false;
-          this.networkError = !err?.status || err.status === 0;
-          this.errorMsg = err?.error?.message || 'Échec du téléversement du diplôme.';
-          this.cdr.detectChanges();
-        }
-      });
-    } else {
-      this.submitRegistration('');
-    }
-  }
-
-  private submitRegistration(docUrl: string): void {
     const payload: any = {
-      nom: this.reg.nom.trim(),
-      email: this.reg.email.trim(),
-      motDePasse: this.reg.motDePasse,
-      telephone: this.reg.telephone.trim(),
-      sexe: this.reg.sexe,
-      dateNaissance: this.reg.dateNaissance,
-      role: this.reg.role,
-      statut: this.reg.role === 'MEDECIN' ? 'EN_ATTENTE' : 'ACTIF'
+      nom: this.regForm.nom.trim(),
+      email: this.regForm.email.trim(),
+      motDePasse: this.regForm.motDePasse,
+      telephone: this.regForm.telephone.trim(),
+      sexe: this.regForm.sexe,
+      dateNaissance: this.regForm.dateNaissance || undefined,
+      role: this.regForm.role
     };
-    if (this.reg.role === 'PATIENT') {
-      payload.adresse = this.reg.adresse || 'Tunis';
-      payload.groupeSanguin = this.reg.groupeSanguin || 'O+';
+
+    if (this.regForm.role === 'PATIENT') {
+      payload.adresse = this.regForm.adresse || undefined;
+      payload.groupeSanguin = this.regForm.groupeSanguin || undefined;
     } else {
-      payload.specialite = this.reg.specialite;
-      payload.anneesExperience = Number(this.reg.anneesExperience || 1);
-      payload.adresseCabinet = this.reg.adresseCabinet;
-      payload.documentProfessionnel = docUrl;
+      payload.specialite = this.regForm.specialite;
+      payload.anneesExperience = this.regForm.anneesExperience ? Number(this.regForm.anneesExperience) : undefined;
+      payload.adresseCabinet = this.regForm.adresseCabinet || undefined;
+      payload.documentProfessionnel = this.regForm.documentProfessionnel || undefined;
     }
 
+    this.loading = true;
     this.http.post<any>(`${environment.apiUrl}/api/auth/register`, payload).subscribe({
       next: res => {
-        this.busy = false;
-        if (!res?.success) {
-          this.errorMsg = res?.message || 'Inscription impossible.';
+        this.loading = false;
+        if (res?.success === false) {
+          this.notify('error', res?.message || 'Impossible de créer ce compte.');
           this.cdr.detectChanges();
           return;
         }
-        if (res.role === 'PATIENT' && res.token) {
+        if (this.regForm.role === 'MEDECIN' || !res?.token) {
+          this.notify('success', res?.message || 'Compte créé ! En attente de validation IA / Admin.');
+          this.switchMode('login');
+          this.loginForm.email = payload.email;
+        } else {
           this.session.setSession(res);
           this.router.navigate(['/patient']);
-        } else {
-          this.successMsg = 'Compte médecin créé ! Diplôme vérifié par l’IA DocGuard et transmis à l’administrateur.';
-          setTimeout(() => this.switchMode('login'), 2600);
         }
         this.cdr.detectChanges();
       },
       error: err => {
-        this.busy = false;
-        this.networkError = !err?.status || err.status === 0;
-        this.errorMsg = err?.error?.message || 'Erreur lors de la création du compte.';
+        this.loading = false;
+        this.notify('error', err?.error?.message || 'Impossible de créer ce compte.');
         this.cdr.detectChanges();
       }
     });
+  }
+
+  sendForgotToken(): void {
+    const email = (this.forgotEmail || '').trim();
+    if (!email) {
+      this.notify('error', 'Entrez votre adresse e-mail.');
+      return;
+    }
+    this.loading = true;
+    this.http.post<any>(`${environment.apiUrl}/api/auth/forgot-password`, { email }).subscribe({
+      next: res => {
+        this.loading = false;
+        this.resetStage = 2;
+        if (res?.resetToken) this.resetToken = res.resetToken;
+        this.notify('success', 'Jeton généré. Définissez votre nouveau mot de passe.');
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.loading = false;
+        this.notify('error', err?.error?.message || 'Erreur lors de la demande.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  submitResetPassword(): void {
+    if (!this.resetToken.trim() || (this.resetNewPassword || '').length < 6) {
+      this.notify('error', 'Jeton et mot de passe (6+ car.) requis.');
+      return;
+    }
+    this.loading = true;
+    this.http.post<any>(`${environment.apiUrl}/api/auth/reset-password`, {
+      token: this.resetToken.trim(),
+      newPassword: this.resetNewPassword
+    }).subscribe({
+      next: () => {
+        this.loading = false;
+        this.view = 'auth';
+        this.mode = 'login';
+        this.loginForm.email = this.forgotEmail;
+        this.notify('success', 'Mot de passe mis à jour. Connectez-vous.');
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        this.loading = false;
+        this.notify('error', err?.error?.message || 'Jeton invalide ou expiré.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  checkCloudHealth(): void {
+    this.http.get(`${environment.apiUrl}/api/system-config/global`).subscribe({
+      next: () => { this.cloudOnline = true; this.cdr.detectChanges(); },
+      error: () => { this.cloudOnline = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  openServerSheet(): void {
+    this.serverInput = environment.apiUrl;
+    this.pingMessage = '';
+    this.showServerSheet = true;
+  }
+
+  useDefaultCloud(): void {
+    this.serverInput = 'https://smarthealthcare-backend-lm9a.onrender.com';
+  }
+
+  testServerPing(): void {
+    const clean = (this.serverInput || '').trim().replace(/\/+$/, '');
+    this.pingMessage = 'Test en cours...';
+    const target = /^https?:\/\//i.test(clean) ? clean : `http://${clean}:8081`;
+    this.http.get<any>(`${target}/api/system-config/global`).subscribe({
+      next: () => {
+        this.pingMessage = 'Serveur Cloud actif et synchronisé (HTTP 200 OK).';
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.pingMessage = 'Serveur injoignable ou en cours de démarrage (Render Cold Start 30s).';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  saveServerUrl(): void {
+    const clean = (this.serverInput || '').trim().replace(/\/+$/, '');
+    if (clean && typeof localStorage !== 'undefined') {
+      localStorage.setItem('sh_server_host', clean);
+      localStorage.setItem('sh_cloud_v1', '1');
+    }
+    this.showServerSheet = false;
+    this.checkCloudHealth();
+    this.notify('success', 'Serveur mis à jour : ' + environment.apiUrl);
+  }
+
+  private notify(type: 'success' | 'error' | 'info', text: string): void {
+    this.toast = { type, text };
+    setTimeout(() => { this.toast = null; this.cdr.detectChanges(); }, 4200);
   }
 }

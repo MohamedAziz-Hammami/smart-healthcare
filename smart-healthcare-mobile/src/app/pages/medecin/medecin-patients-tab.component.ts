@@ -17,7 +17,7 @@ import { environment } from '../../../environments/environment';
     </div>
 
     <div class="mpt-wrap">
-      <div class="m-subhero" style="background:linear-gradient(145deg,#0F172A 0%,#155E75 55%,#0F62FE 100%)">
+      <div class="m-subhero">
         <div>
           <span class="m-subhero-eye">SUIVI PATIENTS</span>
           <h2>Dossiers &amp; Ordonnances</h2>

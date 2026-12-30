@@ -18,7 +18,7 @@ import { environment } from '../../../environments/environment';
     </div>
 
     <div class="mmh-wrap">
-      <div class="m-subhero" style="background:linear-gradient(145deg,#0F172A 0%,#312E81 60%,#4F46E5 100%)">
+      <div class="m-subhero">
         <div>
           <span class="m-subhero-eye">COPILOTE CLINIQUE</span>
           <h2>Assistant SOAP IA &amp; Profil</h2>

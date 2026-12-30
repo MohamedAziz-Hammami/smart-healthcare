@@ -88,7 +88,7 @@ import { environment } from '../../../environments/environment';
             <svg viewBox="0 0 320 135" class="mh-svg">
               <defs>
                 <linearGradient id="mhBarGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#4F46E5" />
+                  <stop offset="0%" stop-color="#0F62FE" />
                   <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.72" />
                 </linearGradient>
                 <linearGradient id="mhAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -114,7 +114,7 @@ import { environment } from '../../../environments/environment';
 
               <!-- Smooth overlay line + dots -->
               <polyline *ngIf="trendLinePoints" [attr.points]="trendLinePoints" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
-              <circle *ngFor="let m of monthlySeries" [attr.cx]="m.x" [attr.cy]="m.y" r="3" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"></circle>
+              <circle *ngFor="let m of monthlySeries" [attr.cx]="m.x" [attr.cy]="m.y" r="3" fill="#FFFFFF" stroke="#0F62FE" stroke-width="2"></circle>
             </svg>
           </div>
 
@@ -268,8 +268,8 @@ import { environment } from '../../../environments/environment';
   `,
   styles: [`
     .mh-wrap{display:flex;flex-direction:column;gap:14px}
-    .mh-hero{position:relative;overflow:hidden;padding:20px 18px;border-radius:28px;background:linear-gradient(135deg,#3730A3 0%,#4F46E5 50%,#0EA5E9 100%);color:#fff;box-shadow:0 20px 44px -12px rgba(79,70,229,.42)}
-    .mh-hero::before{content:'';position:absolute;width:190px;height:190px;right:-40px;top:-60px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+    .mh-hero{position:relative;overflow:hidden;padding:20px 18px;border-radius:24px;background:linear-gradient(145deg,#071633 0%,#0B2B63 55%,#0F62FE 100%);color:#fff;box-shadow:0 18px 40px -14px rgba(15,98,254,.4)}
+    .mh-hero::before{content:'';position:absolute;width:190px;height:190px;right:-40px;top:-60px;border-radius:50%;background:radial-gradient(circle,rgba(14,165,233,.28),transparent 70%);pointer-events:none}
     .mh-hero-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
     .mh-eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:rgba(255,255,255,.82)}
     .mh-hero h2{margin:3px 0 3px;font-size:21.5px;font-weight:800}
@@ -285,12 +285,12 @@ import { environment } from '../../../environments/environment';
     .mh-analytics{padding:17px;display:flex;flex-direction:column;gap:14px}
     .mh-an-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
     .mh-an-title{display:flex;align-items:center;gap:10px}
-    .mh-an-ic{width:38px;height:38px;border-radius:12px;background:#EEF2FF;color:#4F46E5;display:flex;align-items:center;justify-content:center}
+    .mh-an-ic{width:38px;height:38px;border-radius:12px;background:#EDF5FF;color:#0F62FE;display:flex;align-items:center;justify-content:center}
     .mh-an-title h3{margin:0;font-size:15.5px;font-weight:800}
     .mh-an-title span{font-size:11.5px;color:var(--sh-text-muted)}
     .mh-an-seg{display:flex;background:#F1F5F9;border-radius:12px;padding:3px}
     .mh-an-seg button{border:none;padding:6px 12px;border-radius:9px;background:transparent;font-size:12px;font-weight:700;color:#64748B;cursor:pointer}
-    .mh-an-seg button.active{background:#FFFFFF;color:#4F46E5;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+    .mh-an-seg button.active{background:#FFFFFF;color:#0F62FE;box-shadow:0 2px 8px rgba(15,23,42,.08)}
 
     .mh-chart-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
     .mh-cs-item{padding:9px 10px;border-radius:13px;background:#F8FAFC}
@@ -315,8 +315,8 @@ import { environment } from '../../../environments/environment';
     .mh-leg-bar div{height:100%;border-radius:999px}
 
     .mh-slide{padding:16px;border-radius:22px;color:#fff;display:flex;flex-direction:column;gap:5px;cursor:pointer;box-shadow:0 14px 28px -10px rgba(79,70,229,.3)}
-    .mh-sl-1{background:linear-gradient(135deg,#4F46E5,#0EA5E9)}
-    .mh-sl-2{background:linear-gradient(135deg,#0D9488,#10B981)}
+    .mh-sl-1{background:linear-gradient(135deg,#0043CE,#0F62FE)}
+    .mh-sl-2{background:linear-gradient(135deg,#0F766E,#0D9488)}
     .mh-sl-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.88)}
     .mh-slide strong{font-size:15px;font-weight:800}
     .mh-slide p{margin:0;font-size:12px;line-height:1.4;color:rgba(255,255,255,.9)}
@@ -324,14 +324,14 @@ import { environment } from '../../../environments/environment';
     .mh-sec-head{display:flex;justify-content:space-between;align-items:center}
     .mh-sec-head h3{margin:0;font-size:16.5px;font-weight:800}
     .mh-sec-head span{font-size:12px;color:var(--sh-text-muted);font-weight:700}
-    .mh-chip{border:none;background:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sh-text-secondary);white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.05)}
-    .mh-chip.active{background:#4F46E5;color:#fff;box-shadow:0 6px 14px rgba(79,70,229,.28)}
+    .mh-chip{border:1px solid #E2E8F0;background:#fff;padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sh-text-secondary);white-space:nowrap;cursor:pointer}
+    .mh-chip.active{border-color:#0F62FE;background:#0F62FE;color:#fff;box-shadow:0 6px 14px rgba(15,98,254,.24)}
     .mh-empty{padding:32px;text-align:center;color:var(--sh-text-muted);display:flex;flex-direction:column;align-items:center;gap:6px}
     .mh-list{display:flex;flex-direction:column;gap:11px}
     .mh-rdv-card{padding:15px;display:flex;flex-direction:column;gap:10px}
     .mh-rdv-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
     .mh-pat-wrap{display:flex;align-items:center;gap:10px;min-width:0}
-    .mh-pat-av{width:40px;height:40px;border-radius:13px;background:#EEF2FF;color:#4F46E5;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .mh-pat-av{width:40px;height:40px;border-radius:13px;background:#EDF5FF;color:#0F62FE;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
     .mh-pat-wrap strong{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mh-pat-wrap span{font-size:12px;color:var(--sh-text-muted)}
     .mh-motif{margin:0;font-size:12.5px;color:var(--sh-text-secondary)}

@@ -21,7 +21,7 @@ import { environment } from '../../../environments/environment';
     <div class="phh-wrap">
       <!-- HUB MENU -->
       <ng-container *ngIf="section === 'menu'">
-        <div class="m-subhero" style="background:linear-gradient(145deg,#071633 0%,#0F766E 60%,#0F62FE 100%)">
+        <div class="m-subhero">
           <div>
             <span class="m-subhero-eye">ESPACE SANTÉ &amp; IA</span>
             <h2>Dossier, Passeport &amp; QR</h2>

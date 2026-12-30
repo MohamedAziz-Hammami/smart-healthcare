@@ -253,11 +253,11 @@ import { environment } from '../../../environments/environment';
   styles: [`
     .ph-wrap{display:flex;flex-direction:column;gap:15px}
     .ph-hero{
-      position:relative;overflow:hidden;padding:20px 18px;border-radius:28px;color:#fff;
-      background:linear-gradient(135deg,#4338CA 0%,#4F46E5 50%,#0EA5E9 100%);
-      box-shadow:0 20px 44px -12px rgba(79,70,229,.42);
+      position:relative;overflow:hidden;padding:20px 18px;border-radius:24px;color:#fff;
+      background:linear-gradient(145deg,#071633 0%,#0B2B63 55%,#0F62FE 100%);
+      box-shadow:0 18px 40px -14px rgba(15,98,254,.4);
     }
-    .ph-hero::before{content:'';position:absolute;width:190px;height:190px;right:-40px;top:-60px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+    .ph-hero::before{content:'';position:absolute;width:190px;height:190px;right:-40px;top:-60px;border-radius:50%;background:radial-gradient(circle,rgba(14,165,233,.28),transparent 70%);pointer-events:none}
     .ph-hero-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px}
     .ph-eyebrow{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:rgba(255,255,255,.82)}
     .ph-hero h2{margin:4px 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em}
@@ -276,10 +276,10 @@ import { environment } from '../../../environments/environment';
     .ph-qbtn:active{transform:scale(.95)}
 
     .ph-slide{padding:16px;border-radius:22px;color:#fff;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:0 14px 28px -10px rgba(79,70,229,.28);position:relative;overflow:hidden}
-    .ph-sl-1{background:linear-gradient(135deg,#0D9488,#10B981)}
-    .ph-sl-2{background:linear-gradient(135deg,#4F46E5,#0EA5E9)}
-    .ph-sl-3{background:linear-gradient(135deg,#6D28D9,#EC4899)}
-    .ph-sl-4{background:linear-gradient(135deg,#D97706,#F59E0B)}
+    .ph-sl-1{background:linear-gradient(135deg,#0F766E,#0D9488)}
+    .ph-sl-2{background:linear-gradient(135deg,#0043CE,#0F62FE)}
+    .ph-sl-3{background:linear-gradient(135deg,#0F172A,#1E293B)}
+    .ph-sl-4{background:linear-gradient(135deg,#B45309,#D97706)}
     .ph-sl-top{display:flex;align-items:center;justify-content:space-between;opacity:.92}
     .ph-sl-tag{font-size:10px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.85)}
     .ph-slide strong{font-size:15.5px;font-weight:800}
@@ -307,7 +307,7 @@ import { environment } from '../../../environments/environment';
     .ph-search{display:flex;align-items:center;gap:9px;padding:0 15px;height:46px;border-radius:16px;background:#fff;border:1.5px solid rgba(15,23,42,.08);color:var(--sh-text-muted);box-shadow:var(--sh-shadow-sm)}
     .ph-search input{border:none;outline:none;flex:1;font-size:14px;background:transparent}
     .ph-chip{border:none;background:#fff;color:var(--sh-text-secondary);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.05)}
-    .ph-chip.active{background:#4F46E5;color:#fff;box-shadow:0 6px 14px rgba(79,70,229,.3)}
+    .ph-chip.active{background:#0F62FE;color:#fff;box-shadow:0 6px 14px rgba(15,98,254,.28)}
     .ph-doc-list{display:flex;flex-direction:column;gap:10px}
     .ph-doc-card{padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer}
     .ph-doc-av{width:50px;height:50px;border-radius:16px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 8px 18px -6px rgba(15,23,42,.3)}
