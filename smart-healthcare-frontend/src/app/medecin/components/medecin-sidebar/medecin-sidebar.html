@@ -40,6 +40,12 @@
     <span>Dossiers Patients</span>
   </div>
 
+  <div class="hc-nav-item" [class.active]="activeSection === 'dossiers-livres'" (click)="navigate('dossiers-livres')">
+    <app-icon name="inbox" [size]="18"></app-icon>
+    <span>Dossiers Livrés</span>
+    <span class="hc-nav-badge hc-nav-badge-warn" *ngIf="deliveredUnreadCount > 0">{{ deliveredUnreadCount > 99 ? '99+' : deliveredUnreadCount }}</span>
+  </div>
+
   <div class="hc-nav-item" [class.active]="activeSection === 'messagerie'" (click)="navigate('messagerie')">
     <app-icon name="message-square" [size]="18"></app-icon>
     <span>Messagerie</span>

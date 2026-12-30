@@ -71,10 +71,10 @@ import { environment } from '../../../environments/environment';
           <strong>Renouvel.</strong>
           <span>{{ pendingRenewalsCount }} en cours</span>
         </button>
-        <button type="button" class="m-card mh-act-tile" (click)="openTab.emit('more')">
-          <div class="mh-act-ic slate"><app-icon name="brain-circuit" [size]="18"></app-icon></div>
-          <strong>SOAP IA</strong>
-          <span>Assistant</span>
+        <button type="button" class="m-card mh-act-tile" (click)="openPatientsTab.emit({ sub: 'livres' })">
+          <div class="mh-act-ic slate"><app-icon name="inbox" [size]="18"></app-icon></div>
+          <strong>Livrés</strong>
+          <span>Confrères</span>
         </button>
       </div>
 

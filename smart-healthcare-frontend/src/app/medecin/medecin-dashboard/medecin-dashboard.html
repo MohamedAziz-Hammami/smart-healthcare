@@ -14,6 +14,7 @@
       [unreadChatCount]="unreadChatCount"
       [pendingRdvCount]="pendingRdvCount"
       [pendingRequestCount]="pendingRequestCount"
+      [deliveredUnreadCount]="deliveredUnreadCount"
       [isOpen]="mobileSidebarOpen"
       (closeDrawer)="mobileSidebarOpen = false"
       (sectionChange)="onSectionChange($event)">
@@ -45,6 +46,13 @@
           (navigateTo)="onNavigateTo($event)"
           (aiAutoOpenHandled)="clearDossierAiData()">
         </app-dossiers>
+      </div>
+
+      <div *ngIf="currentSection === 'dossiers-livres'" class="hc-page-enter">
+        <app-dossiers-livres
+          (navigateTo)="onNavigateTo($event)"
+          (unreadCountChange)="deliveredUnreadCount = $event">
+        </app-dossiers-livres>
       </div>
 
       <div *ngIf="currentSection === 'messagerie'" class="hc-page-enter">

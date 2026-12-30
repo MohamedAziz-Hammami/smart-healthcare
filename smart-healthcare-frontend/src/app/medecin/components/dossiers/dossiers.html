@@ -215,29 +215,31 @@
 
       <!-- HERO -->
       <div class="detail-hero">
-        <div class="dh-avatar">{{ getInitial(selectedPatient.patientNom) }}</div>
+        <div class="dh-top-row">
+          <div class="dh-identity">
+            <div class="dh-avatar">{{ getInitial(selectedPatient.patientNom) }}</div>
 
-        <div class="dh-info">
-          <div class="dh-name">{{ selectedPatient.patientNom }}</div>
-          <div class="dh-meta">
-            <span>{{ selectedPatient.rdvs.length }} rendez-vous</span>
-            <span class="dh-sep">·</span>
-            <span>Dernier : {{ formatDate(getLastRdv(selectedPatient.rdvs)) }}</span>
-            <span class="dh-sep">·</span>
-            <span class="dh-recency"
-                  [class.recent]="getRecency(selectedPatient.rdvs) === 'recent'"
-                  [class.medium]="getRecency(selectedPatient.rdvs) === 'medium'"
-                  [class.old]="getRecency(selectedPatient.rdvs) === 'old'">
-              <span class="dh-recency-dot"></span>
-              {{
-                getRecency(selectedPatient.rdvs) === 'recent' ? 'Récent' :
-                getRecency(selectedPatient.rdvs) === 'medium' ? '1 mois+' : 'Inactif'
-              }}
-            </span>
+            <div class="dh-info">
+              <div class="dh-name">{{ selectedPatient.patientNom }}</div>
+              <div class="dh-meta">
+                <span>{{ selectedPatient.rdvs.length }} rendez-vous</span>
+                <span class="dh-sep">·</span>
+                <span>Dernier : {{ formatDate(getLastRdv(selectedPatient.rdvs)) }}</span>
+                <span class="dh-sep">·</span>
+                <span class="dh-recency"
+                      [class.recent]="getRecency(selectedPatient.rdvs) === 'recent'"
+                      [class.medium]="getRecency(selectedPatient.rdvs) === 'medium'"
+                      [class.old]="getRecency(selectedPatient.rdvs) === 'old'">
+                  <span class="dh-recency-dot"></span>
+                  {{
+                    getRecency(selectedPatient.rdvs) === 'recent' ? 'Récent' :
+                    getRecency(selectedPatient.rdvs) === 'medium' ? '1 mois+' : 'Inactif'
+                  }}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div class="dh-actions">
           <div class="dh-stats">
             <div class="dhs">
               <span class="dhs-val">{{ countByStatut(selectedPatient.rdvs, 'CONFIRME') }}</span>
@@ -252,15 +254,25 @@
               <span class="dhs-lbl">Ordonnances</span>
             </div>
           </div>
-          <button class="btn-voir-presc" (click)="openMessagingWithPatient(selectedPatient)">
-            <app-icon name="message-square" [size]="15" />
-            <span>Message</span>
-          </button>
-          <button class="btn-voir-presc" (click)="openVideoCallWithPatient(selectedPatient)">
-            <app-icon name="video" [size]="15" />
-            <span>Appel vidéo</span>
-          </button>
-          <button class="btn-voir-presc" (click)="goToPrescriptions(selectedPatient)">
+        </div>
+
+        <div class="dh-toolbar">
+          <div class="dh-toolbar-left">
+            <button type="button" class="dh-action-btn" (click)="openMessagingWithPatient(selectedPatient)">
+              <app-icon name="message-square" [size]="15" />
+              <span>Message</span>
+            </button>
+            <button type="button" class="dh-action-btn" (click)="openVideoCallWithPatient(selectedPatient)">
+              <app-icon name="video" [size]="15" />
+              <span>Appel vidéo</span>
+            </button>
+            <button type="button" class="dh-action-btn dh-action-deliver" (click)="openDeliverModal()">
+              <app-icon name="share-2" [size]="15" />
+              <span>Livrer à un confrère</span>
+            </button>
+          </div>
+
+          <button type="button" class="dh-action-btn dh-action-primary" (click)="goToPrescriptions(selectedPatient)">
             <app-icon name="clipboard-list" [size]="15" />
             <span>Voir prescriptions</span>
             <app-icon name="arrow-right" [size]="14" />
@@ -286,18 +298,32 @@
       <!-- DOSSIER MÉDICAL -->
       <div class="section-card">
         <div class="section-head">
-          <h3>
-            <app-icon name="folder-heart" [size]="18" />
-            <span>Informations Médicales</span>
-          </h3>
-          <span class="readonly-tag">
-            <app-icon name="eye" [size]="13" />
-            <span>Lecture seule</span>
-          </span>
+          <div class="section-title-col">
+            <h3>
+              <app-icon name="folder-heart" [size]="18" />
+              <span>Informations Médicales</span>
+            </h3>
+            <span class="updated-by-note" *ngIf="patientDossier?.lastUpdatedByNom">
+              Mis à jour par {{ patientDossier.lastUpdatedByNom }}
+            </span>
+          </div>
+          <div class="section-head-btns">
+            <button type="button" class="btn-edit-dossier" *ngIf="!editingDossier && patientDossier !== undefined" (click)="startEditDossier()">
+              <app-icon name="edit" [size]="14" />
+              <span>{{ patientDossier ? 'Modifier dossier' : 'Renseigner le dossier' }}</span>
+            </button>
+            <ng-container *ngIf="editingDossier">
+              <button type="button" class="btn-edit-cancel" (click)="cancelEditDossier()" [disabled]="savingDossier">Annuler</button>
+              <button type="button" class="btn-edit-save" (click)="savePatientDossier()" [disabled]="savingDossier">
+                <app-icon name="save" [size]="14" />
+                <span>{{ savingDossier ? 'Enregistrement...' : 'Enregistrer' }}</span>
+              </button>
+            </ng-container>
+          </div>
         </div>
 
-        <div class="med-grid" *ngIf="patientDossier">
-          <div class="med-field">
+        <div class="med-grid" *ngIf="patientDossier && !editingDossier">
+          <div class="med-field mf-blood">
             <div class="mf-label">
               <app-icon name="droplet" [size]="14" />
               <span>Groupe sanguin</span>
@@ -306,7 +332,7 @@
               {{ patientDossier.groupeSanguin || 'Non renseigné' }}
             </div>
           </div>
-          <div class="med-field">
+          <div class="med-field mf-allergy" [class.has-alert]="!!patientDossier.allergies">
             <div class="mf-label">
               <app-icon name="alert-triangle" [size]="14" />
               <span>Allergies</span>
@@ -315,7 +341,7 @@
               {{ patientDossier.allergies || 'Aucune renseignée' }}
             </div>
           </div>
-          <div class="med-field">
+          <div class="med-field mf-history">
             <div class="mf-label">
               <app-icon name="clipboard-list" [size]="14" />
               <span>Antécédents</span>
@@ -324,13 +350,53 @@
               {{ patientDossier.antecedents || 'Aucun renseigné' }}
             </div>
           </div>
-          <div class="med-field">
+          <div class="med-field mf-rx">
             <div class="mf-label">
               <app-icon name="pill" [size]="14" />
               <span>Traitement actuel</span>
             </div>
             <div class="mf-value" [class.empty]="!patientDossier.traitementActuel">
               {{ patientDossier.traitementActuel || 'Aucun en cours' }}
+            </div>
+          </div>
+          <div class="med-field med-field-wide mf-notes">
+            <div class="mf-label">
+              <app-icon name="file-text" [size]="14" />
+              <span>Autres informations &amp; observations</span>
+            </div>
+            <div class="mf-value" [class.empty]="!patientDossier.autresInformations">
+              {{ patientDossier.autresInformations || 'Aucune observation complémentaire' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="dossier-edit-form" *ngIf="editingDossier">
+          <div class="def-grid">
+            <div class="def-field">
+              <label>Groupe sanguin</label>
+              <select [(ngModel)]="dossierEditForm.groupeSanguin">
+                <option value="">Non précisé</option>
+                <option value="O+">O+</option><option value="O-">O-</option>
+                <option value="A+">A+</option><option value="A-">A-</option>
+                <option value="B+">B+</option><option value="B-">B-</option>
+                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+              </select>
+            </div>
+            <div class="def-field">
+              <label>Allergies connues</label>
+              <input type="text" [(ngModel)]="dossierEditForm.allergies" placeholder="Ex : Pénicilline, Arachides, AINS..." />
+            </div>
+            <div class="def-field">
+              <label>Antécédents médicaux</label>
+              <input type="text" [(ngModel)]="dossierEditForm.antecedents" placeholder="Ex : Diabète type 2, HTA, Asthme..." />
+            </div>
+            <div class="def-field">
+              <label>Traitement actuel</label>
+              <input type="text" [(ngModel)]="dossierEditForm.traitementActuel" placeholder="Ex : Metformine 500mg, Amlodipine 5mg..." />
+            </div>
+            <div class="def-field def-wide">
+              <label>Autres informations cliniques</label>
+              <textarea rows="3" [(ngModel)]="dossierEditForm.autresInformations" placeholder="Examens biologiques, constantes vitales, facteurs de risque, commentaires libres..."></textarea>
             </div>
           </div>
         </div>
@@ -342,12 +408,94 @@
           <p>Chargement du dossier médical...</p>
         </div>
 
-        <div class="med-no-data" *ngIf="patientDossier === null">
+        <div class="med-no-data" *ngIf="patientDossier === null && !editingDossier">
           <div class="med-no-data-icon">
             <app-icon name="clipboard-list" [size]="24" />
           </div>
-          <p>Le patient n'a pas encore complété son dossier médical.</p>
+          <p>Aucun dossier médical enregistré pour ce patient. Cliquez sur « Renseigner le dossier » pour l'initialiser.</p>
         </div>
+      </div>
+
+      <!-- IMAGERIE MÉDICALE & SCANNERS -->
+      <div class="section-card scans-section-card">
+        <div class="section-head">
+          <h3>
+            <app-icon name="image" [size]="18" />
+            <span>Imagerie Médicale &amp; Scanners</span>
+            <span class="scans-count-pill">{{ patientDossier?.imagesMedicales?.length || 0 }}</span>
+          </h3>
+          <button type="button" class="btn-add-scan" (click)="toggleScanUpload()">
+            <app-icon [name]="scanUploadOpen ? 'x' : 'upload'" [size]="14" />
+            <span>{{ scanUploadOpen ? 'Fermer' : 'Ajouter un scanner / cliché' }}</span>
+          </button>
+        </div>
+
+        <div class="scan-upload-panel" *ngIf="scanUploadOpen">
+          <div class="sup-grid">
+            <div class="def-field">
+              <label>Type d'examen</label>
+              <select [(ngModel)]="scanForm.typeExamen">
+                <option *ngFor="let t of scanTypes" [value]="t">{{ t }}</option>
+              </select>
+            </div>
+            <div class="def-field">
+              <label>Titre du document</label>
+              <input type="text" [(ngModel)]="scanForm.titre" placeholder="Ex : Scanner thoracique, IRM genou..." />
+            </div>
+            <div class="def-field def-wide">
+              <label>Compte rendu / notes brèves (optionnel)</label>
+              <input type="text" [(ngModel)]="scanForm.notes" placeholder="Ex : Pas d'anomalie pleuro-parenchymateuse..." />
+            </div>
+          </div>
+
+          <div class="sup-file-bar">
+            <label class="sup-file-picker">
+              <app-icon name="paperclip" [size]="15" />
+              <span>{{ scanForm.fileName || 'Choisir une image (PNG, JPG) ou un PDF médical...' }}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden (change)="onScanFileSelected($event)" />
+            </label>
+            <button type="button" class="btn-edit-save" (click)="uploadMedicalScan()" [disabled]="!scanForm.file || scanUploading">
+              <app-icon name="upload" [size]="14" />
+              <span>{{ scanUploading ? 'Téléversement...' : 'Importer au dossier' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="scans-grid" *ngIf="patientDossier?.imagesMedicales?.length; else emptyScansTpl">
+          <div class="scan-card" *ngFor="let img of patientDossier.imagesMedicales" (click)="openScanLightbox(img)">
+            <div class="scan-thumb" *ngIf="!isPdfScan(img)">
+              <img [src]="getScanUrl(img.url)" [alt]="img.titre" />
+              <span class="scan-zoom-chip">
+                <app-icon name="maximize-2" [size]="12" />
+                <span>Agrandir</span>
+              </span>
+            </div>
+            <div class="scan-thumb scan-thumb-pdf" *ngIf="isPdfScan(img)">
+              <app-icon name="file-text" [size]="32" />
+              <span>Document PDF</span>
+            </div>
+            <div class="scan-body">
+              <div class="scan-top-row">
+                <span class="scan-type-badge">{{ img.typeExamen || 'Scanner' }}</span>
+                <button type="button" class="scan-del-btn" (click)="deleteMedicalScan(img.id, $event)" title="Supprimer">
+                  <app-icon name="trash" [size]="13" />
+                </button>
+              </div>
+              <strong class="scan-title">{{ img.titre }}</strong>
+              <p class="scan-notes" *ngIf="img.notes">{{ img.notes }}</p>
+              <div class="scan-footer-meta">
+                <span>{{ img.uploadedByNom || 'Praticien' }}</span>
+                <span>{{ formatDate(img.uploadedAt) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-template #emptyScansTpl>
+          <div class="scans-empty">
+            <app-icon name="image" [size]="24" />
+            <span>Aucun scanner, radio ou examen d'imagerie importé pour ce patient.</span>
+          </div>
+        </ng-template>
       </div>
 
       <!-- 1-CLICK CLINICAL SOAP NOTE & SAFETY COPILOT -->
@@ -914,4 +1062,183 @@
       </button>
     </div>
   </div>
+</div>
+
+<!-- LIVRER DOSSIER À UN CONFRÈRE MODAL -->
+<div class="modal-overlay" *ngIf="showDeliverModal" (click)="closeDeliverModal()">
+  <div class="modal-box deliver-modal-box" (click)="$event.stopPropagation()">
+    <div *ngIf="deliverSuccess" class="success-state">
+      <div class="success-icon-wrap">
+        <app-icon name="check-circle" [size]="36" />
+      </div>
+      <h3>Dossier livré au confrère !</h3>
+      <p>Le dossier de {{ selectedPatient?.patientNom }}, ses clichés et vos notes cliniques ont été transmis avec succès.</p>
+    </div>
+
+    <ng-container *ngIf="!deliverSuccess">
+      <div class="modal-header deliver-modal-head">
+        <div class="deliver-head-left">
+          <div class="deliver-icon-badge">
+            <app-icon name="share-2" [size]="20" />
+          </div>
+          <div class="modal-title-block">
+            <h2>Livrer le dossier à un confrère</h2>
+            <div class="deliver-patient-pills">
+              <span class="dp-chip">
+                <app-icon name="user" [size]="12" />
+                <strong>{{ selectedPatient?.patientNom }}</strong>
+              </span>
+              <span class="dp-chip dp-chip-blue">
+                <app-icon name="image" [size]="12" />
+                <span>{{ patientDossier?.imagesMedicales?.length || 0 }} cliché(s) inclus</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeDeliverModal()" aria-label="Fermer">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-body deliver-modal-body">
+        <div class="form-section">
+          <div class="form-label"><span class="form-num">1</span>Médecin destinataire</div>
+          <div class="deliver-search-wrap">
+            <app-icon name="search" [size]="15" />
+            <input type="text" [(ngModel)]="deliverSearch" placeholder="Rechercher un confrère par nom ou spécialité..." />
+            <button type="button" class="deliver-clear-btn" *ngIf="deliverSearch" (click)="deliverSearch = ''">
+              <app-icon name="x" [size]="13" />
+            </button>
+          </div>
+          <div class="colleague-picker" *ngIf="filteredColleagues().length > 0; else noColleagueTpl">
+            <button type="button"
+                    class="colleague-option"
+                    *ngFor="let c of filteredColleagues()"
+                    [class.selected]="deliverForm.toMedecinId === (c.id || c._id)"
+                    (click)="deliverForm.toMedecinId = (c.id || c._id)">
+              <span class="co-avatar">{{ getInitial(c.nom) }}</span>
+              <span class="co-meta">
+                <strong>Dr. {{ c.nom }}</strong>
+                <small>{{ c.specialite || 'Médecine Générale' }}</small>
+              </span>
+              <span class="co-check">
+                <app-icon [name]="deliverForm.toMedecinId === (c.id || c._id) ? 'check-circle' : 'chevron-right'" [size]="16" />
+              </span>
+            </button>
+          </div>
+          <ng-template #noColleagueTpl>
+            <div class="colleague-empty">Aucun confrère correspondant à « {{ deliverSearch }} ».</div>
+          </ng-template>
+        </div>
+
+        <div class="form-section">
+          <div class="form-label"><span class="form-num">2</span>Degré de priorité</div>
+          <div class="urgency-cards">
+            <button type="button" class="urg-card u-std" [class.active]="deliverForm.urgence === 'STANDARD'" (click)="deliverForm.urgence = 'STANDARD'">
+              <div class="urg-top">
+                <span class="urg-dot"></span>
+                <strong>Standard</strong>
+              </div>
+              <small>Avis sous 48h</small>
+            </button>
+            <button type="button" class="urg-card u-prio" [class.active]="deliverForm.urgence === 'PRIORITAIRE'" (click)="deliverForm.urgence = 'PRIORITAIRE'">
+              <div class="urg-top">
+                <span class="urg-dot"></span>
+                <strong>Prioritaire</strong>
+              </div>
+              <small>Suivi sous 24h</small>
+            </button>
+            <button type="button" class="urg-card u-urg" [class.active]="deliverForm.urgence === 'URGENT'" (click)="deliverForm.urgence = 'URGENT'">
+              <div class="urg-top">
+                <span class="urg-dot"></span>
+                <strong>Urgent</strong>
+              </div>
+              <small>Avis immédiat</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-label"><span class="form-num">3</span>Motif du transfert / orientation</div>
+          <div class="motif-chips">
+            <button type="button" class="motif-chip"
+                    *ngFor="let mp of motifPresets"
+                    [class.active]="deliverForm.motifTransfert === mp"
+                    (click)="deliverForm.motifTransfert = mp">
+              {{ mp }}
+            </button>
+          </div>
+          <input type="text" class="med-input-name" [(ngModel)]="deliverForm.motifTransfert"
+                 placeholder="Ou précisez le motif : Avis cardiologique, prise en charge post-scanner..." />
+        </div>
+
+        <div class="form-section">
+          <div class="form-label"><span class="form-num">4</span>Notes cliniques de transmission</div>
+          <textarea class="notes-area deliver-notes" rows="4" [(ngModel)]="deliverForm.notesCliniques"
+                    placeholder="Synthèse clinique, antécédents majeurs, constatations d'examen, examens demandés au confrère..."></textarea>
+        </div>
+
+        <div class="deliver-sign-preview">
+          <div class="dsp-left">
+            <span class="dsp-kicker">CACHET &amp; SIGNATURE JOINTS AU DOSSIER</span>
+            <strong>Dr. {{ medecinNom }}</strong>
+          </div>
+          <div class="dsp-right" *ngIf="medecinSignature; else noDeliverSigTpl">
+            <img [src]="medecinSignature" alt="Signature" class="dsp-img" />
+          </div>
+          <ng-template #noDeliverSigTpl>
+            <span class="dsp-missing">Aucune signature enregistrée (ajoutez-la dans Mon Profil)</span>
+          </ng-template>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="closeDeliverModal()">Annuler</button>
+        <button type="button" class="btn-submit" (click)="submitDeliverDossier()" [disabled]="deliveringDossier || !deliverForm.toMedecinId || !deliverForm.notesCliniques.trim()">
+          <app-icon name="send" [size]="15" />
+          <span>{{ deliveringDossier ? 'Transmission...' : 'Livrer le dossier' }}</span>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<!-- MEDICAL SCAN LIGHTBOX -->
+<div class="modal-overlay" *ngIf="lightboxImage" (click)="closeScanLightbox()">
+  <div class="lightbox-box" (click)="$event.stopPropagation()">
+    <div class="lightbox-head">
+      <div>
+        <span class="scan-type-badge">{{ lightboxImage.typeExamen || 'Scanner' }}</span>
+        <h3>{{ lightboxImage.titre }}</h3>
+        <p *ngIf="lightboxImage.notes">{{ lightboxImage.notes }}</p>
+      </div>
+      <div class="lightbox-actions">
+        <a [href]="getScanUrl(lightboxImage.url)" [download]="lightboxImage.titre" target="_blank" class="btn-edit-dossier">
+          <app-icon name="download" [size]="14" />
+          <span>Ouvrir / Télécharger</span>
+        </a>
+        <button class="btn-close" (click)="closeScanLightbox()" aria-label="Fermer">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+    </div>
+    <div class="lightbox-body">
+      <img *ngIf="!isPdfScan(lightboxImage)" [src]="getScanUrl(lightboxImage.url)" [alt]="lightboxImage.titre" />
+      <div class="lightbox-pdf-card" *ngIf="isPdfScan(lightboxImage)">
+        <app-icon name="file-text" [size]="48" />
+        <h4>{{ lightboxImage.titre }}</h4>
+        <p>{{ lightboxImage.notes || 'Document médical PDF joint au dossier du patient.' }}</p>
+        <a [href]="getScanUrl(lightboxImage.url)" target="_blank" rel="noopener" class="btn-edit-save">
+          <app-icon name="download" [size]="15" />
+          <span>Ouvrir le document PDF</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="dossier-toast" *ngIf="dossierToast" [class.error]="dossierToast.type === 'error'">
+  <app-icon [name]="dossierToast.type === 'success' ? 'check-circle' : 'alert-circle'" [size]="16" />
+  <span>{{ dossierToast.message }}</span>
 </div>

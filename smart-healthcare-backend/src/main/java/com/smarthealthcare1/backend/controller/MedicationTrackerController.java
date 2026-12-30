@@ -415,6 +415,7 @@ public class MedicationTrackerController {
         renewed.setPosologie(orig.getPosologie());
         renewed.setDuree(orig.getDuree());
         renewed.setNotes(orig.getNotes());
+        renewed.setMedecinSignature(orig.getMedecinSignature());
         LocalDate today = LocalDate.now();
         renewed.setDate(today.toString());
         int durDays = MedicationScheduleParser.parseDurationDays(orig.getDuree());

@@ -61,7 +61,9 @@ import { environment } from '../../../environments/environment';
         </app-medecin-planning-tab>
 
         <app-medecin-patients-tab *ngIf="tab === 'patients'"
-          [medecinId]="medecinId" [userNom]="userNom" [intent]="patientIntent">
+          [medecinId]="medecinId" [userNom]="userNom" [intent]="patientIntent"
+          (chatColleague)="onChatPatient($event)"
+          (deliveredUnreadChange)="deliveredUnread = $event">
         </app-medecin-patients-tab>
 
         <app-mobile-messaging *ngIf="tab === 'messages'"
@@ -86,7 +88,12 @@ import { environment } from '../../../environments/environment';
           <span>Planning</span>
         </button>
         <button type="button" [class.active]="tab === 'patients'" (click)="tab = 'patients'">
-          <div class="ms-tab-pill"><app-icon name="users" [size]="19"></app-icon></div>
+          <div class="ms-tab-pill">
+            <div class="ms-tab-ic-wrap">
+              <app-icon name="users" [size]="19"></app-icon>
+              <span class="ms-badge" *ngIf="deliveredUnread > 0">{{ deliveredUnread }}</span>
+            </div>
+          </div>
           <span>Patients</span>
         </button>
         <button type="button" [class.active]="tab === 'messages'" (click)="tab = 'messages'">
@@ -167,6 +174,7 @@ export class MedecinShellPage implements OnInit, OnDestroy {
   notifications: any[] = [];
   unreadNotifs = 0;
   unreadChat = 0;
+  deliveredUnread = 0;
   showNotifs = false;
   preselectPartnerId: string | null = null;
   patientIntent: any = null;
@@ -193,11 +201,15 @@ export class MedecinShellPage implements OnInit, OnDestroy {
     this.rt.ensureConnected(this.medecinId);
     this.loadNotifications();
     this.loadUnreadChat();
+    this.loadDeliveredUnread();
 
     this.sub = this.rt.inboxEvents$.subscribe(ev => {
       if (ev.event === 'ACCOUNT_BANNED') this.logout();
       else if (ev.event === 'INBOX_UPDATE') this.loadUnreadChat();
-      else if (ev.event === 'RENEWAL_REQUEST') {
+      else if (ev.event === 'DOSSIER_LIVRE') {
+        this.loadDeliveredUnread();
+        this.loadNotifications();
+      } else if (ev.event === 'RENEWAL_REQUEST') {
         this.renewalAlert = `${ev.patientNom || 'Un patient'} demande un renouvellement d'ordonnance.`;
         this.loadNotifications();
         setTimeout(() => { this.renewalAlert = ''; this.cdr.detectChanges(); }, 6000);
@@ -226,6 +238,17 @@ export class MedecinShellPage implements OnInit, OnDestroy {
           const unread = c.patientId === this.medecinId ? (c.unreadForPatient || 0) : (c.unreadForMedecin || 0);
           return acc + unread;
         }, 0);
+        this.cdr.detectChanges();
+      },
+      error: () => {}
+    });
+  }
+
+  loadDeliveredUnread(): void {
+    if (!this.medecinId) return;
+    this.http.get<any[]>(`${environment.apiUrl}/api/delivered-dossiers/received/${this.medecinId}`).subscribe({
+      next: list => {
+        this.deliveredUnread = (list || []).filter(d => !d.lu).length;
         this.cdr.detectChanges();
       },
       error: () => {}

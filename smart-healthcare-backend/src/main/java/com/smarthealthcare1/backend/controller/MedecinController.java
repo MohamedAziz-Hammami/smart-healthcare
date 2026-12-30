@@ -33,9 +33,20 @@ public class MedecinController {
         if (updates.containsKey("telephone")) user.setTelephone((String) updates.get("telephone"));
         if (updates.containsKey("adresseCabinet")) user.setAdresseCabinet((String) updates.get("adresseCabinet"));
         if (updates.containsKey("specialite")) user.setSpecialite((String) updates.get("specialite"));
-        if (updates.containsKey("anneesExperience")) {
+        if (updates.containsKey("anneesExperience") && updates.get("anneesExperience") != null) {
             user.setAnneesExperience(Integer.valueOf(updates.get("anneesExperience").toString()));
         }
+        if (updates.containsKey("signatureData")) {
+            user.setSignatureData(updates.get("signatureData") != null ? String.valueOf(updates.get("signatureData")) : null);
+        }
+        return userRepository.save(user);
+    }
+
+    @PutMapping("/{id}/signature")
+    public User updateSignature(@PathVariable String id, @RequestBody Map<String, String> payload) {
+        User user = userRepository.findById(id).orElseThrow();
+        String sig = payload != null ? payload.get("signatureData") : null;
+        user.setSignatureData(sig != null && !sig.isBlank() ? sig : null);
         return userRepository.save(user);
     }
 }

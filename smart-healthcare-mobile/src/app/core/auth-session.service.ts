@@ -17,6 +17,7 @@ export interface MobileUserSession {
   specialite?: string;
   anneesExperience?: number | string;
   adresseCabinet?: string;
+  signatureData?: string;
 }
 
 @Injectable({ providedIn: 'root' })

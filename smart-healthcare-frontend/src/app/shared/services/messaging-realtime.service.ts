@@ -13,9 +13,11 @@ export interface ChatThreadEvent {
 }
 
 export interface InboxEvent {
-  event: 'INBOX_UPDATE' | 'ACCOUNT_BANNED' | 'CALL_SIGNAL' | 'MEDICATION_REMINDER' | 'RENEWAL_REQUEST';
+  event: 'INBOX_UPDATE' | 'ACCOUNT_BANNED' | 'CALL_SIGNAL' | 'MEDICATION_REMINDER' | 'RENEWAL_REQUEST' | 'DOSSIER_LIVRE';
   conversationId?: string;
   senderNom?: string;
+  fromMedecinNom?: string;
+  dossierId?: string;
   preview?: string;
   reason?: string;
   titre?: string;

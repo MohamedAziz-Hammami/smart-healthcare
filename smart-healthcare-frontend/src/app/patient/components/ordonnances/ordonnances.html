@@ -215,8 +215,15 @@
         <div class="notes-content pre-wrap">{{ formatNotes(selectedOrdonnance.notes) }}</div>
       </div>
 
-      <div class="doc-footer" *ngIf="selectedOrdonnance.verificationCode">
-        <div class="qr-security-card">
+      <div class="doc-footer" *ngIf="selectedOrdonnance.verificationCode || selectedOrdonnance.medecinSignature">
+        <div class="ordo-hand-sign" *ngIf="selectedOrdonnance.medecinSignature">
+          <div class="ohs-meta">
+            <span class="ohs-lbl">SIGNATURE DU MÉDECIN PRESCRIPTEUR</span>
+            <strong>Dr. {{ selectedOrdonnance.medecinNom }}</strong>
+          </div>
+          <img [src]="selectedOrdonnance.medecinSignature" alt="Signature Dr. {{ selectedOrdonnance.medecinNom }}" class="ohs-img" />
+        </div>
+        <div class="qr-security-card" *ngIf="selectedOrdonnance.verificationCode">
           <div class="qr-sec-box">
             <app-qr-code [value]="getVerifyUrl(selectedOrdonnance)" [size]="108" fgColor="#172B4D" bgColor="#FFFFFF"></app-qr-code>
           </div>

@@ -1,0 +1,240 @@
+<div class="dl-root">
+  <!-- HERO HEADER -->
+  <div class="dl-hero">
+    <div>
+      <div class="dl-eyebrow">TRANSFERT INTER-CONFRÈRES</div>
+      <h1 class="dl-title">Dossiers Livrés</h1>
+      <p class="dl-sub">
+        Consultez les dossiers patients, imageries médicales et notes cliniques échangés avec vos confrères.
+      </p>
+    </div>
+
+    <div class="dl-hero-right">
+      <div class="dl-stat-chip" [class.has-unread]="unreadReceivedCount > 0">
+        <strong>{{ unreadReceivedCount }}</strong>
+        <span>Non lus</span>
+      </div>
+      <div class="dl-stat-chip">
+        <strong>{{ receivedList.length }}</strong>
+        <span>Reçus</span>
+      </div>
+      <div class="dl-stat-chip">
+        <strong>{{ sentList.length }}</strong>
+        <span>Envoyés</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="dl-toolbar">
+    <div class="dl-tabs">
+      <button type="button" class="dl-tab" [class.active]="tab === 'received'" (click)="switchTab('received')">
+        <app-icon name="inbox" [size]="15" />
+        <span>Reçus ({{ receivedList.length }})</span>
+        <span class="dl-badge" *ngIf="unreadReceivedCount > 0">{{ unreadReceivedCount }}</span>
+      </button>
+      <button type="button" class="dl-tab" [class.active]="tab === 'sent'" (click)="switchTab('sent')">
+        <app-icon name="send" [size]="15" />
+        <span>Envoyés ({{ sentList.length }})</span>
+      </button>
+    </div>
+
+    <div class="dl-search">
+      <app-icon name="search" [size]="15" />
+      <input type="text" [(ngModel)]="searchTerm" placeholder="Rechercher patient, confrère, motif..." />
+    </div>
+  </div>
+
+  <!-- SPLIT WORKSPACE -->
+  <div class="dl-grid" *ngIf="!loading; else loadingTpl">
+    <div class="dl-list-pane">
+      <div class="dl-empty-list" *ngIf="filteredList().length === 0">
+        <app-icon name="inbox" [size]="28" />
+        <p>{{ tab === 'received' ? 'Aucun dossier reçu pour le moment.' : 'Vous n\'avez encore livré aucun dossier.' }}</p>
+      </div>
+
+      <button type="button"
+              class="dl-row"
+              *ngFor="let item of filteredList()"
+              [class.active]="selectedItem?.id === item.id"
+              [class.unread]="tab === 'received' && !item.lu"
+              (click)="selectItem(item)">
+        <div class="dl-row-top">
+          <div class="dl-row-patient">
+            <span class="dl-unread-dot" *ngIf="tab === 'received' && !item.lu"></span>
+            <strong>{{ item.patientNom || 'Patient' }}</strong>
+          </div>
+          <span class="dl-urg" [ngClass]="'u-' + (item.urgence || 'STANDARD').toLowerCase()">
+            {{ urgencyLabel(item.urgence) }}
+          </span>
+        </div>
+
+        <div class="dl-row-doc">
+          {{ tab === 'received' ? 'De Dr. ' + (item.fromMedecinNom || 'Confrère') : 'À Dr. ' + (item.toMedecinNom || 'Confrère') }}
+          <span>· {{ tab === 'received' ? (item.fromMedecinSpecialite || 'Médecine') : (item.toMedecinSpecialite || 'Médecine') }}</span>
+        </div>
+
+        <div class="dl-row-motif" *ngIf="item.motifTransfert">{{ item.motifTransfert }}</div>
+
+        <div class="dl-row-foot">
+          <span>{{ formatDate(item.createdAt) }}</span>
+          <span class="dl-scan-pill" *ngIf="item.imagesMedicales?.length">
+            <app-icon name="image" [size]="11" />
+            <span>{{ item.imagesMedicales.length }}</span>
+          </span>
+        </div>
+      </button>
+    </div>
+
+    <!-- READER PANE -->
+    <div class="dl-reader" *ngIf="selectedItem; else noSelectionTpl">
+      <div class="dl-reader-hero">
+        <div>
+          <div class="dlr-badges">
+            <span class="dl-urg" [ngClass]="'u-' + (selectedItem.urgence || 'STANDARD').toLowerCase()">
+              {{ urgencyLabel(selectedItem.urgence) }}
+            </span>
+            <span class="dlr-date">{{ formatDate(selectedItem.createdAt) }}</span>
+          </div>
+          <h2>Dossier médical — {{ selectedItem.patientNom }}</h2>
+          <p class="dlr-route">
+            <strong>De :</strong> Dr. {{ selectedItem.fromMedecinNom }} ({{ selectedItem.fromMedecinSpecialite || 'Médecin' }})
+            <span>→</span>
+            <strong>À :</strong> Dr. {{ selectedItem.toMedecinNom }} ({{ selectedItem.toMedecinSpecialite || 'Médecin' }})
+          </p>
+        </div>
+
+        <button type="button" class="dlr-chat-btn" (click)="chatWithColleague(selectedItem)">
+          <app-icon name="message-square" [size]="15" />
+          <span>Discuter avec Dr. {{ tab === 'received' ? selectedItem.fromMedecinNom : selectedItem.toMedecinNom }}</span>
+        </button>
+      </div>
+
+      <!-- TRANSFER NOTES -->
+      <div class="dlr-card dlr-notes-card">
+        <div class="dlrc-head">
+          <app-icon name="file-text" [size]="16" />
+          <span>Motif &amp; Notes Cliniques de Transmission</span>
+        </div>
+        <div class="dlr-motif-tag" *ngIf="selectedItem.motifTransfert">
+          <strong>Motif :</strong> {{ selectedItem.motifTransfert }}
+        </div>
+        <p class="dlr-clinical-notes">{{ selectedItem.notesCliniques || 'Aucune note clinique jointe.' }}</p>
+      </div>
+
+      <!-- CLINICAL SUMMARY -->
+      <div class="dlr-card">
+        <div class="dlrc-head">
+          <app-icon name="folder-heart" [size]="16" />
+          <span>Synthèse du Dossier Médical</span>
+        </div>
+        <div class="dlr-med-grid">
+          <div class="dlr-field">
+            <span class="dlrf-lbl">Groupe sanguin</span>
+            <strong class="dlrf-val blood">{{ selectedItem.groupeSanguin || 'Non renseigné' }}</strong>
+          </div>
+          <div class="dlr-field">
+            <span class="dlrf-lbl">Allergies</span>
+            <strong class="dlrf-val">{{ selectedItem.allergies || 'Aucune renseignée' }}</strong>
+          </div>
+          <div class="dlr-field">
+            <span class="dlrf-lbl">Antécédents médicaux</span>
+            <strong class="dlrf-val">{{ selectedItem.antecedents || 'Aucun renseigné' }}</strong>
+          </div>
+          <div class="dlr-field">
+            <span class="dlrf-lbl">Traitement actuel</span>
+            <strong class="dlrf-val">{{ selectedItem.traitementActuel || 'Aucun en cours' }}</strong>
+          </div>
+          <div class="dlr-field dlr-field-wide" *ngIf="selectedItem.autresInformations">
+            <span class="dlrf-lbl">Autres informations cliniques</span>
+            <strong class="dlrf-val">{{ selectedItem.autresInformations }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCANS -->
+      <div class="dlr-card" *ngIf="selectedItem.imagesMedicales?.length">
+        <div class="dlrc-head">
+          <app-icon name="image" [size]="16" />
+          <span>Imagerie Médicale &amp; Scanners joints ({{ selectedItem.imagesMedicales.length }})</span>
+        </div>
+        <div class="dlr-scans-grid">
+          <div class="dlr-scan-card" *ngFor="let img of selectedItem.imagesMedicales" (click)="lightboxImage = img">
+            <div class="dlr-scan-thumb" *ngIf="!isPdfScan(img)">
+              <img [src]="getScanUrl(img.url)" [alt]="img.titre" />
+            </div>
+            <div class="dlr-scan-pdf" *ngIf="isPdfScan(img)">
+              <app-icon name="file-text" [size]="28" />
+              <span>PDF</span>
+            </div>
+            <div class="dlr-scan-meta">
+              <span class="dlr-scan-type">{{ img.typeExamen || 'Scanner' }}</span>
+              <strong>{{ img.titre }}</strong>
+              <small *ngIf="img.notes">{{ img.notes }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SENDER SIGNATURE -->
+      <div class="dlr-signature-stamp" *ngIf="selectedItem.fromMedecinSignature || selectedItem.fromMedecinNom">
+        <div>
+          <span class="dlrs-kicker">DOSSIER VALIDÉ &amp; SIGNÉ PAR LE CONFRÈRE EXPÉDITEUR</span>
+          <strong>Dr. {{ selectedItem.fromMedecinNom }}</strong>
+          <small>{{ selectedItem.fromMedecinSpecialite || 'Médecine Générale' }}</small>
+        </div>
+        <div class="dlrs-img-box" *ngIf="selectedItem.fromMedecinSignature; else noSigStamp">
+          <img [src]="selectedItem.fromMedecinSignature" alt="Signature Dr. {{ selectedItem.fromMedecinNom }}" />
+        </div>
+        <ng-template #noSigStamp>
+          <span class="dlrs-no-img">Transmis électroniquement sans image de signature</span>
+        </ng-template>
+      </div>
+    </div>
+
+    <ng-template #noSelectionTpl>
+      <div class="dl-empty-reader">
+        <app-icon name="folder-heart" [size]="36" />
+        <h3>Sélectionnez un dossier livré</h3>
+        <p>Cliquez sur une transmission à gauche pour consulter le dossier complet, les scanners et les notes de votre confrère.</p>
+      </div>
+    </ng-template>
+  </div>
+
+  <ng-template #loadingTpl>
+    <div class="dl-empty-reader">
+      <app-icon name="clock" [size]="28" />
+      <p>Chargement des dossiers livrés...</p>
+    </div>
+  </ng-template>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="dl-lightbox" *ngIf="lightboxImage" (click)="lightboxImage = null">
+  <div class="dl-lightbox-box" (click)="$event.stopPropagation()">
+    <div class="dl-lb-head">
+      <div>
+        <span class="dlr-scan-type">{{ lightboxImage.typeExamen || 'Scanner' }}</span>
+        <h3>{{ lightboxImage.titre }}</h3>
+        <p *ngIf="lightboxImage.notes">{{ lightboxImage.notes }}</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a [href]="getScanUrl(lightboxImage.url)" [download]="lightboxImage.titre" target="_blank" class="dlr-chat-btn" style="background:#eff6ff;color:#1565c0;border-color:#bfdbfe;">
+          <app-icon name="download" [size]="14" />
+          <span>Ouvrir</span>
+        </a>
+        <button type="button" class="dl-lb-close" (click)="lightboxImage = null">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+    </div>
+    <div class="dl-lb-body">
+      <img *ngIf="!isPdfScan(lightboxImage)" [src]="getScanUrl(lightboxImage.url)" [alt]="lightboxImage.titre" />
+      <div *ngIf="isPdfScan(lightboxImage)" class="dl-lb-pdf">
+        <app-icon name="file-text" [size]="42" />
+        <h4>{{ lightboxImage.titre }}</h4>
+        <a [href]="getScanUrl(lightboxImage.url)" target="_blank" rel="noopener" class="dlr-chat-btn" style="background:#1565c0;color:#fff;border:none;">Ouvrir le PDF</a>
+      </div>
+    </div>
+  </div>
+</div>

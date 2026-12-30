@@ -506,7 +506,10 @@ export class PrescriptionsMedecinComponent implements OnInit, OnChanges {
   ${p.notes ? `<div class="notes-box"><div class="label">Recommandations</div><div class="value">${p.notes}</div></div>` : ''}
   <div class="footer">
     <div class="validity">Cette ordonnance est valable jusqu'au ${p.expiresAt || '3 mois'}. ${p.verificationCode ? `Code de vérification : <strong>${p.verificationCode}</strong> (${this.getVerifyUrl(p)}).` : ''}</div>
-    <div class="signature-block"><div class="signature-line"></div><p>Dr. ${this.medecinNom}</p></div>
+    <div class="signature-block">
+      <div class="signature-line">${p.medecinSignature ? `<img src="${p.medecinSignature}" alt="Signature" style="max-height:46px;max-width:170px;object-fit:contain;" />` : ''}</div>
+      <p>Dr. ${this.medecinNom}</p>
+    </div>
   </div>
 </body>
 </html>`;

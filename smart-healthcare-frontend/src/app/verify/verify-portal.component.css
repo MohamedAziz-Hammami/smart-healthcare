@@ -869,3 +869,16 @@
   border: 1px solid #FDE68A;
 }
 .vprx-notes-box p { margin: 4px 0 0; font-size: 13px; color: #78350F; line-height: 1.5; }
+
+.vprx-hand-sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px dashed var(--hc-border-strong);
+}
+.vprx-hand-sign strong { font-size: 14px; color: var(--hc-text); }
+.vprx-hand-sign img { max-height: 52px; max-width: 170px; object-fit: contain; }

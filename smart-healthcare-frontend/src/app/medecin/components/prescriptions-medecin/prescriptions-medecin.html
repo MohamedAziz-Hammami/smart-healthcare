@@ -305,6 +305,18 @@
           <div class="os-content notes-content">{{ selectedPrescription.notes }}</div>
         </div>
 
+        <!-- Doctor Handwritten Signature -->
+        <div class="ordo-signature-card" *ngIf="selectedPrescription.medecinSignature">
+          <div class="osc-meta">
+            <span class="osc-kicker">CACHET &amp; SIGNATURE DU PRATICIEN</span>
+            <strong>Dr. {{ selectedPrescription.medecinNom || medecinNom }}</strong>
+            <small>{{ medecinSpecialite || 'Médecine Générale' }}</small>
+          </div>
+          <div class="osc-img-wrap">
+            <img [src]="selectedPrescription.medecinSignature" alt="Signature du médecin" />
+          </div>
+        </div>
+
         <!-- Cryptographic QR Seal & Dispense Telemetry -->
         <div class="ordo-qr-card" *ngIf="selectedPrescription.verificationCode">
           <div class="oqr-pad">

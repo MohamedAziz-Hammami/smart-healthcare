@@ -9,6 +9,7 @@ import { TableauDeBordComponent } from '../components/tableau-de-bord/tableau-de
 import { MonProfilComponent } from '../components/mon-profil/mon-profil';
 import { PlanningComponent } from '../components/planning/planning';
 import { DossiersComponent } from '../components/dossiers/dossiers';
+import { DossiersLivresComponent } from '../components/dossiers-livres/dossiers-livres';
 import { PrescriptionsMedecinComponent } from '../components/prescriptions-medecin/prescriptions-medecin';
 import { SuggestionsIaComponent } from '../components/suggestions-ia/suggestions-ia.component';
 import { MesDemandesComponent } from '../components/mes-demandes/mes-demandes';
@@ -33,6 +34,7 @@ import { environment } from '../../../environments/environment';
     MonProfilComponent,
     PlanningComponent,
     DossiersComponent,
+    DossiersLivresComponent,
     PrescriptionsMedecinComponent,
     SuggestionsIaComponent,
     MesDemandesComponent,
@@ -65,6 +67,7 @@ export class MedecinDashboardComponent implements OnInit, OnDestroy {
 
   pendingRdvCount: number = 0;
   pendingRequestCount: number = 0;
+  deliveredUnreadCount: number = 0;
   loadingSync: boolean = false;
   toast: { type: string; message: string } | null = null;
 
@@ -92,6 +95,7 @@ export class MedecinDashboardComponent implements OnInit, OnDestroy {
     this.loadNotifications();
     this.loadPendingCount();
     this.loadChatUnreadCount();
+    this.loadDeliveredUnreadCount();
     this.videoCall.initSessionContext(this.medecinId, 'MEDECIN');
     this.messagingRealtime.ensureConnected(this.medecinId, false);
     this.chatSub = this.messagingRealtime.inboxEvents$.subscribe(ev => {
@@ -110,10 +114,16 @@ export class MedecinDashboardComponent implements OnInit, OnDestroy {
         this.showToast('info', `Demande de renouvellement d'ordonnance — ${ev.patientNom || 'Patient'}`);
         this.loadNotifications();
       }
+      if (ev.event === 'DOSSIER_LIVRE') {
+        this.showToast('info', `Dossier patient reçu de Dr. ${ev.fromMedecinNom || 'Confrère'} — ${ev.patientNom || ''}`);
+        this.loadDeliveredUnreadCount();
+        this.loadNotifications();
+      }
     });
     this.pollInterval = setInterval(() => {
       this.loadNotifications();
       this.loadPendingCount();
+      this.loadDeliveredUnreadCount();
     }, 30000);
   }
 
@@ -130,6 +140,18 @@ export class MedecinDashboardComponent implements OnInit, OnDestroy {
       },
       error: () => {}
     });
+  }
+
+  loadDeliveredUnreadCount() {
+    if (!this.medecinId) return;
+    this.http.get<any[]>(`${environment.apiUrl}/api/delivered-dossiers/received/${this.medecinId}`)
+      .subscribe({
+        next: (list) => {
+          this.deliveredUnreadCount = (list || []).filter(d => !d.lu).length;
+          this.cdr.detectChanges();
+        },
+        error: () => {}
+      });
   }
 
   loadNotifications() {

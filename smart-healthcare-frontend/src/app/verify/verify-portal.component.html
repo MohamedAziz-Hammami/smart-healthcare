@@ -342,6 +342,14 @@
             <p>{{ rxResult.notes }}</p>
           </div>
 
+          <div class="vprx-hand-sign" *ngIf="rxResult.medecinSignature">
+            <div>
+              <span class="vprx-kicker">SIGNATURE MANUSCRITE DU PRESCRIPTEUR</span>
+              <strong>Dr. {{ rxResult.medecinNom }}</strong>
+            </div>
+            <img [src]="rxResult.medecinSignature" alt="Signature Dr. {{ rxResult.medecinNom }}" />
+          </div>
+
           <!-- Cryptographic HMAC Proof -->
           <div class="vp-seal-box">
             <span>Signature Cryptographique HMAC-SHA256</span>

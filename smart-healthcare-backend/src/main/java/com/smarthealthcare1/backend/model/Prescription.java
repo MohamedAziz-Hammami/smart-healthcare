@@ -28,6 +28,7 @@ public class Prescription {
     private String expiresAt;
     private String dispensedAt;
     private String dispensedBy;
+    private String medecinSignature;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -85,4 +86,7 @@ public class Prescription {
 
     public String getDispensedBy() { return dispensedBy; }
     public void setDispensedBy(String dispensedBy) { this.dispensedBy = dispensedBy; }
+
+    public String getMedecinSignature() { return medecinSignature; }
+    public void setMedecinSignature(String medecinSignature) { this.medecinSignature = medecinSignature; }
 }

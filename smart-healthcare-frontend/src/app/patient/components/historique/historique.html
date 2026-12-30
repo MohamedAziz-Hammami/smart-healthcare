@@ -91,6 +91,33 @@
         <div class="dgc-label"><app-icon name="pill" [size]="14"></app-icon> Traitement actuel</div>
         <div class="dgc-value" [class.empty]="!dossier?.traitementActuel">{{ dossier?.traitementActuel || 'Non renseigné' }}</div>
       </div>
+      <div class="dgc-item dgc-item-wide" *ngIf="dossier?.autresInformations">
+        <div class="dgc-label"><app-icon name="file-text" [size]="14"></app-icon> Observations &amp; Autres informations</div>
+        <div class="dgc-value">{{ dossier?.autresInformations }}</div>
+      </div>
+    </div>
+
+    <div class="dgc-scans-block" *ngIf="!editingDossier && dossier?.imagesMedicales?.length">
+      <div class="dgc-scans-head">
+        <app-icon name="image" [size]="15"></app-icon>
+        <span>Imagerie Médicale &amp; Scanners ({{ dossier.imagesMedicales.length }})</span>
+      </div>
+      <div class="dgc-scans-grid">
+        <div class="dgc-scan-card" *ngFor="let img of dossier.imagesMedicales" (click)="lightboxImage = img">
+          <div class="dgc-scan-thumb" *ngIf="!isPdfScan(img)">
+            <img [src]="getScanUrl(img.url)" [alt]="img.titre" />
+          </div>
+          <div class="dgc-scan-pdf" *ngIf="isPdfScan(img)">
+            <app-icon name="file-text" [size]="24"></app-icon>
+            <span>PDF</span>
+          </div>
+          <div class="dgc-scan-meta">
+            <span class="dgc-scan-type">{{ img.typeExamen || 'Scanner' }}</span>
+            <strong>{{ img.titre }}</strong>
+            <small *ngIf="img.uploadedByNom">Ajouté par {{ img.uploadedByNom }}</small>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="dgc-edit-mode" *ngIf="editingDossier">
@@ -110,6 +137,10 @@
           <span>Dernière ordonnance : <strong>{{ lastPrescriptionSuggestion }}</strong></span>
           <span class="sugg-action">+ Ajouter</span>
         </div>
+      </div>
+      <div class="hc-field">
+        <label>Autres informations médicales</label>
+        <textarea rows="2" [(ngModel)]="dossierForm.autresInformations" placeholder="Observations cliniques complémentaires..." class="hc-input"></textarea>
       </div>
       <div class="edit-actions">
         <button type="button" class="hc-btn hc-btn-outline" (click)="cancelEditDossier()" [disabled]="savingDossier">Annuler</button>
@@ -382,6 +413,26 @@
           <app-icon name="send" [size]="15"></app-icon>
           <span>{{ ratingSubmitting ? 'Envoi...' : 'Envoyer mon avis' }}</span>
         </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PATIENT SCAN LIGHTBOX -->
+<div class="modal-overlay" *ngIf="lightboxImage" (click)="lightboxImage = null">
+  <div class="modal-box-sm" (click)="$event.stopPropagation()" style="max-width: 720px;">
+    <div class="hm-header">
+      <div>
+        <div class="hm-title">{{ lightboxImage.titre }}</div>
+        <div class="hm-date">{{ lightboxImage.typeExamen || 'Scanner' }} · {{ lightboxImage.uploadedByNom || 'Médecin' }}</div>
+      </div>
+      <button type="button" class="hm-close-btn" (click)="lightboxImage = null"><app-icon name="x" [size]="16"></app-icon></button>
+    </div>
+    <div style="text-align: center; background: #0f172a; border-radius: 12px; padding: 12px;">
+      <img *ngIf="!isPdfScan(lightboxImage)" [src]="getScanUrl(lightboxImage.url)" [alt]="lightboxImage.titre" style="max-width: 100%; max-height: 62vh; object-fit: contain; border-radius: 8px;" />
+      <div *ngIf="isPdfScan(lightboxImage)" style="padding: 28px; background: #ffffff; border-radius: 10px;">
+        <p style="margin-bottom: 12px;">{{ lightboxImage.notes || 'Document médical PDF' }}</p>
+        <a [href]="getScanUrl(lightboxImage.url)" target="_blank" rel="noopener" class="hc-btn hc-btn-primary">Ouvrir le PDF</a>
       </div>
     </div>
   </div>

@@ -257,7 +257,21 @@ import { environment } from '../../../environments/environment';
           <div class="phh-drow"><span>Allergies</span><strong>{{ dossier.allergies || 'Aucune renseignée' }}</strong></div>
           <div class="phh-drow"><span>Antécédents</span><strong>{{ dossier.antecedents || 'Aucun' }}</strong></div>
           <div class="phh-drow"><span>Traitement actuel</span><strong>{{ dossier.traitementActuel || 'Aucun' }}</strong></div>
+          <div class="phh-drow" *ngIf="dossier.autresInformations"><span>Autres infos</span><strong>{{ dossier.autresInformations }}</strong></div>
           <div class="phh-drow"><span>Dernière mise à jour</span><strong>{{ dossier.dateMiseAJour || '—' }}</strong></div>
+        </div>
+        <div class="m-card phh-box" *ngIf="dossier?.imagesMedicales?.length">
+          <h4 style="margin:0">Imagerie Médicale &amp; Scanners ({{ dossier.imagesMedicales.length }})</h4>
+          <div class="phh-scans-grid">
+            <div class="phh-scan-item" *ngFor="let img of dossier.imagesMedicales" (click)="lightboxImage = img">
+              <img *ngIf="!isPdfScan(img)" [src]="getScanUrl(img.url)" [alt]="img.titre" />
+              <div *ngIf="isPdfScan(img)" class="phh-scan-pdf"><app-icon name="file-text" [size]="22"></app-icon><span>PDF</span></div>
+              <div class="phh-scan-cap">
+                <span class="m-pill m-pill-blue">{{ img.typeExamen || 'Scanner' }}</span>
+                <strong>{{ img.titre }}</strong>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="m-card phh-empty" *ngIf="!dossier">Aucun dossier médical renseigné pour le moment par un médecin.</div>
       </ng-container>
@@ -300,7 +314,24 @@ import { environment } from '../../../environments/environment';
           <span class="m-pill m-pill-blue" *ngFor="let m of (selectedRx.medicaments || [])">{{ m }}</span>
         </div>
         <p style="font-size:12.5px;text-align:center;color:var(--sh-text-muted)">{{ selectedRx.posologie }} · {{ selectedRx.duree }}</p>
+        <div *ngIf="selectedRx.medecinSignature" class="phh-rx-sign">
+          <span>Signature Dr. {{ selectedRx.medecinNom }}</span>
+          <img [src]="selectedRx.medecinSignature" alt="Signature médecin" />
+        </div>
         <button type="button" class="m-btn m-btn-primary" style="width:100%" (click)="openVerifyRx(selectedRx)">Ouvrir portail pharmacie</button>
+      </div>
+    </div>
+
+    <!-- PATIENT SCAN LIGHTBOX -->
+    <div class="m-sheet-backdrop" *ngIf="lightboxImage" (click)="lightboxImage = null">
+      <div class="m-sheet" (click)="$event.stopPropagation()">
+        <div class="m-sheet-handle"></div>
+        <h3 style="margin:0 0 6px">{{ lightboxImage.titre }}</h3>
+        <p *ngIf="lightboxImage.notes" style="margin:0 0 10px;font-size:12.5px;color:var(--sh-text-muted)">{{ lightboxImage.notes }}</p>
+        <div style="background:#0F172A;border-radius:14px;padding:10px;text-align:center">
+          <img *ngIf="!isPdfScan(lightboxImage)" [src]="getScanUrl(lightboxImage.url)" [alt]="lightboxImage.titre" style="max-width:100%;max-height:55vh;object-fit:contain;border-radius:8px" />
+          <a *ngIf="isPdfScan(lightboxImage)" [href]="getScanUrl(lightboxImage.url)" target="_blank" class="m-btn m-btn-primary" style="margin:20px auto">Ouvrir le PDF</a>
+        </div>
       </div>
     </div>
   `,
@@ -333,6 +364,14 @@ import { environment } from '../../../environments/environment';
     .phh-wp-head h4{margin:3px 0 0;font-size:19px;font-weight:800}
     .phh-wp-blood{padding:7px 14px;border-radius:13px;background:rgba(255,255,255,.22);color:#FFFFFF;font-weight:800}
     .phh-wp-qr{background:#fff;color:#0F172A;border-radius:20px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:9px}
+    .phh-scans-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+    .phh-scan-item{border-radius:12px;border:1px solid #E2E8F0;overflow:hidden;background:#F8FAFC;cursor:pointer}
+    .phh-scan-item img{width:100%;height:88px;object-fit:cover;display:block}
+    .phh-scan-pdf{height:88px;background:#EFF6FF;color:#1565C0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;gap:4px}
+    .phh-scan-cap{padding:8px;display:flex;flex-direction:column;gap:3px}
+    .phh-scan-cap strong{font-size:12px;color:#172B4D}
+    .phh-rx-sign{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:11px;background:#F8FAFC;border:1px dashed #CBD5E1;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#475569}
+    .phh-rx-sign img{max-height:42px;max-width:130px;object-fit:contain}
     .phh-wp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .phh-wp-actions button{min-height:40px;border-radius:13px;border:none;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
     .phh-box{padding:17px;display:flex;flex-direction:column;gap:11px}
@@ -395,6 +434,7 @@ export class PatientHealthHubComponent implements OnInit, OnChanges {
   diagBusy = false;
   diagResult: any = null;
   dossier: any = null;
+  lightboxImage: any = null;
   prof: any = { nom: '', telephone: '', adresse: '' };
   pwForm = { current: '', next: '' };
   doctors: any[] = [];
@@ -603,5 +643,14 @@ export class PatientHealthHubComponent implements OnInit, OnChanges {
     this.toast = msg;
     this.cdr.detectChanges();
     setTimeout(() => { this.toast = ''; this.cdr.detectChanges(); }, 3400);
+  }
+
+  getScanUrl(url: string): string {
+    if (!url) return '';
+    return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
+  }
+
+  isPdfScan(img: any): boolean {
+    return (img?.contentType || '').toLowerCase().includes('pdf');
   }
 }

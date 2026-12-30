@@ -25,6 +25,44 @@ export class DossiersComponent implements OnInit, OnChanges {
 
   medecinId:  string = '';
   medecinNom: string = '';
+  medecinSignature: string = '';
+
+  dossierToast: { type: 'success' | 'error'; message: string } | null = null;
+  editingDossier: boolean = false;
+  savingDossier: boolean = false;
+  dossierEditForm = {
+    groupeSanguin: '',
+    allergies: '',
+    antecedents: '',
+    traitementActuel: '',
+    autresInformations: ''
+  };
+
+  scanUploadOpen: boolean = false;
+  scanUploading: boolean = false;
+  scanTypes: string[] = ['Scanner', 'IRM', 'Radio', 'Échographie', 'ECG', 'Bilan'];
+  scanForm: { titre: string; typeExamen: string; notes: string; file: File | null; fileName: string } = {
+    titre: '', typeExamen: 'Scanner', notes: '', file: null, fileName: ''
+  };
+  lightboxImage: any = null;
+
+  colleagues: any[] = [];
+  deliverSearch: string = '';
+  showDeliverModal: boolean = false;
+  deliveringDossier: boolean = false;
+  deliverSuccess: boolean = false;
+  motifPresets: string[] = [
+    'Avis spécialisé',
+    'Second avis diagnostique',
+    'Interprétation scanner / bilan',
+    'Prise en charge thérapeutique'
+  ];
+  deliverForm = {
+    toMedecinId: '',
+    motifTransfert: '',
+    notesCliniques: '',
+    urgence: 'STANDARD'
+  };
 
   patients:        any[] = [];
   selectedPatient: any   = null;
@@ -110,9 +148,32 @@ export class DossiersComponent implements OnInit, OnChanges {
         const user      = JSON.parse(userStr);
         this.medecinId  = user.userId || user.id || user._id || '';
         this.medecinNom = (user.nom || '').replace(/^Dr\.\s*/i, '').trim();
+        this.medecinSignature = user.signatureData || '';
       }
     }
+    this.loadMedecinProfileAndColleagues();
     this.loadPatients();
+  }
+
+  private loadMedecinProfileAndColleagues() {
+    if (this.medecinId) {
+      this.http.get<any>(`${environment.apiUrl}/api/medecins/${this.medecinId}`).subscribe({
+        next: (doc) => {
+          if (doc?.signatureData !== undefined) {
+            this.medecinSignature = doc.signatureData || '';
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {}
+      });
+    }
+    this.http.get<any[]>(`${environment.apiUrl}/api/medecins`).subscribe({
+      next: (list) => {
+        this.colleagues = (list || []).filter(m => (m.id || m._id) !== this.medecinId);
+        this.cdr.detectChanges();
+      },
+      error: () => {}
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -713,7 +774,8 @@ export class DossiersComponent implements OnInit, OnChanges {
       medicaments: meds,
       posologie:   this.buildPosologie(),
       duree:       this.buildDuree(),
-      notes:       this.prescriptionForm.notes
+      notes:       this.prescriptionForm.notes,
+      medecinSignature: this.medecinSignature || undefined
     };
 
     this.http.post(`${environment.apiUrl}/api/prescriptions`, payload).subscribe({
@@ -863,5 +925,196 @@ export class DossiersComponent implements OnInit, OnChanges {
     if (days === 0) return "Aujourd'hui";
     if (days === 1) return 'Demain';
     return `Dans ${days} jours`;
+  }
+
+  private showDossierToast(type: 'success' | 'error', message: string) {
+    this.dossierToast = { type, message };
+    this.cdr.detectChanges();
+    setTimeout(() => { this.dossierToast = null; this.cdr.detectChanges(); }, 3500);
+  }
+
+  startEditDossier() {
+    this.dossierEditForm = {
+      groupeSanguin: this.patientDossier?.groupeSanguin || '',
+      allergies: this.patientDossier?.allergies || '',
+      antecedents: this.patientDossier?.antecedents || '',
+      traitementActuel: this.patientDossier?.traitementActuel || '',
+      autresInformations: this.patientDossier?.autresInformations || ''
+    };
+    this.editingDossier = true;
+  }
+
+  cancelEditDossier() {
+    this.editingDossier = false;
+  }
+
+  savePatientDossier() {
+    if (!this.selectedPatient?.patientId) return;
+    this.savingDossier = true;
+    const payload = {
+      patientNom: this.selectedPatient.patientNom,
+      groupeSanguin: this.dossierEditForm.groupeSanguin.trim(),
+      allergies: this.dossierEditForm.allergies.trim(),
+      antecedents: this.dossierEditForm.antecedents.trim(),
+      traitementActuel: this.dossierEditForm.traitementActuel.trim(),
+      autresInformations: this.dossierEditForm.autresInformations.trim(),
+      lastUpdatedById: this.medecinId,
+      lastUpdatedByNom: this.medecinNom ? `Dr. ${this.medecinNom}` : 'Médecin'
+    };
+    this.http.put<any>(`${environment.apiUrl}/api/dossier-medical/patient/${this.selectedPatient.patientId}`, payload)
+      .subscribe({
+        next: (updated) => {
+          this.patientDossier = updated;
+          this.editingDossier = false;
+          this.savingDossier = false;
+          this.showDossierToast('success', 'Dossier médical mis à jour avec succès.');
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.savingDossier = false;
+          this.showDossierToast('error', 'Erreur lors de la sauvegarde du dossier médical.');
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  toggleScanUpload() {
+    this.scanUploadOpen = !this.scanUploadOpen;
+    if (!this.scanUploadOpen) {
+      this.scanForm = { titre: '', typeExamen: 'Scanner', notes: '', file: null, fileName: '' };
+    }
+  }
+
+  onScanFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.scanForm.file = file;
+    this.scanForm.fileName = file.name;
+    if (!this.scanForm.titre.trim()) {
+      this.scanForm.titre = file.name.replace(/\.[^.]+$/, '');
+    }
+    input.value = '';
+  }
+
+  uploadMedicalScan() {
+    if (!this.selectedPatient?.patientId || !this.scanForm.file) return;
+    this.scanUploading = true;
+    const fd = new FormData();
+    fd.append('file', this.scanForm.file);
+    fd.append('titre', (this.scanForm.titre || this.scanForm.typeExamen).trim());
+    fd.append('typeExamen', this.scanForm.typeExamen);
+    fd.append('notes', this.scanForm.notes.trim());
+    fd.append('patientNom', this.selectedPatient.patientNom || '');
+    fd.append('uploadedById', this.medecinId);
+    fd.append('uploadedByNom', this.medecinNom ? `Dr. ${this.medecinNom}` : 'Médecin');
+
+    this.http.post<any>(`${environment.apiUrl}/api/dossier-medical/patient/${this.selectedPatient.patientId}/images`, fd)
+      .subscribe({
+        next: (updated) => {
+          this.patientDossier = updated;
+          this.scanUploading = false;
+          this.scanUploadOpen = false;
+          this.scanForm = { titre: '', typeExamen: 'Scanner', notes: '', file: null, fileName: '' };
+          this.showDossierToast('success', 'Document / cliché médical ajouté au dossier.');
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.scanUploading = false;
+          this.showDossierToast('error', 'Impossible d\'importer le fichier médical (max 8 Mo, image ou PDF).');
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  deleteMedicalScan(imageId: string, event?: Event) {
+    if (event) event.stopPropagation();
+    if (!this.selectedPatient?.patientId || !imageId) return;
+    this.http.delete<any>(`${environment.apiUrl}/api/dossier-medical/patient/${this.selectedPatient.patientId}/images/${imageId}`)
+      .subscribe({
+        next: (updated) => {
+          this.patientDossier = updated;
+          if (this.lightboxImage?.id === imageId) this.lightboxImage = null;
+          this.showDossierToast('success', 'Cliché supprimé du dossier.');
+          this.cdr.detectChanges();
+        },
+        error: () => this.showDossierToast('error', 'Impossible de supprimer ce document.')
+      });
+  }
+
+  getScanUrl(url: string): string {
+    if (!url) return '';
+    return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
+  }
+
+  isPdfScan(img: any): boolean {
+    const ct = (img?.contentType || '').toLowerCase();
+    return ct.includes('pdf');
+  }
+
+  openScanLightbox(img: any) {
+    this.lightboxImage = img;
+  }
+
+  closeScanLightbox() {
+    this.lightboxImage = null;
+  }
+
+  openDeliverModal() {
+    this.deliverSuccess = false;
+    this.deliverSearch = '';
+    this.deliverForm = {
+      toMedecinId: this.colleagues[0]?.id || this.colleagues[0]?._id || '',
+      motifTransfert: '',
+      notesCliniques: '',
+      urgence: 'STANDARD'
+    };
+    this.showDeliverModal = true;
+  }
+
+  closeDeliverModal() {
+    this.showDeliverModal = false;
+    this.deliveringDossier = false;
+    this.deliverSuccess = false;
+  }
+
+  filteredColleagues(): any[] {
+    const q = this.deliverSearch.trim().toLowerCase();
+    if (!q) return this.colleagues;
+    return this.colleagues.filter(c =>
+      (c.nom || '').toLowerCase().includes(q) ||
+      (c.specialite || '').toLowerCase().includes(q)
+    );
+  }
+
+  submitDeliverDossier() {
+    if (!this.selectedPatient?.patientId || !this.deliverForm.toMedecinId) return;
+    if (!this.deliverForm.notesCliniques.trim()) {
+      this.showDossierToast('error', 'Veuillez rédiger une note clinique de transmission pour votre confrère.');
+      return;
+    }
+    this.deliveringDossier = true;
+    this.http.post<any>(`${environment.apiUrl}/api/delivered-dossiers`, {
+      patientId: this.selectedPatient.patientId,
+      patientNom: this.selectedPatient.patientNom,
+      fromMedecinId: this.medecinId,
+      toMedecinId: this.deliverForm.toMedecinId,
+      motifTransfert: this.deliverForm.motifTransfert.trim(),
+      notesCliniques: this.deliverForm.notesCliniques.trim(),
+      urgence: this.deliverForm.urgence,
+      fromMedecinSignature: this.medecinSignature || ''
+    }).subscribe({
+      next: () => {
+        this.deliveringDossier = false;
+        this.deliverSuccess = true;
+        this.cdr.detectChanges();
+        setTimeout(() => this.closeDeliverModal(), 1800);
+      },
+      error: () => {
+        this.deliveringDossier = false;
+        this.showDossierToast('error', 'Erreur lors de la livraison du dossier au confrère.');
+        this.cdr.detectChanges();
+      }
+    });
   }
 }

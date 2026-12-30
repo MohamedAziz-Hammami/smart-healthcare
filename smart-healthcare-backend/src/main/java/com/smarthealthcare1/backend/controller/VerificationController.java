@@ -278,6 +278,9 @@ public class VerificationController {
         out.put("dispensedAt", p.getDispensedAt());
         out.put("dispensedBy", p.getDispensedBy());
         out.put("medecinNom", p.getMedecinNom());
+        out.put("medecinSignature", (p.getMedecinSignature() != null && !p.getMedecinSignature().isBlank())
+                ? p.getMedecinSignature()
+                : (medecin != null ? medecin.getSignatureData() : null));
         out.put("specialite", medecin != null && medecin.getSpecialite() != null ? medecin.getSpecialite() : "Médecine Générale");
         out.put("patientNomMasked", maskName(patient != null ? patient.getNom() : p.getPatientNom()));
         out.put("medicaments", p.getMedicaments());

@@ -17,6 +17,7 @@ export class MedecinSidebarComponent implements OnChanges {
   @Input() unreadChatCount: number = 0;
   @Input() pendingRdvCount: number = 0;
   @Input() pendingRequestCount: number = 0;
+  @Input() deliveredUnreadCount: number = 0;
   @Input() isOpen: boolean = false;
 
   activeSection: string = 'dashboard';

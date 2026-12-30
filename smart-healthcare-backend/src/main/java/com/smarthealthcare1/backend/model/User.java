@@ -46,6 +46,7 @@ public class User {
     private Integer anneesExperience;
     private String adresseCabinet;
     private String documentProfessionnel;
+    private String signatureData; // Base64 PNG/JPG doctor signature
     private Integer dureeCreneauPersonnalise; // null = use global config, otherwise override
 
     // Ratings embedded (for doctors only)

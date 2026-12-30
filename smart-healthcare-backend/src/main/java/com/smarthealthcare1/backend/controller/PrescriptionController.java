@@ -96,6 +96,14 @@ public class PrescriptionController {
         }
 
         if (!"draft_suggestion".equalsIgnoreCase(prescription.getType())) {
+            if ((prescription.getMedecinSignature() == null || prescription.getMedecinSignature().isBlank())
+                    && prescription.getMedecinId() != null) {
+                userRepository.findById(prescription.getMedecinId()).ifPresent(doc -> {
+                    if (doc.getSignatureData() != null && !doc.getSignatureData().isBlank()) {
+                        prescription.setMedecinSignature(doc.getSignatureData());
+                    }
+                });
+            }
             applyCryptographicSeal(prescription);
         }
 

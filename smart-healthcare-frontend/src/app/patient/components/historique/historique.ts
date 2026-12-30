@@ -33,12 +33,14 @@ export class HistoriqueComponent implements OnInit {
 
   // Dossier medical
   dossier: any = null;
-  editingDossier: boolean = false;
-  savingDossier: boolean = false;
+  editingDossier = false;
+  savingDossier = false;
+  lightboxImage: any = null;
   dossierForm = {
     allergies: '',
     antecedents: '',
-    traitementActuel: ''
+    traitementActuel: '',
+    autresInformations: ''
   };
 
   // Last prescription suggestion
@@ -184,7 +186,8 @@ export class HistoriqueComponent implements OnInit {
     this.dossierForm = {
       allergies: this.dossier?.allergies || '',
       antecedents: this.dossier?.antecedents || '',
-      traitementActuel: this.dossier?.traitementActuel || ''
+      traitementActuel: this.dossier?.traitementActuel || '',
+      autresInformations: this.dossier?.autresInformations || ''
     };
     this.editingDossier = true;
   }
@@ -198,7 +201,8 @@ export class HistoriqueComponent implements OnInit {
       groupeSanguin: this.groupeSanguin,
       allergies: this.dossierForm.allergies,
       antecedents: this.dossierForm.antecedents,
-      traitementActuel: this.dossierForm.traitementActuel
+      traitementActuel: this.dossierForm.traitementActuel,
+      autresInformations: this.dossierForm.autresInformations
     };
     this.http.put<any>(`${environment.apiUrl}/api/dossier-medical/patient/${this.patientId}`, payload)
       .subscribe({
@@ -213,7 +217,16 @@ export class HistoriqueComponent implements OnInit {
   }
 
   hasDossierInfo(): boolean {
-    return !!(this.dossier?.allergies || this.dossier?.antecedents || this.dossier?.traitementActuel);
+    return !!(this.dossier?.allergies || this.dossier?.antecedents || this.dossier?.traitementActuel || this.dossier?.autresInformations);
+  }
+
+  getScanUrl(url: string): string {
+    if (!url) return '';
+    return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
+  }
+
+  isPdfScan(img: any): boolean {
+    return (img?.contentType || '').toLowerCase().includes('pdf');
   }
 
   computeSmartBanner() {

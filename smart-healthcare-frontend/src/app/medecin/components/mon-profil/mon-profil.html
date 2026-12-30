@@ -46,6 +46,85 @@
       <div class="info-row"><span class="info-label">Adresse du cabinet</span><span class="info-value">{{ profil.adresseCabinet || 'Non renseignée' }}</span></div>
     </div>
 
+    <div class="info-card info-card-full signature-section-card">
+      <div class="sig-card-head">
+        <div>
+          <h4>
+            <app-icon name="pen-tool" [size]="16" />
+            <span>Signature Médicale &amp; Cachet Praticien</span>
+          </h4>
+          <p class="sig-sub">
+            Votre signature est automatiquement apposée sur chaque ordonnance prescrite et sur les dossiers médicaux livrés à vos confrères.
+          </p>
+        </div>
+        <span class="sig-status-pill" [class.active]="!!signatureData">
+          <app-icon [name]="signatureData ? 'check-circle' : 'info'" [size]="13" />
+          <span>{{ signatureData ? 'Signature enregistrée' : 'Aucune signature' }}</span>
+        </span>
+      </div>
+
+      <div class="sig-workspace">
+        <div class="sig-preview-pane">
+          <span class="sig-pane-label">Aperçu officiel actuel</span>
+          <div class="sig-preview-box" *ngIf="signatureData; else noSigTpl">
+            <img [src]="signatureData" alt="Signature du médecin" class="sig-preview-img" />
+            <div class="sig-stamp-caption">Dr. {{ profil.nom }} · {{ profil.specialite || 'Médecin' }}</div>
+          </div>
+          <ng-template #noSigTpl>
+            <div class="sig-empty-box">
+              <app-icon name="pen-tool" [size]="24" />
+              <span>Tracez ou importez votre signature manuscrite</span>
+            </div>
+          </ng-template>
+          <div class="sig-preview-actions" *ngIf="signatureData">
+            <button type="button" class="sig-btn-del" (click)="deleteSignature()" [disabled]="signatureSaving">
+              <app-icon name="trash" [size]="14" />
+              <span>Supprimer la signature</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sig-pad-pane">
+          <div class="sig-pad-toolbar">
+            <span class="sig-pane-label">Tracer sur le pavé numérique</span>
+            <div class="sig-ink-group">
+              <button type="button" class="ink-dot ink-dark" [class.active]="signatureInk === '#172b4d'"
+                      (click)="setSignatureInk('#172b4d')" title="Encre noire"></button>
+              <button type="button" class="ink-dot ink-blue" [class.active]="signatureInk === '#1565c0'"
+                      (click)="setSignatureInk('#1565c0')" title="Encre bleue"></button>
+              <button type="button" class="ink-dot ink-teal" [class.active]="signatureInk === '#0f766e'"
+                      (click)="setSignatureInk('#0f766e')" title="Encre cyan"></button>
+            </div>
+          </div>
+
+          <div class="sig-canvas-wrap">
+            <canvas #sigCanvas width="480" height="160" class="sig-canvas"
+                    (pointerdown)="onSigPointerDown($event)"
+                    (pointermove)="onSigPointerMove($event)"
+                    (pointerup)="onSigPointerUp()"
+                    (pointerleave)="onSigPointerUp()"></canvas>
+            <span class="sig-baseline" aria-hidden="true">Signez au-dessus de la ligne</span>
+          </div>
+
+          <div class="sig-pad-actions">
+            <button type="button" class="btn-cancel sig-sm-btn" (click)="clearSignatureCanvas()" [disabled]="!hasDrawnStroke || signatureSaving">
+              <app-icon name="refresh" [size]="14" />
+              <span>Effacer</span>
+            </button>
+            <label class="sig-upload-btn" [class.disabled]="signatureSaving">
+              <app-icon name="upload" [size]="14" />
+              <span>Importer image</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onSignatureFileSelected($event)" />
+            </label>
+            <button type="button" class="btn-save sig-sm-btn" (click)="saveDrawnSignature()" [disabled]="!hasDrawnStroke || signatureSaving">
+              <app-icon name="save" [size]="14" />
+              <span>{{ signatureSaving ? 'Enregistrement...' : 'Enregistrer' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="info-card info-card-full">
       <h4>
         <app-icon name="lock" [size]="16" />

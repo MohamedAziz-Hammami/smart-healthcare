@@ -445,6 +445,19 @@ import { CommonModule } from '@angular/common';
           <line x1="14" x2="21" y1="10" y2="3" />
           <line x1="3" x2="10" y1="21" y2="14" />
         </ng-container>
+        <ng-container *ngSwitchCase="'pen-tool'">
+          <path d="m12 19 7-7 3 3-7 7-3-3z" />
+          <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+          <path d="m2 2 7.586 7.586" />
+          <circle cx="11" cy="11" r="2" />
+        </ng-container>
+        <ng-container *ngSwitchCase="'share-2'">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+          <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+        </ng-container>
         <ng-container *ngSwitchDefault>
           <circle cx="12" cy="12" r="9" />
         </ng-container>

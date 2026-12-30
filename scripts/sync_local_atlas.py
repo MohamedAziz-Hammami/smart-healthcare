@@ -66,6 +66,8 @@ PRIORITY_COLLECTIONS = [
     "specialties",
     "utilisateurs",
     "dossiers_medicaux",
+    "medical_scan_files",
+    "delivered_dossiers",
     "health_passports",
     "doctor_requests",
     "diploma_files",
