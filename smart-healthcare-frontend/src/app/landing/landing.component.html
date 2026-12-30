@@ -92,41 +92,67 @@
       <div class="hero-visual">
         <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
         <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
-        <div class="hero-card-frame">
-          <div class="hero-top-badge">
-            <app-icon name="shield-check" [size]="14"></app-icon>
-            <span>QR Signé &amp; WebRTC HD</span>
-          </div>
-          <app-medical-illustration variant="hero"></app-medical-illustration>
-          <div class="hero-floating-pill">
-            <span class="pill-dot"></span>
-            <div class="pill-copy">
-              <strong>{{ liveTelemetry[activeTelemetryIdx].title }}</strong>
-              <span>{{ liveTelemetry[activeTelemetryIdx].sub }}</span>
+
+        <div class="hero-showcase">
+          <!-- Window Chrome Top Bar -->
+          <div class="hs-topbar">
+            <div class="hs-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
             </div>
+            <div class="hs-status">
+              <span class="pill-dot"></span>
+              <span>Console Clinique · En ligne</span>
+            </div>
+            <span class="hs-sec-chip">
+              <app-icon name="shield-check" [size]="12"></app-icon>
+              <span>HMAC-SHA256</span>
+            </span>
+          </div>
+
+          <!-- Animated Clinical Illustration -->
+          <div class="hs-stage">
+            <app-medical-illustration variant="hero"></app-medical-illustration>
+          </div>
+
+          <!-- Integrated Sleek Live Telemetry Bar -->
+          <div class="hs-telemetry-footer">
+            <div class="hs-tf-icon">
+              <app-icon [name]="liveTelemetry[activeTelemetryIdx].icon" [size]="17"></app-icon>
+            </div>
+            <div class="hs-tf-copy">
+              <span class="hs-tf-badge">{{ liveTelemetry[activeTelemetryIdx].badge }}</span>
+              <strong>{{ liveTelemetry[activeTelemetryIdx].title }}</strong>
+            </div>
+            <span class="hs-tf-metric">{{ liveTelemetry[activeTelemetryIdx].metric }}</span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Animated Clinical Capabilities Ticker -->
-  <div class="ticker-band" aria-label="Capacités de la plateforme">
-    <div class="ticker-track">
-      <div class="ticker-group">
-        <span class="ticker-chip" *ngFor="let item of tickerItems">
-          <span class="ticker-dot"></span>
-          <span>{{ item }}</span>
-        </span>
-      </div>
-      <div class="ticker-group" aria-hidden="true">
-        <span class="ticker-chip" *ngFor="let item of tickerItems">
-          <span class="ticker-dot"></span>
-          <span>{{ item }}</span>
-        </span>
+  <!-- Refined 3-Step Animated Clinical Flow Band -->
+  <section class="workflow-band">
+    <div class="landing-container">
+      <div class="workflow-grid">
+        <div class="workflow-step"
+             *ngFor="let w of workflowSteps; let i = index"
+             [class.active]="activeWorkflowStep === i"
+             (mouseenter)="activeWorkflowStep = i">
+          <div class="wf-head">
+            <span class="wf-num">{{ w.step }}</span>
+            <div class="wf-ic">
+              <app-icon [name]="w.icon" [size]="18"></app-icon>
+            </div>
+          </div>
+          <h4>{{ w.title }}</h4>
+          <p>{{ w.desc }}</p>
+          <div class="wf-progress" aria-hidden="true">
+            <div class="wf-progress-bar"></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
   <!-- Features Grid -->
   <section id="features" class="features-section">

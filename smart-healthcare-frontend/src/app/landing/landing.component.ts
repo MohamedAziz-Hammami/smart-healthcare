@@ -17,24 +17,35 @@ export class LandingComponent implements OnInit, OnDestroy {
   userName = '';
   mobileMenuOpen = false;
   activeTelemetryIdx = 0;
+  activeWorkflowStep = 0;
   private telemetryTimer: any;
 
   readonly liveTelemetry = [
-    { title: 'Moteur IA actif', sub: '132 symptômes analysés en temps réel' },
-    { title: 'Ordonnances HMAC-SHA256', sub: 'QR & signature praticien vérifiables 1-clic' },
-    { title: 'Téléconsultation WebRTC', sub: 'Appels vidéo HD & dossiers livrés inter-confrères' },
-    { title: 'Hybride Local + Atlas', sub: 'Synchronisation clinique continue Web & Mobile' }
+    { badge: 'Triage IA', title: 'Analyse clinique temps réel', metric: '96.4% confiance', icon: 'brain-circuit' },
+    { badge: 'Ordonnance QR', title: 'Signature praticien & HMAC-256', metric: 'Vérifié officine', icon: 'shield-check' },
+    { badge: 'Télémédecine', title: 'Vidéo WebRTC & Dossiers Livrés', metric: 'Latence < 50ms', icon: 'video' },
+    { badge: 'Imagerie', title: 'Scanners, IRM & Alertes Allergies', metric: 'Stockage chiffré', icon: 'folder-heart' }
   ];
 
-  readonly tickerItems = [
-    'Pré-diagnostic IA (41 pathologies)',
-    'Imagerie Médicale & Scanners',
-    'Signature Manuscrite Praticien',
-    'Ordonnances Scellées HMAC-SHA256',
-    'Livraison Dossiers Inter-Confrères',
-    'Téléconsultation WebRTC Temps Réel',
-    'Pilulier Interactif & Rappels E-mail',
-    'Passeport Santé Biométrique SH-ID'
+  readonly workflowSteps = [
+    {
+      step: '01',
+      icon: 'brain-circuit',
+      title: 'Pré-bilan IA structuré',
+      desc: 'Le patient décrit ses symptômes sur la carte corporelle et reçoit une orientation vers la bonne spécialité.'
+    },
+    {
+      step: '02',
+      icon: 'video',
+      title: 'Consultation & Imagerie',
+      desc: 'Téléconsultation vidéo HD ou visite au cabinet avec dossier médical complet, scanners et notes SOAP.'
+    },
+    {
+      step: '03',
+      icon: 'pill',
+      title: 'Ordonnance QR & Suivi',
+      desc: 'Ordonnance signée avec cachet du médecin, vérifiable en pharmacie et convertie en pilulier intelligent.'
+    }
   ];
 
   readonly features = [
@@ -113,8 +124,9 @@ export class LandingComponent implements OnInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     this.telemetryTimer = setInterval(() => {
       this.activeTelemetryIdx = (this.activeTelemetryIdx + 1) % this.liveTelemetry.length;
+      this.activeWorkflowStep = (this.activeWorkflowStep + 1) % this.workflowSteps.length;
       this.cdr.detectChanges();
-    }, 3400);
+    }, 3600);
     try {
       const token = localStorage.getItem('token');
       const rawUser = localStorage.getItem('user');
